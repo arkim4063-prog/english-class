@@ -17,8 +17,13 @@
             "best":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3000" },
             "wpm":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
             "acc":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
-            "plays":   { ".validate": "newData.isNumber() && newData.val() >= 1 && (!data.exists() || newData.val() >= data.val())" },
+            "plays":   { ".validate": "newData.isNumber() && newData.val() >= 1 && (!data.exists() || (newData.val() >= data.val() && newData.val() <= data.val() + 1))" },
             "updated": { ".validate": "newData.isNumber()" },
+            "dex": {
+              "$charId": {
+                ".validate": "$charId.matches(/^[a-z0-9_-]{1,20}$/) && newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 1))"
+              }
+            },
             "$other":  { ".validate": false }
           }
         }

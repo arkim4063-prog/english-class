@@ -66,14 +66,100 @@ const SENTENCES = [
   "Thank you very much."
 ];
 
-// 7) 캐릭터 5단계 — score: 이 점수(최고 점수)에 도달하면 획득
+// 7) 캐릭터 뽑기 규칙
 //    점수 = WPM × 정확도 × 10   (예: 20 WPM, 정확도 90% → 180점)
+//    한 판이 끝날 때마다 1마리를 뽑아요. 정확도가 아래 값보다 낮으면 뽑기 없음.
+const DRAW_MIN_ACCURACY = 80;   // %
+const EVOLVE_COUNT = 3;         // 같은 캐릭터를 이만큼 모으면 진화
+
+// 8) 희귀도 이름과 색
+const RARITY = {
+  common: { label: "일반", en: "Common",    color: "#9aa5b1", bg: "#f1f4f7" },
+  rare:   { label: "레어", en: "Rare",      color: "#3b8beb", bg: "#e6f1ff" },
+  epic:   { label: "에픽", en: "Epic",      color: "#9b51e0", bg: "#f3e9ff" },
+  legend: { label: "전설", en: "Legendary", color: "#f2a900", bg: "#fff4cf" }
+};
+
+// 9) 점수별 뽑기 확률(%) — 이번 판 점수가 minScore 이상인 줄 중 가장 높은 줄을 써요.
+//    한 줄의 합은 100이 되게 해 주세요.
+const DRAW_TABLE = [
+  { minScore: 0,   common: 80, rare: 17, epic: 3,  legend: 0  },
+  { minScore: 100, common: 65, rare: 25, epic: 8,  legend: 2  },
+  { minScore: 200, common: 50, rare: 30, epic: 15, legend: 5  },
+  { minScore: 300, common: 35, rare: 35, epic: 20, legend: 10 }
+];
+
+// 10) 캐릭터 30마리 (일반 15 · 레어 8 · 에픽 5 · 전설 2)
+//    id: 저장용 이름(영문 소문자, 한 번 정하면 바꾸지 마세요 — 바꾸면 그 캐릭터 기록이 사라져요)
+//    evo: 3마리 모으면 진화한 모습
 const CHARACTERS = [
-  { score: 30,  emoji: "🥚", name: "Alpha Egg",   ko: "알파벳 알",   color: "#fff1c9", desc: "모든 단어는 한 글자에서 시작해요!" },
-  { score: 80,  emoji: "🐣", name: "Chirpy",      ko: "삐약이",      color: "#ffe6a8", desc: "톡톡톡! 손가락이 깨어나고 있어요." },
-  { score: 150, emoji: "🦊", name: "Swift Fox",   ko: "날쌘 여우",   color: "#ffd2b0", desc: "The quick brown fox! 빠르고 정확해요." },
-  { score: 250, emoji: "🦉", name: "Wise Owl",    ko: "박사 부엉이", color: "#dcd2f7", desc: "단어를 척척 아는 영어 박사!" },
-  { score: 400, emoji: "🐉", name: "Word Dragon", ko: "단어 드래곤", color: "#c9ecd9", desc: "전설의 타자 마스터! 최고예요!" }
+  // ---- 일반 Common (15) ----
+  { id: "sprout",      rarity: "common", emoji: "🌱", name: "Sprout",      desc: "A tiny green sprout. It loves sunny days.",
+    evo: { emoji: "🌳", name: "Oak",       desc: "The sprout grew into a big, strong tree!" } },
+  { id: "egg",         rarity: "common", emoji: "🥚", name: "Egg",         desc: "Something is moving inside this egg...",
+    evo: { emoji: "🐣", name: "Chick",     desc: "Crack! A happy chick says hello." } },
+  { id: "caterpillar", rarity: "common", emoji: "🐛", name: "Caterpillar", desc: "It eats leaves all day long.",
+    evo: { emoji: "🦋", name: "Butterfly", desc: "Now it has beautiful wings and can fly." } },
+  { id: "puppy",       rarity: "common", emoji: "🐶", name: "Puppy",       desc: "A friendly puppy. It wags its tail a lot.",
+    evo: { emoji: "🐺", name: "Wolf",      desc: "A brave wolf that howls at the moon." } },
+  { id: "kitten",      rarity: "common", emoji: "🐱", name: "Kitten",      desc: "A sleepy kitten. It likes warm blankets.",
+    evo: { emoji: "🐯", name: "Tiger",     desc: "A strong tiger with bold stripes." } },
+  { id: "bunny",       rarity: "common", emoji: "🐰", name: "Bunny",       desc: "A soft bunny with long ears.",
+    evo: { emoji: "🐇", name: "Rabbit",    desc: "A fast rabbit. It hops very high!" } },
+  { id: "fish",        rarity: "common", emoji: "🐟", name: "Fish",        desc: "A small fish that swims in the river.",
+    evo: { emoji: "🐬", name: "Dolphin",   desc: "A smart dolphin that jumps over waves." } },
+  { id: "snail",       rarity: "common", emoji: "🐌", name: "Snail",       desc: "Slow and steady. It carries its home.",
+    evo: { emoji: "🐢", name: "Turtle",    desc: "A wise turtle that lives a long time." } },
+  { id: "ant",         rarity: "common", emoji: "🐜", name: "Ant",         desc: "A hard worker. It is small but strong.",
+    evo: { emoji: "🪲", name: "Beetle",    desc: "A shiny beetle with a hard shell." } },
+  { id: "birdie",      rarity: "common", emoji: "🐤", name: "Birdie",      desc: "A little bird that sings every morning.",
+    evo: { emoji: "🦅", name: "Eagle",     desc: "An eagle that flies above the clouds." } },
+  { id: "mouse",       rarity: "common", emoji: "🐭", name: "Mouse",       desc: "A quiet mouse. It loves cheese.",
+    evo: { emoji: "🐿️", name: "Squirrel", desc: "A busy squirrel that saves nuts for winter." } },
+  { id: "frog",        rarity: "common", emoji: "🐸", name: "Frog",        desc: "Ribbit! It jumps from leaf to leaf.",
+    evo: { emoji: "🦎", name: "Lizard",    desc: "A quick lizard that loves warm rocks." } },
+  { id: "piglet",      rarity: "common", emoji: "🐷", name: "Piglet",      desc: "A happy piglet that plays in the mud.",
+    evo: { emoji: "🐗", name: "Boar",      desc: "A tough boar with big tusks." } },
+  { id: "calf",        rarity: "common", emoji: "🐮", name: "Calf",        desc: "A gentle calf. It drinks lots of milk.",
+    evo: { emoji: "🐂", name: "Ox",        desc: "A powerful ox that never gives up." } },
+  { id: "lamb",        rarity: "common", emoji: "🐑", name: "Lamb",        desc: "A fluffy lamb. Its wool is very soft.",
+    evo: { emoji: "🐏", name: "Ram",       desc: "A ram with big curly horns." } },
+
+  // ---- 레어 Rare (8) ----
+  { id: "bear",        rarity: "rare",   emoji: "🐻", name: "Bear",        desc: "A big bear that loves honey.",
+    evo: { emoji: "🐻‍❄️", name: "Polar",   desc: "A white bear from the icy north." } },
+  { id: "koala",       rarity: "rare",   emoji: "🐨", name: "Koala",       desc: "It sleeps in trees almost all day.",
+    evo: { emoji: "🐼", name: "Panda",     desc: "A famous panda that eats bamboo." } },
+  { id: "pony",        rarity: "rare",   emoji: "🐴", name: "Pony",        desc: "A little pony that runs in the field.",
+    evo: { emoji: "🦄", name: "Unicorn",   desc: "A magic unicorn with a shiny horn." } },
+  { id: "hedgehog",    rarity: "rare",   emoji: "🦔", name: "Hedgehog",    desc: "Its back is covered with tiny spikes.",
+    evo: { emoji: "🦡", name: "Badger",    desc: "A bold badger that digs deep tunnels." } },
+  { id: "octopus",     rarity: "rare",   emoji: "🐙", name: "Octopus",     desc: "It has eight arms and a big brain.",
+    evo: { emoji: "🦑", name: "Squid",     desc: "A deep-sea squid that shoots ink." } },
+  { id: "crab",        rarity: "rare",   emoji: "🦀", name: "Crab",        desc: "It walks sideways on the beach.",
+    evo: { emoji: "🦞", name: "Lobster",   desc: "A lobster with giant claws." } },
+  { id: "penguin",     rarity: "rare",   emoji: "🐧", name: "Penguin",     desc: "It cannot fly, but it swims very well.",
+    evo: { emoji: "🦢", name: "Swan",      desc: "A graceful swan on a calm lake." } },
+  { id: "monkey",      rarity: "rare",   emoji: "🐒", name: "Monkey",      desc: "A funny monkey that loves bananas.",
+    evo: { emoji: "🦍", name: "Gorilla",   desc: "A strong and kind gorilla." } },
+
+  // ---- 에픽 Epic (5) ----
+  { id: "fox",         rarity: "epic",   emoji: "🦊", name: "Fox",         desc: "The quick brown fox jumps over the lazy dog.",
+    evo: { emoji: "🦁", name: "Lion",      desc: "The king of the jungle. Roar!" } },
+  { id: "elephant",    rarity: "epic",   emoji: "🐘", name: "Elephant",    desc: "It never forgets a word it learns.",
+    evo: { emoji: "🦣", name: "Mammoth",   desc: "A giant from the Ice Age." } },
+  { id: "dino",        rarity: "epic",   emoji: "🦕", name: "Dino",        desc: "A long-necked dinosaur that eats plants.",
+    evo: { emoji: "🦖", name: "Rex",       desc: "The mighty king of the dinosaurs!" } },
+  { id: "whale",       rarity: "epic",   emoji: "🐳", name: "Whale",       desc: "It sings songs deep in the sea.",
+    evo: { emoji: "🐋", name: "Titan",     desc: "The biggest animal in the whole ocean." } },
+  { id: "parrot",      rarity: "epic",   emoji: "🦜", name: "Parrot",      desc: "It can say many English words!",
+    evo: { emoji: "🦚", name: "Peacock",   desc: "It shows off its rainbow feathers." } },
+
+  // ---- 전설 Legendary (2) ----
+  { id: "dragon",      rarity: "legend", emoji: "🐲", name: "Dragon",      desc: "A legendary dragon. Only top typists meet it.",
+    evo: { emoji: "🐉", name: "Emperor",   desc: "The emperor of all dragons rules the sky!" } },
+  { id: "star",        rarity: "legend", emoji: "🌟", name: "Star",        desc: "A shining star that fell from the sky.",
+    evo: { emoji: "🌌", name: "Galaxy",    desc: "A whole galaxy full of words and dreams." } }
 ];
 /* ====================================================================== */
 </script>
@@ -229,23 +315,39 @@ const CHARACTERS = [
   .goalbar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--brand)); }
 
   /* ---- 도감 ---- */
-  .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .dex-sum { text-align: center; }
+  .dex-sum .rate { font-family: "Fredoka", var(--font); font-weight: 600; font-size: 2.2rem; color: var(--brand-dark); }
+  .dex-sum .rate small { font-size: 1.1rem; color: var(--muted); }
+  .dex-group { margin: 18px 0 8px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
+  .dex-group .cnt { font-size: .85rem; color: var(--muted); }
+  .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
   .mon {
-    border-radius: 18px; padding: 14px 10px; text-align: center; border: 3px solid transparent;
-    box-shadow: 0 4px 0 rgba(0,0,0,.06); position: relative;
+    border-radius: 18px; padding: 12px 8px 10px; text-align: center; border: 3px solid var(--rc, #ddd);
+    box-shadow: 0 4px 0 rgba(0,0,0,.06); position: relative; background: var(--rb, #fff);
   }
-  .mon .em { font-size: 3.6rem; line-height: 1.2; display: block; }
-  .mon .lv { position: absolute; top: 8px; left: 10px; font-size: .75rem; background: #fff; border-radius: 999px; padding: 0 8px; }
-  .mon .n1 { font-size: 1.1rem; }
-  .mon .n2 { font-size: .85rem; color: var(--muted); }
-  .mon .d { font-size: .8rem; margin-top: 6px; }
-  .mon.locked { background: #f4ede6 !important; }
-  .mon.locked .em { filter: brightness(0); opacity: .18; }
-  .mon.got { border-color: #fff; animation: none; }
+  .mon .em { font-size: 3.2rem; line-height: 1.2; display: block; position: relative; }
+  .mon .rb { position: absolute; top: 6px; left: 8px; font-size: .7rem; color: #fff; background: var(--rc); border-radius: 999px; padding: 0 7px; }
+  .mon .cnt { position: absolute; top: 6px; right: 8px; font-size: .75rem; color: var(--muted); }
+  .mon .n1 { font-family: "Fredoka", var(--font); font-weight: 600; font-size: 1.05rem; }
+  .mon .d { font-family: "Fredoka", var(--font); font-size: .78rem; margin-top: 4px; color: #6b5444; line-height: 1.3; }
+  .mon .dots { margin-top: 6px; font-size: .8rem; letter-spacing: 2px; color: var(--rc); }
+  .mon .evo-from { font-size: .75rem; color: var(--muted); }
+  .mon.locked { --rc: #e0d5ca; background: #f4ede6; }
+  .mon.locked .sil { filter: brightness(0); opacity: .16; }
+  .mon.locked .q {
+    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 2rem; color: #a8968a;
+  }
+  .mon.locked .n1 { color: #b9a596; }
   .mon.got .em { animation: bob 2.4s ease-in-out infinite; }
+  .mon.evolved { box-shadow: 0 0 0 3px #fff, 0 0 16px var(--rc); }
+  .mon.evolved .em::after { content: "✨"; position: absolute; font-size: 1.2rem; right: 18%; top: 0; }
   @keyframes bob { 50% { transform: translateY(-5px); } }
-  .mini-dex { display: flex; justify-content: center; gap: 6px; font-size: 1.7rem; margin: 6px 0 2px; }
-  .mini-dex .off { filter: brightness(0); opacity: .15; }
+  .mini-dex { text-align: center; margin: 10px 0 2px; font-size: .95rem; }
+  .mini-dex .goalbar { max-width: 260px; margin: 4px auto 0; }
+  .rbadge { display: inline-block; color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
+  .prob { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; font-size: .8rem; }
+  .prob span { border-radius: 999px; padding: 1px 8px; color: #fff; }
 
   /* ---- 축하 ---- */
   .celebrate {
@@ -267,8 +369,18 @@ const CHARACTERS = [
     animation: spin 14s linear infinite; border-radius: 50%;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .celebrate h2 { font-size: 2.2rem; color: var(--ink); }
+  .celebrate h2 { font-family: "Fredoka", var(--font); font-weight: 600; font-size: 2.4rem; color: var(--ink); }
   .celebrate p { margin: 4px 0 18px; color: var(--ink); }
+  .celebrate .desc { font-family: "Fredoka", var(--font); font-size: 1.1rem; max-width: 340px; margin: 6px auto 4px; }
+  .celebrate .info { font-size: 1rem; margin-bottom: 16px; color: var(--ink); }
+  .celebrate .gift { font-size: 9rem; line-height: 1.15; display: block; margin: 10px 0; cursor: pointer; animation: wobble .9s ease-in-out infinite; background: none; border: none; padding: 0; }
+  .celebrate .gift:focus-visible { outline: 4px solid #fff; border-radius: 20px; }
+  @keyframes wobble { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-12deg) scale(1.05); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg) scale(1.08); } 80% { transform: rotate(4deg); } }
+  .celebrate .em.morph { animation: morph 1.4s ease both; }
+  @keyframes morph { 0% { transform: scale(1); filter: brightness(1); } 45% { transform: scale(1.3); filter: brightness(6); } 55% { transform: scale(.6); filter: brightness(6); } 100% { transform: scale(1); filter: brightness(1); } }
+  .celebrate.legend { background: radial-gradient(circle, rgba(255,245,190,.97), rgba(242,169,0,.97)); }
+  .celebrate.epic { background: radial-gradient(circle, rgba(240,225,255,.97), rgba(155,81,224,.95)); }
+  .celebrate.rare { background: radial-gradient(circle, rgba(225,240,255,.97), rgba(59,139,235,.95)); }
   .confetti { position: absolute; top: -20px; width: 10px; height: 16px; z-index: 1; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 
@@ -318,7 +430,7 @@ const CHARACTERS = [
       <div class="logo">⌨️</div>
       <div>
         <h1>English Typing Game</h1>
-        <p><span id="secLabel">60</span>초 동안 영어를 따라 쳐 보세요! 캐릭터 5마리를 모아요 🐣</p>
+        <p><span id="secLabel">60</span>초 동안 영어를 따라 쳐 보세요! 한 판마다 캐릭터 뽑기 🎁</p>
       </div>
     </header>
 
@@ -340,7 +452,7 @@ const CHARACTERS = [
       </div>
       <div class="err" id="homeErr"></div>
       <button class="btn big" id="startBtn">▶ 게임 시작</button>
-      <div class="mini-dex" id="homeMiniDex" aria-label="모은 캐릭터"></div>
+      <div class="mini-dex" id="homeMiniDex" aria-label="수집률"></div>
       <div class="btns" style="margin-top:8px">
         <button class="btn soft" id="dexBtn">📖 캐릭터 도감</button>
       </div>
@@ -417,10 +529,10 @@ const CHARACTERS = [
   <div class="wrap">
     <header class="top">
       <div class="logo">📖</div>
-      <div><h1>캐릭터 도감</h1><p id="dexSub">최고 점수로 캐릭터를 모아요</p></div>
+      <div><h1>캐릭터 도감</h1><p id="dexSub">한 판마다 1마리 뽑기!</p></div>
     </header>
-    <div class="dex" id="dexGrid"></div>
-    <div class="card nextgoal" id="dexGoal" style="margin-top:14px"></div>
+    <div class="card dex-sum" id="dexSum"></div>
+    <div id="dexGrid"></div>
     <button class="btn big soft" id="dexBack">← 돌아가기</button>
   </div>
 </section>
@@ -447,11 +559,20 @@ const CHARACTERS = [
 <div class="celebrate hidden" id="celebrate">
   <div class="rays"></div>
   <div class="box">
-    <div class="tag">NEW CHARACTER!</div>
-    <span class="em" id="cEmoji"></span>
-    <h2 id="cName"></h2>
-    <p id="cDesc"></p>
-    <button class="btn" id="cOk">야호! 🎉</button>
+    <div id="cStage1">
+      <div class="tag" style="background:var(--brand)">캐릭터 뽑기!</div>
+      <button class="gift" id="cGift" aria-label="선물 상자 열기">🎁</button>
+      <p style="font-size:1.2rem">상자를 눌러서 열어 보세요!</p>
+    </div>
+    <div id="cStage2" class="hidden">
+      <div class="tag" id="cTag">NEW!</div>
+      <span class="em" id="cEmoji"></span>
+      <div><span class="rbadge" id="cRarity"></span></div>
+      <h2 id="cName"></h2>
+      <div class="desc" id="cDesc"></div>
+      <div class="info" id="cInfo"></div>
+      <button class="btn" id="cOk">좋아요! 🎉</button>
+    </div>
   </div>
 </div>
 
@@ -475,8 +596,48 @@ const IS_TEACHER = new URLSearchParams(location.search).has('teacher');
 const BASE = `typing/${CLASS_ID}`;
 const LS_KEY = 'typing-game:' + CLASS_ID;
 
-function levelFor(best) { let n = 0; CHARACTERS.forEach((c, i) => { if (best >= c.score) n = i + 1; }); return n; }
-function charEmoji(best) { const n = levelFor(best); return n ? CHARACTERS[n - 1].emoji : '·'; }
+/* ---------------- 캐릭터 · 뽑기 ---------------- */
+const RARITY_ORDER = ['common', 'rare', 'epic', 'legend'];
+const CHAR_BY_ID = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
+// 같은 캐릭터 n마리를 가졌을 때 보이는 모습 (진화 여부)
+function formOf(c, n) {
+  return n >= EVOLVE_COUNT && c.evo
+    ? { emoji: c.evo.emoji, name: c.evo.name, desc: c.evo.desc, evolved: true }
+    : { emoji: c.emoji, name: c.name, desc: c.desc, evolved: false };
+}
+function dexStats(dex) {
+  dex = dex || {};
+  let got = 0, evo = 0;
+  CHARACTERS.forEach(c => { const n = dex[c.id] || 0; if (n > 0) got++; if (n >= EVOLVE_COUNT) evo++; });
+  return { got, evo, total: CHARACTERS.length };
+}
+// 랭킹 옆에 보여 줄 '가장 희귀한' 캐릭터
+function topCharEmoji(dex) {
+  let best = null, bestRank = -1;
+  for (const [id, n] of Object.entries(dex || {})) {
+    const c = CHAR_BY_ID[id]; if (!c || !n) continue;
+    const r = RARITY_ORDER.indexOf(c.rarity) * 2 + (n >= EVOLVE_COUNT ? 1 : 0);
+    if (r > bestRank) { bestRank = r; best = formOf(c, n).emoji; }
+  }
+  return best || '·';
+}
+function drawRow(score) {
+  const rows = DRAW_TABLE.slice().sort((a, b) => b.minScore - a.minScore);
+  return rows.find(r => score >= r.minScore) || rows[rows.length - 1];
+}
+function drawCharacter(score) {
+  const row = drawRow(score);
+  const pool = RARITY_ORDER.filter(r => CHARACTERS.some(c => c.rarity === r));
+  const total = pool.reduce((s, r) => s + (row[r] || 0), 0);
+  let x = Math.random() * total, rarity = pool[0];
+  for (const r of pool) { x -= (row[r] || 0); if (x < 0) { rarity = r; break; } }
+  const list = CHARACTERS.filter(c => c.rarity === rarity);
+  return list[Math.random() * list.length | 0];
+}
+function probHTML(score) {
+  const row = drawRow(score);
+  return RARITY_ORDER.filter(r => row[r]).map(r => `<span style="background:${RARITY[r].color}">${RARITY[r].label} ${row[r]}%</span>`).join('');
+}
 function playerKey(num, nick) { return `${num}_${nick}`.replace(/[.#$\[\]\/\s]/g, '-'); }
 
 function show(id) {
@@ -541,9 +702,9 @@ function renderRank(el, top, ups, meKey) {
   el.innerHTML = top.map((p, i) => `
     <li class="${p.key === meKey ? 'me' : ''} ${ups.has(p.key) ? 'up' : ''}">
       <span class="no">${MEDAL[i] || i + 1}</span>
-      <span class="ch">${charEmoji(p.best)}</span>
+      <span class="ch">${topCharEmoji(p.dex)}</span>
       <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
-      <span class="sc">${p.best}<span class="sub">${p.wpm}wpm·${p.acc}%</span></span>
+      <span class="sc">${p.best}<span class="sub">${p.wpm}wpm·${p.acc}%·📖${dexStats(p.dex).got}</span></span>
     </li>`).join('');
 }
 
@@ -553,7 +714,9 @@ function renderRank(el, top, ups, meKey) {
 function initTeacher() {
   document.body.classList.add('tv');
   show('teacher');
-  $('tvLegend').innerHTML = CHARACTERS.map(c => `<span><b>${c.emoji}</b> ${c.score}점</span>`).join('');
+  $('tvLegend').innerHTML = `<span>🎁 정확도 ${DRAW_MIN_ACCURACY}% 이상이면 한 판에 1마리 뽑기!</span>` +
+    `<span>점수가 높을수록 ` + RARITY_ORDER.map(r => `<b style="color:${RARITY[r].color};font-size:1em">${RARITY[r].label}</b>`).join(' · ') + ` 확률 UP</span>` +
+    `<span>같은 캐릭터 ${EVOLVE_COUNT}마리 = 진화 ✨</span>`;
   const st = $('tvStatus');
   let unsub = null;
 
@@ -580,15 +743,18 @@ function initTeacher() {
       sortPlayers(all);
       const top = all.slice(0, 10);
       const ups = rankDiff(top);
-      $('tvCount').textContent = `참여 ${all.length}명 · 플레이 ${all.reduce((s, p) => s + (p.plays || 0), 0)}회`;
+      let king = null, kingN = 0;
+      all.forEach(p => { const g = dexStats(p.dex).got; if (g > kingN) { kingN = g; king = p; } });
+      $('tvCount').textContent = `참여 ${all.length}명 · 플레이 ${all.reduce((s, p) => s + (p.plays || 0), 0)}회` +
+        (king ? ` · 📖 수집왕 ${king.num}번 ${king.name} (${kingN}/${CHARACTERS.length})` : '');
       const el = $('tvRank');
       if (!top.length) { el.innerHTML = '<li class="empty">학생들의 기록을 기다리는 중… ⌨️</li>'; return; }
       el.innerHTML = top.map((p, i) => `
         <li class="${i < 3 ? 'r' + (i + 1) : ''} ${ups.has(p.key) ? 'up' : ''}">
           <span class="no">${MEDAL[i] || i + 1}</span>
-          <span>${charEmoji(p.best)}</span>
+          <span>${topCharEmoji(p.dex)}</span>
           <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
-          <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}%</span></span>
+          <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}% · 📖${dexStats(p.dex).got}</span></span>
         </li>`).join('');
     }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; console.error(err); });
   });
@@ -649,12 +815,12 @@ function initStudent() {
   setMode(mode);
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 
-  let me = null;           // { num, name, key }
-  let remoteBest = 0;      // Firebase에 저장된 내 최고 점수
-  let localBests = saved.bests || {}; // 연습 모드(오프라인)용
+  let me = null;                        // { num, name, key }
+  let remote = { best: 0, dex: {} };    // Firebase에 저장된 내 기록
+  let local = saved.local || {};        // 연습 모드(오프라인)용: { key: { best, dex } }
   let lastTop = [];
   let meUnsub = null, rankUnsub = null;
-  const myBest = () => fb.ready ? remoteBest : (me ? localBests[me.key] || 0 : 0);
+  const mine = () => fb.ready ? remote : (me && local[me.key]) || { best: 0, dex: {} };
 
   window.updateStatus = () => {
     const s = $('netStatus');
@@ -666,8 +832,9 @@ function initStudent() {
   updateStatus();
 
   function renderMini() {
-    const n = levelFor(myBest());
-    $('homeMiniDex').innerHTML = CHARACTERS.map((c, i) => `<span class="${i < n ? '' : 'off'}" title="${esc(c.ko)}">${c.emoji}</span>`).join('');
+    const st = dexStats(mine().dex);
+    $('homeMiniDex').innerHTML = `📖 수집 <b>${st.got}/${st.total}</b> · 진화 <b>${st.evo}</b>
+      <div class="goalbar"><i style="width:${st.got / st.total * 100}%"></i></div>`;
   }
   renderMini();
 
@@ -695,13 +862,16 @@ function initStudent() {
     if (!fb.ready || !me) return;
     if (meUnsub) meUnsub();
     const { ref, onValue } = fb.api;
-    meUnsub = onValue(ref(fb.db, `${BASE}/players/${me.key}/best`), s => {
-      remoteBest = s.val() || 0; renderMini();
+    meUnsub = onValue(ref(fb.db, `${BASE}/players/${me.key}`), s => {
+      const v = s.val() || {};
+      remote = { best: v.best || 0, dex: v.dex || {} };
+      renderMini();
+      if (!$('dexView').classList.contains('hidden')) renderDex();
     });
   }
 
   function persist() {
-    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, mode, bests: localBests }));
+    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, mode, local }));
   }
 
   function setMe() {
@@ -711,7 +881,7 @@ function initStudent() {
     if (!nick) return '별명을 입력하세요.';
     if (nick.length > 10) return '별명은 10자까지예요.';
     const key = playerKey(num, nick);
-    if (!me || me.key !== key) { me = { num, name: nick, key }; remoteBest = 0; watchMe(); renderRanks(); }
+    if (!me || me.key !== key) { me = { num, name: nick, key }; remote = { best: 0, dex: {} }; watchMe(); renderRanks(); }
     persist(); renderMini();
     return '';
   }
@@ -719,32 +889,47 @@ function initStudent() {
   if (saved.num && saved.nick) setMe();
 
   /* ---------- 도감 ---------- */
-  let dexReturn = 'home';
-  function goalHTML(best) {
-    const n = levelFor(best);
-    if (n >= CHARACTERS.length) return '🎉 모든 캐릭터를 모았어요! 최고 점수에 계속 도전해 보세요.';
-    const prev = n ? CHARACTERS[n - 1].score : 0, next = CHARACTERS[n];
-    const pct = Math.max(0, Math.min(100, (best - prev) / (next.score - prev) * 100));
-    return `다음 캐릭터 <b>Lv.${n + 1} ???</b>까지 <b>${next.score - best}점</b> 남았어요!
-            <div class="goalbar"><i style="width:${pct}%"></i></div>`;
+  let dexReturn = 'home', dexHasMe = false;
+  function renderDex() {
+    const dex = dexHasMe ? mine().dex : {};
+    const st = dexStats(dex);
+    $('dexSub').textContent = dexHasMe ? `${me.num}번 ${me.name}의 도감` : '이름을 입력하면 내 도감을 볼 수 있어요';
+    $('dexSum').innerHTML = `
+      <div>수집률</div>
+      <div class="rate">${st.got}<small> / ${st.total}</small></div>
+      <div class="goalbar" style="max-width:320px;margin:4px auto 8px"><i style="width:${st.got / st.total * 100}%"></i></div>
+      <div style="font-size:.9rem">✨ 진화 ${st.evo}마리 · 같은 캐릭터 ${EVOLVE_COUNT}마리를 모으면 진화해요</div>
+      <div style="font-size:.85rem;color:var(--muted);margin-top:4px">정확도 ${DRAW_MIN_ACCURACY}% 이상이면 한 판에 1마리 뽑기 · 점수가 높을수록 희귀 캐릭터!</div>`;
+    $('dexGrid').innerHTML = RARITY_ORDER.map(r => {
+      const list = CHARACTERS.filter(c => c.rarity === r);
+      if (!list.length) return '';
+      const gotN = list.filter(c => dex[c.id] > 0).length;
+      return `<div class="dex-group"><span class="rbadge" style="background:${RARITY[r].color}">${RARITY[r].label}</span>
+          ${RARITY[r].en} <span class="cnt">${gotN}/${list.length}</span></div>
+        <div class="dex">${list.map(c => monHTML(c, dex[c.id] || 0)).join('')}</div>`;
+    }).join('');
+  }
+  function monHTML(c, n) {
+    const R = RARITY[c.rarity];
+    const style = `--rc:${R.color};--rb:${R.bg}`;
+    if (!n) return `<div class="mon locked" style="${style}">
+        <span class="em"><span class="sil">${c.emoji}</span><span class="q">?</span></span>
+        <div class="n1">???</div><div class="d">Not found yet</div></div>`;
+    const f = formOf(c, n);
+    const dots = f.evolved ? '⭐ EVOLVED' : '●'.repeat(Math.min(n, EVOLVE_COUNT)) + '○'.repeat(Math.max(0, EVOLVE_COUNT - n));
+    return `<div class="mon got ${f.evolved ? 'evolved' : ''}" style="${style}">
+        <span class="rb">${R.label}</span><span class="cnt">×${n}</span>
+        <span class="em">${f.emoji}</span>
+        <div class="n1">${esc(f.name)}</div>
+        ${f.evolved ? `<div class="evo-from">${c.emoji} ${esc(c.name)} → ${f.emoji}</div>` : ''}
+        <div class="d">${esc(f.desc)}</div>
+        <div class="dots" title="진화까지">${dots}</div>
+      </div>`;
   }
   function openDex(from) {
-    const err = setMe();
+    dexHasMe = !setMe();
     dexReturn = from;
-    const best = me && !err ? myBest() : 0;
-    const n = levelFor(best);
-    $('dexSub').textContent = me && !err ? `${me.num}번 ${me.name} · 최고 ${best}점 · ${n}/${CHARACTERS.length}마리` : '이름을 입력하면 내 도감을 볼 수 있어요';
-    $('dexGrid').innerHTML = CHARACTERS.map((c, i) => {
-      const got = i < n;
-      return `<div class="mon ${got ? 'got' : 'locked'}" style="background:${c.color}">
-        <span class="lv">Lv.${i + 1}</span>
-        <span class="em">${c.emoji}</span>
-        <div class="n1">${got ? esc(c.name) : '???'}</div>
-        <div class="n2">${got ? esc(c.ko) : `${c.score}점 달성 시`}</div>
-        ${got ? `<div class="d">${esc(c.desc)}</div>` : ''}
-      </div>`;
-    }).join('');
-    $('dexGoal').innerHTML = goalHTML(best);
+    renderDex();
     show('dexView');
   }
   $('dexBtn').onclick = () => openDex('home');
@@ -864,53 +1049,64 @@ function initStudent() {
   async function endGame() {
     const r = calc();
     stopTimers(); input.blur();
-    const before = myBest();
+    const before = mine().best;
     const best = Math.max(before, r.score);
+    const canDraw = r.acc >= DRAW_MIN_ACCURACY && doneCount > 0;
+    const drawn = canDraw ? drawCharacter(r.score) : null;
     $('rScore').textContent = r.score;
     $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount;
     $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="newbest">🎉 최고 기록!</span>' : '';
     $('rBest').textContent = `내 최고 점수: ${best}점`;
-    $('rGoal').innerHTML = goalHTML(best);
+    $('rGoal').innerHTML = canDraw
+      ? '🎁 캐릭터 뽑기 중…'
+      : `😢 정확도가 <b>${DRAW_MIN_ACCURACY}%</b> 이상이어야 캐릭터를 뽑을 수 있어요. (이번 판 ${r.acc}%)<br>천천히, 정확하게 쳐 보세요!`;
     $('rSaveMsg').textContent = '';
     renderRanks();
     show('result');
 
-    // 저장
-    if (!fb.ready) { localBests[me.key] = best; persist(); renderMini(); if (fb.error) $('rSaveMsg').textContent = '연습 모드라 랭킹에 저장되지 않았어요.'; }
-    else {
+    // 저장 (최고 점수 + 뽑은 캐릭터)
+    let count = drawn ? ((mine().dex || {})[drawn.id] || 0) + 1 : 0;
+    if (!fb.ready) {
+      const L = local[me.key] || (local[me.key] = { best: 0, dex: {} });
+      L.best = best;
+      if (drawn) { L.dex[drawn.id] = count; }
+      persist(); renderMini();
+      if (fb.error) $('rSaveMsg').textContent = '연습 모드라 랭킹에 저장되지 않았어요.';
+    } else {
       $('rSaveMsg').textContent = '저장 중…';
       try {
-        await fb.api.runTransaction(fb.api.ref(fb.db, `${BASE}/players/${me.key}`), cur => {
+        const res = await fb.api.runTransaction(fb.api.ref(fb.db, `${BASE}/players/${me.key}`), cur => {
           cur = cur || { best: 0, wpm: 0, acc: 0, plays: 0 };
           cur.name = me.name; cur.num = me.num; cur.plays = (cur.plays || 0) + 1; cur.updated = Date.now();
           if (r.score > (cur.best || 0)) { cur.best = r.score; cur.wpm = r.wpm; cur.acc = r.acc; }
+          if (drawn) { cur.dex = cur.dex || {}; cur.dex[drawn.id] = (cur.dex[drawn.id] || 0) + 1; }
           return cur;
         });
-        remoteBest = Math.max(remoteBest, best);
+        const v = res.snapshot.val() || {};
+        remote = { best: v.best || 0, dex: v.dex || {} };
+        if (drawn) count = remote.dex[drawn.id] || count;
         $('rSaveMsg').textContent = '✅ 기록 저장 완료';
       } catch (e) {
         console.error(e);
-        $('rSaveMsg').textContent = '⚠️ 저장 실패 (인터넷 또는 보안 규칙 확인)';
+        $('rSaveMsg').textContent = '⚠️ 저장 실패 (인터넷 또는 보안 규칙 확인) — 이번 캐릭터는 저장되지 않았어요';
       }
       renderMini();
     }
 
-    // 새 캐릭터 축하
-    const from = levelFor(before), to = levelFor(best);
-    const queue = []; for (let i = from; i < to; i++) queue.push(CHARACTERS[i]);
-    celebrate(queue);
+    if (drawn) {
+      const R = RARITY[drawn.rarity], f = formOf(drawn, count);
+      $('rGoal').innerHTML = `🎁 이번 뽑기: <b>${f.emoji} ${esc(f.name)}</b> <span class="rbadge" style="background:${R.color};font-size:.8rem">${R.label}</span>
+        <div class="prob">이번 점수의 뽑기 확률: ${probHTML(r.score)}</div>`;
+      reveal(drawn, count);
+    } else {
+      $('rGoal').innerHTML += `<div class="prob">점수별 확률 예시 (${r.score}점): ${probHTML(r.score)}</div>`;
+    }
   }
 
-  function celebrate(queue) {
-    if (!queue.length) return;
-    const c = queue.shift();
-    const box = $('celebrate');
-    $('cEmoji').textContent = c.emoji;
-    $('cName').textContent = `${c.name} (${c.ko})`;
-    $('cDesc').textContent = c.desc;
-    box.querySelectorAll('.confetti').forEach(n => n.remove());
+  function confetti(box, n) {
+    box.querySelectorAll('.confetti').forEach(x => x.remove());
     const colors = ['#ff6b6b', '#ffc94d', '#4cd97b', '#5ab0ff', '#c38bff', '#ff9f5a'];
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < n; i++) {
       const d = document.createElement('i');
       d.className = 'confetti';
       d.style.left = Math.random() * 100 + '%';
@@ -920,10 +1116,49 @@ function initStudent() {
       d.style.borderRadius = Math.random() < .5 ? '50%' : '2px';
       box.appendChild(d);
     }
-    // 애니메이션 다시 시작
-    const em = $('cEmoji'); em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
+  }
+
+  // 뽑기 연출: 선물 상자 → 터치 → 캐릭터 공개 (+ 진화)
+  function reveal(c, count) {
+    const box = $('celebrate'), R = RARITY[c.rarity];
+    const isNew = count === 1, evolvedNow = count === EVOLVE_COUNT && c.evo;
+    box.className = 'celebrate ' + (c.rarity === 'common' ? '' : c.rarity);
+    box.querySelectorAll('.confetti').forEach(x => x.remove());
+    $('cStage1').classList.remove('hidden');
+    $('cStage2').classList.add('hidden');
+    const em = $('cEmoji');
+
+    const open = () => {
+      $('cStage1').classList.add('hidden');
+      $('cStage2').classList.remove('hidden');
+      $('cRarity').textContent = `${R.label} · ${R.en}`;
+      $('cRarity').style.background = R.color;
+      const tag = $('cTag');
+      tag.textContent = evolvedNow ? 'EVOLUTION!' : isNew ? 'NEW!' : `×${count}`;
+      tag.style.background = evolvedNow ? '#9b51e0' : isNew ? 'var(--bad)' : '#9a7b66';
+      const showForm = f => { em.textContent = f.emoji; $('cName').textContent = f.name; $('cDesc').textContent = f.desc; };
+      em.className = 'em'; em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
+      if (evolvedNow) {
+        showForm(formOf(c, 1));
+        $('cInfo').textContent = `${c.name} 진화 중…!`;
+        setTimeout(() => {
+          em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
+          em.classList.add('morph');
+          setTimeout(() => showForm(formOf(c, count)), 650);
+          setTimeout(() => { $('cInfo').textContent = `✨ ${c.name} → ${c.evo.name} 진화 성공!`; confetti(box, 80); }, 900);
+        }, 1300);
+      } else {
+        showForm(formOf(c, count));
+        if (count >= EVOLVE_COUNT && c.evo) $('cInfo').textContent = `이미 진화한 캐릭터예요! (모은 수 ×${count})`;
+        else if (c.evo) $('cInfo').textContent = `${isNew ? '도감에 등록! ' : ''}진화까지 ${EVOLVE_COUNT - count}마리 더 모아요 ${'●'.repeat(count)}${'○'.repeat(EVOLVE_COUNT - count)}`;
+        else $('cInfo').textContent = isNew ? '도감에 등록됐어요!' : `모은 수 ×${count}`;
+        if (isNew || c.rarity !== 'common') confetti(box, c.rarity === 'legend' ? 120 : 60);
+      }
+    };
+    $('cGift').onclick = open;
+    $('cOk').onclick = () => box.classList.add('hidden');
     box.classList.remove('hidden');
-    $('cOk').onclick = () => { box.classList.add('hidden'); celebrate(queue); };
+    $('cGift').focus();
   }
 
   $('startBtn').onclick = startGame;
