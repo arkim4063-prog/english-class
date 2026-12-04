@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "typing": {
+      "$classId": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        ".validate": "$classId.length <= 30",
+        "players": {
+          ".indexOn": ["best"],
+          "$player": {
+            ".write": "auth != null && newData.exists() && $player.length <= 40 && (!data.exists() || newData.child('best').val() >= data.child('best').val())",
+            ".validate": "newData.hasChildren(['name', 'num', 'best', 'wpm', 'acc', 'plays', 'updated'])",
+            "name":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+            "num":     { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+            "best":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3000" },
+            "wpm":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+            "acc":     { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "plays":   { ".validate": "newData.isNumber() && newData.val() >= 1 && (!data.exists() || newData.val() >= data.val())" },
+            "updated": { ".validate": "newData.isNumber()" },
+            "$other":  { ".validate": false }
+          }
+        }
+      }
+    }
+  }
+}

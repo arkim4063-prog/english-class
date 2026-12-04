@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>English Typing Game - 영어 타자 연습</title>
+<meta name="description" content="1분 동안 영어 단어·문장을 따라 치고 WPM과 정확도로 점수를 받아요. 반 전체 실시간 TOP 10 랭킹과 캐릭터 도감!">
+<meta name="theme-color" content="#ff9f5a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8C%A8%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Jua&display=swap" rel="stylesheet">
+
+<script>
+/* ======================================================================
+ *  ✏️ 선생님 설정 — 이 부분만 바꾸면 됩니다
+ * ====================================================================== */
+
+// 1) Firebase 설정값 (Firebase 콘솔 > 프로젝트 설정 > 내 앱 > SDK 설정 및 구성)
+//    비워 두면 '연습 모드'로 동작해요 (게임은 되지만 랭킹 저장 X).
+const firebaseConfig = {
+  apiKey: "AIzaSyA5us-bXgBYPfdvv6_KDtueA_adeK0FqpA",
+  authDomain: "english-class-5d5ce.firebaseapp.com",
+  databaseURL: "https://english-class-5d5ce-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "english-class-5d5ce",
+  storageBucket: "english-class-5d5ce.firebasestorage.app",
+  messagingSenderId: "219595267403",
+  appId: "1:219595267403:web:36b7174ba5bdca4bb19cce",
+  measurementId: "G-BGSXX01YPV"
+};
+
+// 2) 반 이름 (반마다 다른 랭킹을 쓰려면 바꾸세요. 영문/숫자만: class1, 5-2 등)
+const CLASS_ID = "class1";
+
+// 3) 게임 시간(초)
+const GAME_SECONDS = 60;
+
+// 4) 대소문자 구분 여부 (false 추천: 휴대폰에서 치기 쉬워요)
+const CASE_SENSITIVE = false;
+
+// 5) 단어 목록 — 쉼표로 구분해서 자유롭게 바꾸세요
+const WORDS = [
+  "apple", "school", "friend", "pencil", "teacher", "student", "book", "library",
+  "word", "dictionary", "class", "happy", "write", "read", "listen", "speak",
+  "family", "morning", "water", "orange", "music", "rabbit", "garden", "window",
+  "yellow", "summer", "winter", "rainbow", "kitchen", "doctor", "pizza", "soccer",
+  "frindle", "idea", "question", "answer", "because", "together", "beautiful", "wonderful"
+];
+
+// 6) 문장 목록
+const SENTENCES = [
+  "I like apples.",
+  "How are you today?",
+  "This is my best friend.",
+  "Can you help me, please?",
+  "I go to school by bus.",
+  "My favorite color is blue.",
+  "Let's play soccer after school.",
+  "What time is it now?",
+  "She is reading a book.",
+  "We have English class today.",
+  "Nick had a great idea.",
+  "Who says a pen is a pen?",
+  "Words have power.",
+  "Practice makes perfect.",
+  "Thank you very much."
+];
+
+// 7) 캐릭터 5단계 — score: 이 점수(최고 점수)에 도달하면 획득
+//    점수 = WPM × 정확도 × 10   (예: 20 WPM, 정확도 90% → 180점)
+const CHARACTERS = [
+  { score: 30,  emoji: "🥚", name: "Alpha Egg",   ko: "알파벳 알",   color: "#fff1c9", desc: "모든 단어는 한 글자에서 시작해요!" },
+  { score: 80,  emoji: "🐣", name: "Chirpy",      ko: "삐약이",      color: "#ffe6a8", desc: "톡톡톡! 손가락이 깨어나고 있어요." },
+  { score: 150, emoji: "🦊", name: "Swift Fox",   ko: "날쌘 여우",   color: "#ffd2b0", desc: "The quick brown fox! 빠르고 정확해요." },
+  { score: 250, emoji: "🦉", name: "Wise Owl",    ko: "박사 부엉이", color: "#dcd2f7", desc: "단어를 척척 아는 영어 박사!" },
+  { score: 400, emoji: "🐉", name: "Word Dragon", ko: "단어 드래곤", color: "#c9ecd9", desc: "전설의 타자 마스터! 최고예요!" }
+];
+/* ====================================================================== */
+</script>
+
+<style>
+  :root {
+    --bg: #fff6ec; --ink: #5a3d2b; --muted: #9a7b66; --card: #fff;
+    --brand: #ff9f5a; --brand-dark: #e8823a; --brand-soft: #ffd9b8;
+    --accent: #ffc94d; --line: #fbe3cf;
+    --ok: #2e9e5b; --bad: #e0483e;
+    --font: "Jua", "Fredoka", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: var(--font); color: var(--ink); line-height: 1.45;
+    background-color: var(--bg);
+    background-image: radial-gradient(circle at 12px 12px, #ffe3cc 2.5px, transparent 3px);
+    background-size: 28px 28px;
+    min-height: 100vh; min-height: 100dvh;
+    padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 40px; }
+  .hidden { display: none !important; }
+  h1, h2, h3 { margin: 0; font-weight: normal; }
+  button { font-family: inherit; }
+
+  header.top {
+    background: linear-gradient(135deg, #ffc89e, #ffa36a);
+    color: #fff; border-radius: 22px; padding: 16px 18px; margin-bottom: 14px;
+    box-shadow: 0 5px 0 #f5a46c; display: flex; align-items: center; gap: 12px;
+  }
+  header.top .logo { font-size: 2.2rem; }
+  header.top h1 { font-size: 1.45rem; }
+  header.top p { margin: 0; font-size: .9rem; opacity: .95; }
+
+  .card {
+    background: var(--card); border-radius: 20px; padding: 16px;
+    box-shadow: 0 4px 0 var(--line); margin-bottom: 14px; border: 2px solid var(--line);
+  }
+  .card h2 { font-size: 1.15rem; margin-bottom: 10px; }
+
+  label.lbl { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 4px; }
+  .row { display: flex; gap: 10px; }
+  .row > * { min-width: 0; }
+  input.txt {
+    width: 100%; font-family: inherit; font-size: 1.15rem; color: var(--ink);
+    padding: 12px 14px; border-radius: 14px; border: 2px solid var(--brand-soft);
+    background: #fffaf5; outline: none;
+  }
+  input.txt:focus { border-color: var(--brand); background: #fff; }
+
+  .seg { display: flex; gap: 8px; margin-top: 12px; }
+  .seg button {
+    flex: 1; padding: 12px 8px; font-size: 1.05rem; border-radius: 14px; cursor: pointer;
+    border: 2px solid var(--brand-soft); background: #fffaf5; color: var(--ink);
+  }
+  .seg button.on { background: var(--brand-soft); border-color: var(--brand); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: none; border-radius: 16px; padding: 13px 18px; font-size: 1.1rem; cursor: pointer;
+    background: var(--brand); color: #fff; box-shadow: 0 4px 0 var(--brand-dark);
+    transition: transform .08s;
+  }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brand-dark); }
+  .btn.big { width: 100%; font-size: 1.35rem; padding: 16px; margin-top: 14px; }
+  .btn.soft { background: #fff; color: var(--ink); border: 2px solid var(--brand-soft); box-shadow: 0 4px 0 var(--line); }
+  .btn.danger { background: #ff6b6b; box-shadow: 0 4px 0 #d94b4b; }
+  .btn:disabled { opacity: .5; cursor: default; }
+  .btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .btns .btn { flex: 1; }
+  .err { color: var(--bad); font-size: .9rem; min-height: 1.2em; margin-top: 6px; }
+
+  .status { font-size: .85rem; color: var(--muted); text-align: center; margin: 4px 0 12px; }
+  .status b { color: var(--ink); font-weight: normal; }
+
+  /* ---- 랭킹 ---- */
+  .rank { list-style: none; margin: 0; padding: 0; }
+  .rank li {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
+    font-size: 1.02rem; transition: background .4s;
+  }
+  .rank li:nth-child(odd) { background: #fffaf5; }
+  .rank li.me { background: #fff1c9; outline: 2px solid var(--accent); }
+  .rank li.up { animation: flash 1.6s ease; }
+  @keyframes flash { 0% { background: #c9f2d6; transform: scale(1.03); } 100% { transform: none; } }
+  .rank .no { width: 2em; text-align: center; font-size: 1.1rem; }
+  .rank .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank .ch { font-size: 1.2rem; }
+  .rank .sc { font-family: "Fredoka", var(--font); font-weight: 600; color: var(--brand-dark); }
+  .rank .sub { font-size: .75rem; color: var(--muted); margin-left: 4px; }
+  .empty { color: var(--muted); text-align: center; padding: 14px; font-size: .95rem; }
+
+  /* ---- 게임 화면 ---- */
+  #play .wrap { padding-top: 10px; }
+  .hud { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .timer {
+    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 1.6rem;
+    background: #fff; border-radius: 14px; padding: 4px 14px; border: 2px solid var(--line); min-width: 3.4em; text-align: center;
+  }
+  .timer.low { color: #fff; background: var(--bad); border-color: var(--bad); }
+  .bar { flex: 1; height: 12px; background: #f3e2d2; border-radius: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .2s linear; }
+  .live { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
+  .pill { background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: .95rem; }
+  .pill b { font-family: "Fredoka", var(--font); font-weight: 600; color: var(--brand-dark); }
+
+  .stage {
+    background: #fff; border-radius: 22px; border: 3px solid var(--brand-soft);
+    padding: 22px 14px; text-align: center; box-shadow: 0 5px 0 var(--line); cursor: text;
+  }
+  .target {
+    font-family: "Fredoka", "Consolas", monospace; font-weight: 600;
+    font-size: clamp(1.9rem, 9vw, 3.2rem); letter-spacing: .02em; line-height: 1.25;
+    word-break: break-word; min-height: 1.3em;
+  }
+  .target.sentence { font-size: clamp(1.4rem, 6.2vw, 2.3rem); }
+  .target span { border-radius: 4px; }
+  .target .ok { color: var(--ok); }
+  .target .bad { color: #fff; background: var(--bad); }
+  .target .cur { border-bottom: 4px solid var(--brand); animation: blink 1s steps(2) infinite; }
+  .target .rest { color: #b9a596; }
+  @keyframes blink { 50% { border-bottom-color: transparent; } }
+  .nexts { margin-top: 8px; color: #c8b5a6; font-size: 1.05rem; min-height: 1.4em; }
+  .typebox { margin-top: 14px; }
+  .typebox input { text-align: center; font-family: "Fredoka", var(--font); font-size: 1.4rem; }
+  .typebox input.shake { animation: shake .25s; border-color: var(--bad); }
+  @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+  .hint { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 8px; }
+
+  .countdown {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(255, 246, 236, .85); z-index: 30; pointer-events: none;
+    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 7rem; color: var(--brand);
+  }
+  .countdown span { animation: pop .8s ease; }
+  @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
+
+  /* ---- 결과 ---- */
+  .result-score { text-align: center; }
+  .result-score .big {
+    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 4rem; color: var(--brand-dark); line-height: 1.1;
+  }
+  .result-score .best { color: var(--muted); }
+  .newbest { display: inline-block; background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 12px; margin-top: 4px; animation: pop .6s; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .stat { background: #fffaf5; border-radius: 14px; padding: 10px 4px; text-align: center; border: 2px solid var(--line); }
+  .stat b { display: block; font-family: "Fredoka", var(--font); font-weight: 600; font-size: 1.5rem; }
+  .stat small { color: var(--muted); }
+  .nextgoal { margin-top: 12px; text-align: center; font-size: .95rem; }
+  .goalbar { height: 10px; background: #f3e2d2; border-radius: 8px; overflow: hidden; margin-top: 6px; }
+  .goalbar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--brand)); }
+
+  /* ---- 도감 ---- */
+  .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .mon {
+    border-radius: 18px; padding: 14px 10px; text-align: center; border: 3px solid transparent;
+    box-shadow: 0 4px 0 rgba(0,0,0,.06); position: relative;
+  }
+  .mon .em { font-size: 3.6rem; line-height: 1.2; display: block; }
+  .mon .lv { position: absolute; top: 8px; left: 10px; font-size: .75rem; background: #fff; border-radius: 999px; padding: 0 8px; }
+  .mon .n1 { font-size: 1.1rem; }
+  .mon .n2 { font-size: .85rem; color: var(--muted); }
+  .mon .d { font-size: .8rem; margin-top: 6px; }
+  .mon.locked { background: #f4ede6 !important; }
+  .mon.locked .em { filter: brightness(0); opacity: .18; }
+  .mon.got { border-color: #fff; animation: none; }
+  .mon.got .em { animation: bob 2.4s ease-in-out infinite; }
+  @keyframes bob { 50% { transform: translateY(-5px); } }
+  .mini-dex { display: flex; justify-content: center; gap: 6px; font-size: 1.7rem; margin: 6px 0 2px; }
+  .mini-dex .off { filter: brightness(0); opacity: .15; }
+
+  /* ---- 축하 ---- */
+  .celebrate {
+    position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle, rgba(255,230,180,.97), rgba(255,170,110,.97)); overflow: hidden;
+    padding: 20px;
+  }
+  .celebrate .box { text-align: center; position: relative; z-index: 2; }
+  .celebrate .tag { font-size: 1.4rem; color: #fff; background: var(--bad); border-radius: 999px; padding: 4px 18px; display: inline-block; animation: pop .6s .2s both; }
+  .celebrate .em {
+    font-size: 9rem; line-height: 1.15; display: block; margin: 10px 0;
+    animation: hatch 1.2s cubic-bezier(.2,1.6,.4,1) both, bob 2.4s 1.2s ease-in-out infinite;
+    filter: drop-shadow(0 10px 0 rgba(0,0,0,.08));
+  }
+  @keyframes hatch { 0% { transform: scale(0) rotate(-200deg); } 100% { transform: scale(1) rotate(0); } }
+  .celebrate .rays {
+    position: absolute; width: 900px; height: 900px; left: 50%; top: 50%; margin: -450px 0 0 -450px; z-index: 1;
+    background: repeating-conic-gradient(rgba(255,255,255,.35) 0 10deg, transparent 10deg 20deg);
+    animation: spin 14s linear infinite; border-radius: 50%;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .celebrate h2 { font-size: 2.2rem; color: var(--ink); }
+  .celebrate p { margin: 4px 0 18px; color: var(--ink); }
+  .confetti { position: absolute; top: -20px; width: 10px; height: 16px; z-index: 1; animation: fall linear forwards; }
+  @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
+
+  /* ---- 모달 ---- */
+  .modal { position: fixed; inset: 0; z-index: 60; background: rgba(40,25,15,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal .card { width: 100%; max-width: 380px; margin: 0; color: var(--ink); }
+  .modal input.txt { margin-bottom: 8px; font-size: 1rem; }
+
+  /* ---- 교사용 TV 화면 ---- */
+  body.tv { background: #2b1d14; background-image: radial-gradient(circle at 20px 20px, #3a281c 3px, transparent 4px); background-size: 40px 40px; color: #fff; }
+  #teacher { padding: 2.2vh 3vw; min-height: 100vh; display: flex; flex-direction: column; }
+  .tv-head { display: flex; align-items: center; gap: 2vw; margin-bottom: 2vh; }
+  .tv-head h1 { font-size: clamp(1.8rem, 4.2vw, 4rem); color: #ffc89e; }
+  .tv-head .live-dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: #4cd97b; margin-right: .3em; animation: pulse 1.4s infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .tv-head .meta { margin-left: auto; text-align: right; font-size: clamp(1rem, 1.8vw, 1.7rem); color: #e9cdb7; }
+  .tv-rank { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: 1.2vh 2vw; grid-template-columns: 1fr; }
+  @media (min-aspect-ratio: 4/3) { .tv-rank { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); grid-auto-flow: column; } }
+  .tv-rank li {
+    display: flex; align-items: center; gap: 1.5vw; background: rgba(255,255,255,.08); border-radius: 2vh;
+    padding: 1vh 1.6vw; font-size: clamp(1.3rem, 3vw, 3.2rem); min-height: 7vh; transition: background .5s;
+  }
+  .tv-rank li.up { animation: tvflash 2s ease; }
+  @keyframes tvflash { 0% { background: rgba(76,217,123,.55); transform: scale(1.04); } 100% { transform: none; } }
+  .tv-rank li.r1 { background: linear-gradient(90deg, rgba(255,201,77,.45), rgba(255,201,77,.12)); }
+  .tv-rank li.r2 { background: linear-gradient(90deg, rgba(220,220,230,.35), rgba(220,220,230,.08)); }
+  .tv-rank li.r3 { background: linear-gradient(90deg, rgba(222,150,100,.4), rgba(222,150,100,.1)); }
+  .tv-rank .no { width: 2.2em; text-align: center; }
+  .tv-rank .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tv-rank .sc { font-family: "Fredoka", var(--font); font-weight: 600; color: #ffc94d; }
+  .tv-rank .sub { font-size: .45em; color: #e9cdb7; display: block; text-align: right; }
+  .tv-rank .empty { grid-column: 1 / -1; color: #e9cdb7; font-size: 2rem; text-align: center; align-self: center; }
+  .tv-legend { display: flex; justify-content: center; gap: 2.5vw; margin: 2vh 0 1vh; font-size: clamp(.9rem, 1.6vw, 1.5rem); color: #e9cdb7; flex-wrap: wrap; }
+  .tv-legend span b { font-size: 1.6em; vertical-align: middle; }
+  .tv-tools { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; opacity: .35; transition: opacity .3s; }
+  .tv-tools:hover, .tv-tools:focus-within { opacity: 1; }
+  .tv-tools .btn { font-size: .95rem; padding: 8px 14px; }
+  .tv-tools .who { align-self: center; font-size: .85rem; color: #e9cdb7; margin-right: auto; }
+</style>
+</head>
+<body>
+
+<!-- ================= 시작 화면 ================= -->
+<section id="home" class="hidden">
+  <div class="wrap">
+    <header class="top">
+      <div class="logo">⌨️</div>
+      <div>
+        <h1>English Typing Game</h1>
+        <p><span id="secLabel">60</span>초 동안 영어를 따라 쳐 보세요! 캐릭터 5마리를 모아요 🐣</p>
+      </div>
+    </header>
+
+    <div class="card">
+      <h2>👤 내 이름 정하기</h2>
+      <div class="row">
+        <div style="flex:0 0 90px">
+          <label class="lbl" for="num">번호</label>
+          <input id="num" class="txt" type="number" inputmode="numeric" min="1" max="99" placeholder="12">
+        </div>
+        <div style="flex:1">
+          <label class="lbl" for="nick">별명 (10자까지)</label>
+          <input id="nick" class="txt" type="text" maxlength="10" placeholder="예: 번개토끼" autocomplete="off">
+        </div>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="모드">
+        <button type="button" data-mode="words" class="on" role="radio" aria-checked="true">🔤 단어</button>
+        <button type="button" data-mode="sentences" role="radio" aria-checked="false">📝 문장</button>
+      </div>
+      <div class="err" id="homeErr"></div>
+      <button class="btn big" id="startBtn">▶ 게임 시작</button>
+      <div class="mini-dex" id="homeMiniDex" aria-label="모은 캐릭터"></div>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn soft" id="dexBtn">📖 캐릭터 도감</button>
+      </div>
+    </div>
+
+    <div class="status" id="netStatus">연결 중…</div>
+
+    <div class="card">
+      <h2>🏆 우리 반 TOP 10 <small style="color:var(--muted);font-size:.8rem">(실시간)</small></h2>
+      <ol class="rank" id="homeRank"><li class="empty">불러오는 중…</li></ol>
+    </div>
+
+    <p style="text-align:center"><a href="?teacher" style="color:var(--muted);font-size:.85rem">👩‍🏫 교사용 랭킹 화면</a></p>
+  </div>
+</section>
+
+<!-- ================= 게임 화면 ================= -->
+<section id="play" class="hidden">
+  <div class="wrap">
+    <div class="hud">
+      <div class="timer" id="timer">60</div>
+      <div class="bar"><i id="timeBar"></i></div>
+      <button class="btn soft" id="quitBtn" style="padding:8px 12px;font-size:.9rem">그만</button>
+    </div>
+    <div class="live">
+      <span class="pill">WPM <b id="liveWpm">0</b></span>
+      <span class="pill">정확도 <b id="liveAcc">100</b>%</span>
+      <span class="pill">완료 <b id="liveDone">0</b></span>
+    </div>
+    <div class="stage" id="stage">
+      <div class="target" id="target"></div>
+      <div class="nexts" id="nexts"></div>
+    </div>
+    <div class="typebox">
+      <input id="typeInput" class="txt" type="text" autocomplete="off" autocorrect="off" autocapitalize="none"
+             spellcheck="false" enterkeyhint="next" aria-label="여기에 입력하세요" placeholder="여기에 입력!">
+    </div>
+    <div class="hint">글자를 모두 맞게 치면 자동으로 다음 문제로 넘어가요. 틀린 글자는 지우고 다시 쳐요.</div>
+  </div>
+  <div class="countdown hidden" id="countdown"></div>
+</section>
+
+<!-- ================= 결과 화면 ================= -->
+<section id="result" class="hidden">
+  <div class="wrap">
+    <div class="card result-score">
+      <div style="font-size:1.1rem">⏰ 시간 끝!</div>
+      <div class="big" id="rScore">0</div>
+      <div>점</div>
+      <div id="rNewBest"></div>
+      <div class="best" id="rBest"></div>
+      <div class="stats">
+        <div class="stat"><b id="rWpm">0</b><small>WPM</small></div>
+        <div class="stat"><b id="rAcc">0%</b><small>정확도</small></div>
+        <div class="stat"><b id="rDone">0</b><small>완료</small></div>
+      </div>
+      <div class="nextgoal" id="rGoal"></div>
+      <div class="err" id="rSaveMsg" style="color:var(--muted)"></div>
+      <div class="btns" style="margin-top:12px">
+        <button class="btn" id="againBtn">🔁 다시 하기</button>
+        <button class="btn soft" id="rDexBtn">📖 도감</button>
+        <button class="btn soft" id="homeBtn">🏠 처음으로</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>🏆 우리 반 TOP 10</h2>
+      <ol class="rank" id="resultRank"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 도감 ================= -->
+<section id="dexView" class="hidden">
+  <div class="wrap">
+    <header class="top">
+      <div class="logo">📖</div>
+      <div><h1>캐릭터 도감</h1><p id="dexSub">최고 점수로 캐릭터를 모아요</p></div>
+    </header>
+    <div class="dex" id="dexGrid"></div>
+    <div class="card nextgoal" id="dexGoal" style="margin-top:14px"></div>
+    <button class="btn big soft" id="dexBack">← 돌아가기</button>
+  </div>
+</section>
+
+<!-- ================= 교사용 TV ================= -->
+<section id="teacher" class="hidden">
+  <div class="tv-head">
+    <div style="font-size:clamp(2rem,5vw,5rem)">🏆</div>
+    <h1>TYPING TOP 10</h1>
+    <div class="meta"><span class="live-dot"></span><span id="tvStatus">연결 중…</span><br><span id="tvCount"></span></div>
+  </div>
+  <ol class="tv-rank" id="tvRank"></ol>
+  <div class="tv-legend" id="tvLegend"></div>
+  <div class="tv-tools">
+    <span class="who" id="tvWho"></span>
+    <button class="btn soft" id="fsBtn">⛶ 전체 화면</button>
+    <button class="btn danger" id="resetBtn">🗑 기록 초기화</button>
+    <button class="btn soft hidden" id="logoutBtn">로그아웃</button>
+    <a class="btn soft" href="typing-game.html">← 학생 화면</a>
+  </div>
+</section>
+
+<!-- 축하 오버레이 -->
+<div class="celebrate hidden" id="celebrate">
+  <div class="rays"></div>
+  <div class="box">
+    <div class="tag">NEW CHARACTER!</div>
+    <span class="em" id="cEmoji"></span>
+    <h2 id="cName"></h2>
+    <p id="cDesc"></p>
+    <button class="btn" id="cOk">야호! 🎉</button>
+  </div>
+</div>
+
+<!-- 교사 로그인 모달 -->
+<div class="modal hidden" id="loginModal">
+  <div class="card">
+    <h2>👩‍🏫 교사 로그인</h2>
+    <p style="font-size:.85rem;color:var(--muted);margin:0 0 10px">기록 초기화는 Firebase에 등록한 교사 계정만 할 수 있어요.</p>
+    <input id="tEmail" class="txt" type="email" placeholder="이메일" autocomplete="username">
+    <input id="tPass" class="txt" type="password" placeholder="비밀번호" autocomplete="current-password">
+    <div class="err" id="loginErr"></div>
+    <div class="btns"><button class="btn soft" id="loginCancel">취소</button><button class="btn" id="loginGo">로그인</button></div>
+  </div>
+</div>
+
+<script type="module">
+/* ---------------- 공통 ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const IS_TEACHER = new URLSearchParams(location.search).has('teacher');
+const BASE = `typing/${CLASS_ID}`;
+const LS_KEY = 'typing-game:' + CLASS_ID;
+
+function levelFor(best) { let n = 0; CHARACTERS.forEach((c, i) => { if (best >= c.score) n = i + 1; }); return n; }
+function charEmoji(best) { const n = levelFor(best); return n ? CHARACTERS[n - 1].emoji : '·'; }
+function playerKey(num, nick) { return `${num}_${nick}`.replace(/[.#$\[\]\/\s]/g, '-'); }
+
+function show(id) {
+  ['home', 'play', 'result', 'dexView', 'teacher'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  window.scrollTo(0, 0);
+}
+
+/* ---------------- Firebase ---------------- */
+const fb = { ready: false, db: null, auth: null, api: null, user: null, error: '' };
+const configured = firebaseConfig.apiKey && !/여기/.test(firebaseConfig.apiKey);
+let onAuthReady = [];
+
+async function initFirebase() {
+  if (!configured) { fb.error = 'offline'; return; }
+  if (!firebaseConfig.databaseURL) { fb.error = 'firebaseConfig에 databaseURL이 없어요 (Realtime Database 만든 뒤 설정값을 다시 복사하세요)'; return; }
+  try {
+    const V = '10.12.2', U = `https://www.gstatic.com/firebasejs/${V}/`;
+    const [app, auth, db] = await Promise.all([
+      import(U + 'firebase-app.js'), import(U + 'firebase-auth.js'), import(U + 'firebase-database.js')
+    ]);
+    const a = app.initializeApp(firebaseConfig);
+    fb.api = { ...auth, ...db };
+    fb.auth = auth.getAuth(a);
+    fb.db = db.getDatabase(a);
+    auth.onAuthStateChanged(fb.auth, user => {
+      fb.user = user;
+      if (!user) {
+        auth.signInAnonymously(fb.auth).catch(e => {
+          fb.error = e.code === 'auth/operation-not-allowed' || e.code === 'auth/admin-restricted-operation'
+            ? 'Firebase 콘솔에서 Authentication > 익명(Anonymous) 로그인을 켜 주세요'
+            : '로그인 실패: ' + e.code;
+          updateStatus();
+        });
+        return;
+      }
+      fb.ready = true; fb.error = '';
+      updateStatus();
+      onAuthReady.forEach(fn => fn());
+    });
+  } catch (e) {
+    console.error(e);
+    fb.error = 'Firebase를 불러오지 못했어요 (인터넷 연결 확인)';
+  }
+}
+function whenReady(fn) { onAuthReady.push(fn); if (fb.ready) fn(); }
+
+/* ---------------- 랭킹 렌더 ---------------- */
+let prevRanks = {};
+function sortPlayers(list) {
+  return list.sort((a, b) => (b.best || 0) - (a.best || 0) || (a.updated || 0) - (b.updated || 0));
+}
+function rankDiff(top) {
+  const ups = new Set();
+  top.forEach((p, i) => { const old = prevRanks[p.key]; if (old === undefined || i < old) ups.add(p.key); });
+  const first = Object.keys(prevRanks).length === 0;
+  prevRanks = {}; top.forEach((p, i) => prevRanks[p.key] = i);
+  return first ? new Set() : ups;
+}
+const MEDAL = ['🥇', '🥈', '🥉'];
+function renderRank(el, top, ups, meKey) {
+  if (!top.length) { el.innerHTML = '<li class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>'; return; }
+  el.innerHTML = top.map((p, i) => `
+    <li class="${p.key === meKey ? 'me' : ''} ${ups.has(p.key) ? 'up' : ''}">
+      <span class="no">${MEDAL[i] || i + 1}</span>
+      <span class="ch">${charEmoji(p.best)}</span>
+      <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
+      <span class="sc">${p.best}<span class="sub">${p.wpm}wpm·${p.acc}%</span></span>
+    </li>`).join('');
+}
+
+/* =====================================================================
+ *  교사용 TV 화면
+ * ===================================================================== */
+function initTeacher() {
+  document.body.classList.add('tv');
+  show('teacher');
+  $('tvLegend').innerHTML = CHARACTERS.map(c => `<span><b>${c.emoji}</b> ${c.score}점</span>`).join('');
+  const st = $('tvStatus');
+  let unsub = null;
+
+  const refreshWho = () => {
+    const u = fb.user;
+    const t = u && !u.isAnonymous;
+    $('tvWho').textContent = t ? `교사 로그인: ${u.email}  (UID: ${u.uid})` : '';
+    $('logoutBtn').classList.toggle('hidden', !t);
+  };
+
+  window.updateStatus = () => {
+    if (fb.error === 'offline') st.textContent = 'Firebase 설정이 필요해요';
+    else if (fb.error) st.textContent = fb.error;
+    else st.textContent = fb.ready ? `실시간 · ${CLASS_ID}` : '연결 중…';
+  };
+  updateStatus();
+
+  whenReady(() => {
+    refreshWho();
+    if (unsub) unsub();
+    const { ref, onValue } = fb.api;
+    unsub = onValue(ref(fb.db, BASE + '/players'), snap => {
+      const all = []; snap.forEach(c => { all.push({ key: c.key, ...c.val() }); });
+      sortPlayers(all);
+      const top = all.slice(0, 10);
+      const ups = rankDiff(top);
+      $('tvCount').textContent = `참여 ${all.length}명 · 플레이 ${all.reduce((s, p) => s + (p.plays || 0), 0)}회`;
+      const el = $('tvRank');
+      if (!top.length) { el.innerHTML = '<li class="empty">학생들의 기록을 기다리는 중… ⌨️</li>'; return; }
+      el.innerHTML = top.map((p, i) => `
+        <li class="${i < 3 ? 'r' + (i + 1) : ''} ${ups.has(p.key) ? 'up' : ''}">
+          <span class="no">${MEDAL[i] || i + 1}</span>
+          <span>${charEmoji(p.best)}</span>
+          <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
+          <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}%</span></span>
+        </li>`).join('');
+    }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; console.error(err); });
+  });
+
+  $('fsBtn').onclick = () => {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen?.();
+  };
+
+  const doReset = async () => {
+    if (!confirm(`'${CLASS_ID}' 반의 모든 기록과 캐릭터를 지울까요?\n되돌릴 수 없어요!`)) return;
+    try {
+      await fb.api.remove(fb.api.ref(fb.db, BASE));
+      prevRanks = {};
+      alert('초기화 완료!');
+    } catch (e) {
+      alert('초기화 실패: 보안 규칙의 교사 UID를 확인하세요.\n지금 로그인한 UID: ' + (fb.user?.uid || '-'));
+    }
+  };
+
+  $('resetBtn').onclick = () => {
+    if (!fb.ready) { alert('Firebase에 연결되지 않았어요.'); return; }
+    if (fb.user && !fb.user.isAnonymous) doReset();
+    else { $('loginErr').textContent = ''; $('loginModal').classList.remove('hidden'); $('tEmail').focus(); }
+  };
+  $('loginCancel').onclick = () => $('loginModal').classList.add('hidden');
+  $('loginGo').onclick = async () => {
+    $('loginErr').textContent = '';
+    try {
+      await fb.api.signInWithEmailAndPassword(fb.auth, $('tEmail').value.trim(), $('tPass').value);
+      $('loginModal').classList.add('hidden'); $('tPass').value = '';
+      refreshWho();
+      doReset();
+    } catch (e) {
+      $('loginErr').textContent = e.code === 'auth/operation-not-allowed'
+        ? '콘솔에서 이메일/비밀번호 로그인을 켜 주세요' : '이메일 또는 비밀번호가 맞지 않아요';
+    }
+  };
+  $('tPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('loginGo').click(); });
+  $('logoutBtn').onclick = () => fb.api.signOut(fb.auth).then(refreshWho);
+}
+
+/* =====================================================================
+ *  학생 화면
+ * ===================================================================== */
+function initStudent() {
+  $('secLabel').textContent = GAME_SECONDS;
+  const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
+  if (saved.num) $('num').value = saved.num;
+  if (saved.nick) $('nick').value = saved.nick;
+  let mode = saved.mode === 'sentences' ? 'sentences' : 'words';
+  const setMode = m => {
+    mode = m;
+    document.querySelectorAll('.seg button').forEach(b => {
+      const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
+    });
+  };
+  setMode(mode);
+  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+  let me = null;           // { num, name, key }
+  let remoteBest = 0;      // Firebase에 저장된 내 최고 점수
+  let localBests = saved.bests || {}; // 연습 모드(오프라인)용
+  let lastTop = [];
+  let meUnsub = null, rankUnsub = null;
+  const myBest = () => fb.ready ? remoteBest : (me ? localBests[me.key] || 0 : 0);
+
+  window.updateStatus = () => {
+    const s = $('netStatus');
+    if (fb.error === 'offline') s.innerHTML = '⚪ <b>연습 모드</b> — Firebase 설정 전이라 랭킹이 저장되지 않아요';
+    else if (fb.error) s.innerHTML = '🔴 ' + esc(fb.error);
+    else s.innerHTML = fb.ready ? `🟢 <b>실시간 랭킹 연결됨</b> (${esc(CLASS_ID)})` : '연결 중…';
+    if (fb.error && !fb.ready) $('homeRank').innerHTML = '<li class="empty">랭킹을 사용할 수 없어요</li>';
+  };
+  updateStatus();
+
+  function renderMini() {
+    const n = levelFor(myBest());
+    $('homeMiniDex').innerHTML = CHARACTERS.map((c, i) => `<span class="${i < n ? '' : 'off'}" title="${esc(c.ko)}">${c.emoji}</span>`).join('');
+  }
+  renderMini();
+
+  function renderRanks() {
+    const ups = rankDiff(lastTop);
+    renderRank($('homeRank'), lastTop, ups, me?.key);
+    renderRank($('resultRank'), lastTop, ups, me?.key);
+  }
+
+  whenReady(() => {
+    const { ref, query, orderByChild, limitToLast, onValue } = fb.api;
+    if (rankUnsub) rankUnsub();
+    rankUnsub = onValue(query(ref(fb.db, BASE + '/players'), orderByChild('best'), limitToLast(10)), snap => {
+      const arr = []; snap.forEach(c => { arr.push({ key: c.key, ...c.val() }); });
+      lastTop = sortPlayers(arr);
+      renderRanks();
+    }, err => {
+      console.error(err);
+      $('homeRank').innerHTML = '<li class="empty">읽기 권한 오류: 보안 규칙을 확인하세요</li>';
+    });
+    if (me) watchMe();
+  });
+
+  function watchMe() {
+    if (!fb.ready || !me) return;
+    if (meUnsub) meUnsub();
+    const { ref, onValue } = fb.api;
+    meUnsub = onValue(ref(fb.db, `${BASE}/players/${me.key}/best`), s => {
+      remoteBest = s.val() || 0; renderMini();
+    });
+  }
+
+  function persist() {
+    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, mode, bests: localBests }));
+  }
+
+  function setMe() {
+    const num = parseInt($('num').value, 10);
+    const nick = $('nick').value.trim().replace(/\s+/g, ' ');
+    if (!(num >= 1 && num <= 99)) return '번호를 1~99 사이로 입력하세요.';
+    if (!nick) return '별명을 입력하세요.';
+    if (nick.length > 10) return '별명은 10자까지예요.';
+    const key = playerKey(num, nick);
+    if (!me || me.key !== key) { me = { num, name: nick, key }; remoteBest = 0; watchMe(); renderRanks(); }
+    persist(); renderMini();
+    return '';
+  }
+  ['num', 'nick'].forEach(id => $(id).addEventListener('change', () => { if (!setMe()) $('homeErr').textContent = ''; }));
+  if (saved.num && saved.nick) setMe();
+
+  /* ---------- 도감 ---------- */
+  let dexReturn = 'home';
+  function goalHTML(best) {
+    const n = levelFor(best);
+    if (n >= CHARACTERS.length) return '🎉 모든 캐릭터를 모았어요! 최고 점수에 계속 도전해 보세요.';
+    const prev = n ? CHARACTERS[n - 1].score : 0, next = CHARACTERS[n];
+    const pct = Math.max(0, Math.min(100, (best - prev) / (next.score - prev) * 100));
+    return `다음 캐릭터 <b>Lv.${n + 1} ???</b>까지 <b>${next.score - best}점</b> 남았어요!
+            <div class="goalbar"><i style="width:${pct}%"></i></div>`;
+  }
+  function openDex(from) {
+    const err = setMe();
+    dexReturn = from;
+    const best = me && !err ? myBest() : 0;
+    const n = levelFor(best);
+    $('dexSub').textContent = me && !err ? `${me.num}번 ${me.name} · 최고 ${best}점 · ${n}/${CHARACTERS.length}마리` : '이름을 입력하면 내 도감을 볼 수 있어요';
+    $('dexGrid').innerHTML = CHARACTERS.map((c, i) => {
+      const got = i < n;
+      return `<div class="mon ${got ? 'got' : 'locked'}" style="background:${c.color}">
+        <span class="lv">Lv.${i + 1}</span>
+        <span class="em">${c.emoji}</span>
+        <div class="n1">${got ? esc(c.name) : '???'}</div>
+        <div class="n2">${got ? esc(c.ko) : `${c.score}점 달성 시`}</div>
+        ${got ? `<div class="d">${esc(c.desc)}</div>` : ''}
+      </div>`;
+    }).join('');
+    $('dexGoal').innerHTML = goalHTML(best);
+    show('dexView');
+  }
+  $('dexBtn').onclick = () => openDex('home');
+  $('rDexBtn').onclick = () => openDex('result');
+  $('dexBack').onclick = () => show(dexReturn);
+
+  /* ---------- 게임 ---------- */
+  const input = $('typeInput');
+  let items = [], idx = 0, target = '', prevVal = '', lastDone = '';
+  let typed = 0, correct = 0, doneChars = 0, doneCount = 0;
+  let playing = false, counting = false, endAt = 0, tick = null, cdTimer = null;
+
+  const norm = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ /g, ' ');
+  const eq = (a, b) => CASE_SENSITIVE ? a === b : a.toLowerCase() === b.toLowerCase();
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+  function nextItem() {
+    if (idx >= items.length) { items = shuffle(mode === 'words' ? WORDS : SENTENCES); idx = 0; }
+    target = norm(items[idx++]);
+    renderTarget('');
+  }
+  function renderTarget(v) {
+    let h = '';
+    for (let i = 0; i < target.length; i++) {
+      const ch = target[i] === ' ' ? '&nbsp;' : esc(target[i]);
+      let cls = 'rest';
+      if (i < v.length) cls = eq(v[i], target[i]) ? 'ok' : 'bad';
+      else if (i === v.length) cls = 'cur';
+      h += `<span class="${cls}">${ch}</span>`;
+    }
+    $('target').innerHTML = h;
+    $('target').classList.toggle('sentence', mode === 'sentences');
+    const list = mode === 'words' ? items.slice(idx, idx + 3) : items.slice(idx, idx + 1);
+    $('nexts').textContent = list.length ? 'next: ' + list.join('  ·  ') : '';
+  }
+  function correctPrefix(v) { let i = 0; while (i < v.length && i < target.length && eq(v[i], target[i])) i++; return i; }
+  function calc() {
+    const elapsed = Math.min(GAME_SECONDS, GAME_SECONDS - Math.max(0, (endAt - performance.now()) / 1000));
+    const mins = Math.max(elapsed, 1) / 60;
+    const chars = doneChars + correctPrefix(prevVal);
+    const wpm = Math.round(chars / 5 / mins);
+    const acc = typed ? Math.round(correct / typed * 100) : 0;
+    return { wpm, acc, score: Math.round(wpm * acc / 100 * 10) };
+  }
+
+  input.addEventListener('input', () => {
+    if (counting) { input.value = ''; return; }
+    if (!playing) return;
+    let v = norm(input.value);
+    // 앞쪽 공백(단어 끝에 누른 스페이스) / 키보드가 되살린 이전 단어 제거
+    let cleaned = v.replace(/^\s+/, '');
+    if (lastDone && cleaned.startsWith(lastDone) && !eq(target.slice(0, lastDone.length), lastDone)) cleaned = cleaned.slice(lastDone.length).replace(/^\s+/, '');
+    if (cleaned !== v) { v = cleaned; input.value = v; }
+    // 새로 입력된 글자 세기 (자동완성으로 바뀐 경우도 처리)
+    let p = 0; while (p < prevVal.length && p < v.length && prevVal[p] === v[p]) p++;
+    let anyBad = false;
+    for (let i = p; i < v.length; i++) {
+      typed++;
+      if (i < target.length && eq(v[i], target[i])) correct++; else anyBad = true;
+    }
+    if (anyBad && v.length > prevVal.length) { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); }
+    prevVal = v;
+    if (v.length === target.length && [...v].every((c, i) => eq(c, target[i])) ) {
+      doneChars += target.length + 1; doneCount++; lastDone = target;
+      prevVal = ''; input.value = '';
+      setTimeout(() => { if (input.value && eq(input.value, lastDone)) input.value = ''; }, 0);
+      nextItem();
+    } else renderTarget(v);
+    updateLive();
+  });
+  input.addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
+  $('stage').onclick = () => input.focus();
+
+  function updateLive() {
+    const r = calc();
+    $('liveWpm').textContent = r.wpm; $('liveAcc').textContent = typed ? r.acc : 100; $('liveDone').textContent = doneCount;
+  }
+
+  function startGame() {
+    const err = setMe();
+    $('homeErr').textContent = err;
+    if (err) return;
+    items = shuffle(mode === 'words' ? WORDS : SENTENCES); idx = 0;
+    typed = correct = doneChars = doneCount = 0; prevVal = ''; lastDone = '';
+    input.value = ''; input.classList.remove('shake');
+    $('timer').textContent = GAME_SECONDS; $('timer').classList.remove('low'); $('timeBar').style.width = '100%';
+    $('liveWpm').textContent = 0; $('liveAcc').textContent = 100; $('liveDone').textContent = 0;
+    show('play');
+    nextItem();
+    input.focus();               // 버튼 터치 안에서 포커스해야 휴대폰 키보드가 열려요
+    counting = true; playing = false;
+    const cd = $('countdown'); cd.classList.remove('hidden');
+    let n = 3;
+    const step = () => {
+      if (n > 0) { cd.innerHTML = `<span>${n}</span>`; n--; cdTimer = setTimeout(step, 800); }
+      else {
+        cd.innerHTML = '<span>GO!</span>'; counting = false; playing = true; input.value = '';
+        endAt = performance.now() + GAME_SECONDS * 1000;
+        cdTimer = setTimeout(() => cd.classList.add('hidden'), 500);
+        tick = setInterval(onTick, 100);
+        input.focus();
+      }
+    };
+    step();
+  }
+  function onTick() {
+    const left = Math.max(0, (endAt - performance.now()) / 1000);
+    $('timer').textContent = Math.ceil(left);
+    $('timer').classList.toggle('low', left <= 10);
+    $('timeBar').style.width = (left / GAME_SECONDS * 100) + '%';
+    if (left <= 0) endGame();
+    else if ((left * 10 | 0) % 5 === 0) updateLive();
+  }
+  function stopTimers() { clearInterval(tick); clearTimeout(cdTimer); $('countdown').classList.add('hidden'); playing = counting = false; }
+  $('quitBtn').onclick = () => { stopTimers(); input.blur(); show('home'); };
+
+  async function endGame() {
+    const r = calc();
+    stopTimers(); input.blur();
+    const before = myBest();
+    const best = Math.max(before, r.score);
+    $('rScore').textContent = r.score;
+    $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount;
+    $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="newbest">🎉 최고 기록!</span>' : '';
+    $('rBest').textContent = `내 최고 점수: ${best}점`;
+    $('rGoal').innerHTML = goalHTML(best);
+    $('rSaveMsg').textContent = '';
+    renderRanks();
+    show('result');
+
+    // 저장
+    if (!fb.ready) { localBests[me.key] = best; persist(); renderMini(); if (fb.error) $('rSaveMsg').textContent = '연습 모드라 랭킹에 저장되지 않았어요.'; }
+    else {
+      $('rSaveMsg').textContent = '저장 중…';
+      try {
+        await fb.api.runTransaction(fb.api.ref(fb.db, `${BASE}/players/${me.key}`), cur => {
+          cur = cur || { best: 0, wpm: 0, acc: 0, plays: 0 };
+          cur.name = me.name; cur.num = me.num; cur.plays = (cur.plays || 0) + 1; cur.updated = Date.now();
+          if (r.score > (cur.best || 0)) { cur.best = r.score; cur.wpm = r.wpm; cur.acc = r.acc; }
+          return cur;
+        });
+        remoteBest = Math.max(remoteBest, best);
+        $('rSaveMsg').textContent = '✅ 기록 저장 완료';
+      } catch (e) {
+        console.error(e);
+        $('rSaveMsg').textContent = '⚠️ 저장 실패 (인터넷 또는 보안 규칙 확인)';
+      }
+      renderMini();
+    }
+
+    // 새 캐릭터 축하
+    const from = levelFor(before), to = levelFor(best);
+    const queue = []; for (let i = from; i < to; i++) queue.push(CHARACTERS[i]);
+    celebrate(queue);
+  }
+
+  function celebrate(queue) {
+    if (!queue.length) return;
+    const c = queue.shift();
+    const box = $('celebrate');
+    $('cEmoji').textContent = c.emoji;
+    $('cName').textContent = `${c.name} (${c.ko})`;
+    $('cDesc').textContent = c.desc;
+    box.querySelectorAll('.confetti').forEach(n => n.remove());
+    const colors = ['#ff6b6b', '#ffc94d', '#4cd97b', '#5ab0ff', '#c38bff', '#ff9f5a'];
+    for (let i = 0; i < 60; i++) {
+      const d = document.createElement('i');
+      d.className = 'confetti';
+      d.style.left = Math.random() * 100 + '%';
+      d.style.background = colors[i % colors.length];
+      d.style.animationDuration = (2 + Math.random() * 2.5) + 's';
+      d.style.animationDelay = (Math.random() * 1.2) + 's';
+      d.style.borderRadius = Math.random() < .5 ? '50%' : '2px';
+      box.appendChild(d);
+    }
+    // 애니메이션 다시 시작
+    const em = $('cEmoji'); em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
+    box.classList.remove('hidden');
+    $('cOk').onclick = () => { box.classList.add('hidden'); celebrate(queue); };
+  }
+
+  $('startBtn').onclick = startGame;
+  $('againBtn').onclick = startGame;
+  $('homeBtn').onclick = () => show('home');
+  $('nick').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
+
+  show('home');
+}
+
+/* ---------------- 시작 ---------------- */
+window.updateStatus = () => {};
+if (IS_TEACHER) initTeacher(); else initStudent();
+initFirebase().then(() => updateStatus());
+</script>
+</body>
+</html>
