@@ -3,10 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>English Typing Game - 영어 타자 연습</title>
+<title>Typing Game · 영어 타자 게임</title>
 <meta name="description" content="1분 동안 영어 단어·문장을 따라 치고 WPM과 정확도로 점수를 받아요. 반 전체 실시간 TOP 10 랭킹과 캐릭터 도감!">
 <meta name="theme-color" content="#f2f7ff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8C%A8%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="app-emoji" content="⌨️">
+<link rel="icon" href="../assets/icons/typing.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icons/typing-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icons/typing-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Class">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="canonical" href="https://arkim4063-prog.github.io/english-class/apps/typing-game.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="English Class · 천안성성중학교">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="Typing Game · 영어 타자 게임">
+<meta property="og:description" content="1분 동안 영어 단어·문장을 따라 쳐요. 콤보와 보스 문장, 캐릭터 30마리 도감, 우리 반 실시간 TOP 10 랭킹!">
+<meta property="og:url" content="https://arkim4063-prog.github.io/english-class/apps/typing-game.html">
+<meta property="og:image" content="https://arkim4063-prog.github.io/english-class/assets/og-typing.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="공책 모양 표지에 Typing Game이라고 쓰여 있고 캐릭터 세 마리가 있어요">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Typing Game · 영어 타자 게임">
+<meta name="twitter:description" content="1분 동안 영어 단어·문장을 따라 쳐요. 콤보와 보스 문장, 캐릭터 30마리 도감, 우리 반 실시간 TOP 10 랭킹!">
+<meta name="twitter:image" content="https://arkim4063-prog.github.io/english-class/assets/og-typing.png">
+<script src="../assets/site.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
@@ -284,7 +307,7 @@ const IMPROVED_TOP = 3;
     --ink: #22305e; --ink-soft: #56658c; --ink-dark: #111a3d;
     --rule: #b9d3f3; --rule-soft: #dde9f8;
     --red: #ee4b55; --hi: #ffe45c;
-    --ok: #16a06a; --bad: #e23d48;
+    --ok: #16a06a; --bad: #e23d48; --red-text: #c0303a; --ok-text: #0f7d52;
     --font: "Andika", "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
     --ko: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
     /* 4선: 맨 위 · 가운데(점선) · 빨간 기준선 · 맨 아래 (글자 크기 기준 위치) */
@@ -431,8 +454,8 @@ const IMPROVED_TOP = 3;
   .target .ok { color: var(--ok); }
   .target .bad { color: var(--bad); background: linear-gradient(transparent 18%, #ffdfe2 18%, #ffdfe2 96%, transparent 96%); }
   .target .cur { background: linear-gradient(transparent 52%, var(--hi) 52%, var(--hi) 92%, transparent 92%); }
-  .target .rest { color: #9aa7c6; }
-  .nexts { margin-top: 6px; color: #8d9abb; font-size: 1.05rem; min-height: 1.4em; }
+  .target .rest { color: #5f6d94; }
+  .nexts { margin-top: 6px; color: #5f6d94; font-size: 1.05rem; min-height: 1.4em; }
   .typebox { margin-top: 14px; }
   .typebox input { text-align: center; font-size: 1.45rem; border-width: 3px; }
   .typebox input.shake { animation: shake .25s; border-color: var(--bad); }
@@ -458,13 +481,13 @@ const IMPROVED_TOP = 3;
     position: absolute; top: 14px; right: 14px;
     width: 92px; height: 92px; border-radius: 50%;
     border: 4px solid var(--red); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--red);
-    color: var(--red); font-family: var(--ko); line-height: 1.1;
+    color: var(--red-text); font-family: var(--ko); line-height: 1.1;
     display: grid; place-content: center; text-align: center; font-size: 1.05rem;
-    transform: rotate(-14deg); opacity: .92;
+    transform: rotate(-14deg); opacity: 1;
     animation: stamp .45s cubic-bezier(.3,1.5,.6,1) both;
   }
-  .stamp small { font-size: .7rem; }
-  @keyframes stamp { 0% { transform: rotate(-14deg) scale(2.2); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .92; } }
+  .stamp small { font-size: .8rem; }
+  @keyframes stamp { 0% { transform: rotate(-14deg) scale(2.2); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: 1; } }
   .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 16px; border-top: 2px solid var(--rule-soft); border-bottom: 2px solid var(--rule-soft); }
   .stat { padding: 10px 4px; text-align: center; }
   .stat + .stat { border-left: 2px solid var(--rule-soft); }
@@ -491,8 +514,8 @@ const IMPROVED_TOP = 3;
     background: var(--paper); border: 2px solid var(--rule); border-radius: 999px;
   }
   .elc small { font-family: var(--font); font-size: .78rem; color: var(--ink-soft); }
-  .elc[aria-pressed="true"] { background: var(--ec, var(--ink)); border-color: var(--ec, var(--ink)); color: #fff; }
-  .elc[aria-pressed="true"] small { color: rgba(255,255,255,.85); }
+  .elc[aria-pressed="true"] { background: var(--ink); border-color: var(--ec, var(--ink)); box-shadow: inset 0 0 0 2px var(--ec, var(--ink)), inset 0 0 0 4px #fff; color: #fff; }
+  .elc[aria-pressed="true"] small { color: #fff; }
   .elc:focus-visible, .mcard:focus-visible, .evo-chain button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
   .dex-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 12px; }
   .mcard {
@@ -506,7 +529,7 @@ const IMPROVED_TOP = 3;
     border-top: 3px solid var(--rule); border-right: 3px solid var(--rule); transform: rotate(45deg);
   }
   .mcard.got:not(:first-child)::before { border-color: var(--ink-soft); }
-  .mcard .no { position: absolute; top: 4px; left: 7px; font-size: .72rem; font-weight: 700; color: var(--ink-soft); }
+  .mcard .no { position: absolute; top: 4px; left: 7px; font-size: .8rem; font-weight: 700; color: var(--ink-soft); }
   .mcard .el { position: absolute; top: 3px; right: 5px; font-size: .8rem; line-height: 1; }
   .mcard .art { width: 100%; max-width: 96px; aspect-ratio: 1; position: relative; }
   .mcard .art svg { width: 100%; height: 100%; display: block; }
@@ -546,11 +569,11 @@ const IMPROVED_TOP = 3;
   .mon-detail { max-width: 400px !important; text-align: center; position: relative; border: 3px solid var(--rule-soft); }
   .mon-detail .x { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--rule); background: var(--paper); font-size: 1.3rem; cursor: pointer; color: var(--ink); }
   .mon-detail .chips { padding: 0 44px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 4px; font-family: var(--ko); font-size: .85rem; }
-  .mon-detail .chips span { border-radius: 999px; padding: 2px 10px; color: #fff; }
+  .mon-detail .chips span { border-radius: 999px; padding: 1px 10px; color: var(--ink); border: 2px solid var(--cc, var(--rule)); background: color-mix(in srgb, var(--cc, #fff) 16%, #fff); }
   .mon-detail .chips .no { color: var(--ink); background: var(--desk); font-family: var(--font); font-weight: 700; }
   .mon-detail .big { width: min(200px, 56vw); margin: 4px auto 0; position: relative; }
   .mon-detail .big svg { width: 100%; height: auto; display: block; }
-  .mon-detail h3 { font-size: 2rem; margin: 2px auto 0; display: inline-block; min-width: 70%; }
+  .mon-detail h2 { font-family: var(--font); font-weight: 700; font-size: 2rem; margin: 2px auto 0; display: inline-block; min-width: 70%; }
   .mon-detail .d { font-size: 1.05rem; line-height: 1.5; margin: 10px 4px 6px; }
   .mon-detail .info { font-family: var(--ko); font-size: .92rem; color: var(--ink-soft); }
   .mon-detail .info b { color: var(--ink); font-family: var(--font); }
@@ -560,9 +583,9 @@ const IMPROVED_TOP = 3;
   .evo-chain button svg { width: 100%; height: 100%; display: block; }
   .evo-chain i { color: var(--ink-soft); font-style: normal; font-weight: 700; }
   .mon-detail .btns { margin-top: 12px; }
-  .rbadge { display: inline-block; color: #fff; font-family: var(--ko); font-weight: 400; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
+  .rbadge { display: inline-block; color: var(--ink); border: 2px solid var(--cc, var(--rule)); background: color-mix(in srgb, var(--cc, #fff) 18%, #fff); font-family: var(--ko); font-weight: 400; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
   .prob { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; font-size: .82rem; }
-  .prob span { border-radius: 999px; padding: 1px 8px; color: #fff; }
+  .prob span { border-radius: 999px; padding: 0 8px; color: var(--ink); border: 2px solid var(--cc, var(--rule)); background: color-mix(in srgb, var(--cc, #fff) 16%, #fff); }
 
   /* ---- 뽑기 연출 ---- */
   .celebrate {
@@ -597,7 +620,7 @@ const IMPROVED_TOP = 3;
   .celebrate .em { position: relative; width: min(14rem, 56vw); margin-left: auto; margin-right: auto; }
   .celebrate .no { font-weight: 700; color: var(--ink-soft); font-size: 1rem; margin-top: 6px; }
   .celebrate h2.fl { display: inline-block; min-width: min(280px, 70vw); margin-top: 2px; }
-  .celebrate .elchip { display: inline-block; color: #fff; font-family: var(--ko); border-radius: 999px; padding: 2px 12px; font-size: 1rem; margin-left: 4px; }
+  .celebrate .elchip { display: inline-block; color: var(--ink); border: 2px solid var(--cc, var(--rule)); background: color-mix(in srgb, var(--cc, #fff) 18%, #fff); font-family: var(--ko); border-radius: 999px; padding: 2px 12px; font-size: 1rem; margin-left: 4px; }
   /* 반짝이: 금빛 별이 쏟아져요 */
   .celebrate.shiny .em::after { content: "✦"; position: absolute; top: 4%; right: 6%; font-size: 2.4rem; color: #f2a900; text-shadow: 0 0 10px #fff; animation: twinkle 1.4s ease-in-out infinite; }
   .celebrate.shiny .em::before { content: "✦"; position: absolute; bottom: 10%; left: 4%; font-size: 1.6rem; color: #ff7ad9; text-shadow: 0 0 10px #fff; animation: twinkle 1.4s .7s ease-in-out infinite; }
@@ -663,7 +686,7 @@ const IMPROVED_TOP = 3;
   .tv-rank .no { width: 2.2em; text-align: center; font-weight: 700; }
   .tv-rank .nm { flex: 1; font-family: var(--ko); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tv-rank .sc { font-weight: 700; color: var(--chalk-yellow); text-align: right; }
-  .tv-rank .sub { font-size: .42em; font-weight: 400; color: var(--chalk-soft); display: block; }
+  .tv-rank .sub { font-size: max(.42em, 14px); font-weight: 400; color: var(--chalk-soft); display: block; }
   .tv-rank .empty { grid-column: 1 / -1; grid-row: 1 / -1; border: 0; justify-content: center; color: var(--chalk-soft); font-size: clamp(1.4rem, 3vw, 2.6rem); align-self: center; }
   .tv-legend { display: flex; justify-content: center; gap: 2.5vw; margin: 2vh 0 1vh; font-family: var(--ko); font-size: clamp(.9rem, 1.6vw, 1.5rem); color: var(--chalk-soft); flex-wrap: wrap; }
   .tv-tools { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; opacity: .4; transition: opacity .3s; }
@@ -722,18 +745,18 @@ const IMPROVED_TOP = 3;
   .mission-list .mt { flex: 1; }
   .mission-list li.done .mt { color: var(--ink-soft); }
   .mission-list .mp { font-family: var(--font); font-size: .95rem; color: var(--ink-soft); white-space: nowrap; }
-  .mission-list li.done .mp { color: var(--red); font-family: var(--ko); }
+  .mission-list li.done .mp { color: var(--red-text); font-family: var(--ko); }
   .mission-note { margin: 10px 0 0; font-family: var(--ko); font-size: .92rem; color: var(--ink-soft); }
 
   /* ---- 결과: XP · 미션 완료 ---- */
   .xp { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
   .xp .goalbar { flex: 1; margin: 0; height: 12px; }
   .xp .goalbar > i { transition: width 1s ease .3s; }
-  .xp .gain { font-weight: 700; color: var(--ok); white-space: nowrap; }
-  .lvup { display: inline-block; margin-top: 8px; padding: 2px 14px; border-radius: 999px; background: var(--red); color: #fff; font-family: var(--ko); animation: pop .6s .5s both; }
+  .xp .gain { font-weight: 700; color: var(--ok-text); white-space: nowrap; }
+  .lvup { display: inline-block; margin-top: 8px; padding: 2px 14px; border-radius: 999px; background: var(--red-text); color: #fff; font-family: var(--ko); animation: pop .6s .5s both; }
   .mdone { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; }
   .mdone li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; font-family: var(--ko); }
-  .mdone li b { margin-left: auto; font-weight: 400; color: var(--red); white-space: nowrap; }
+  .mdone li b { margin-left: auto; font-weight: 400; color: var(--red-text); white-space: nowrap; }
 
   /* ---- 게임 중 실시간 순위 ---- */
   .race-line {
@@ -793,7 +816,7 @@ const IMPROVED_TOP = 3;
   }
   .stg .no { font-family: var(--font); font-weight: 700; font-size: 1.35rem; line-height: 1; }
   .stg .nm { font-size: .78rem; line-height: 1.15; word-break: keep-all; text-align: center; }
-  .stg .ps { font-family: var(--font); font-size: .72rem; color: var(--ink-soft); }
+  .stg .ps { font-family: var(--font); font-size: .8rem; color: var(--ink-soft); }
   .stg.on { background: var(--hi); border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
   .stg.clear::after {
     content: "✓"; position: absolute; top: -9px; right: -5px; width: 22px; height: 22px; border-radius: 50%;
@@ -808,14 +831,14 @@ const IMPROVED_TOP = 3;
 
   /* ---- 보스 문장 ---- */
   .stage.boss { border-color: var(--red); background: #fff7f7; box-shadow: 0 4px 0 #f6c2c6; }
-  .stage.boss .target .rest { color: #c69aa0; }
+  .stage.boss .target .rest { color: #94505a; }
   .stage.boss-in { animation: bossIn .7s ease; }
   .stage.boss-win { animation: bossWin 1s ease; }
   @keyframes bossIn { 0% { transform: scale(.94); } 20% { transform: translateX(-8px) rotate(-1deg); } 40% { transform: translateX(8px) rotate(1deg); } 60% { transform: translateX(-4px); } 100% { transform: none; } }
   @keyframes bossWin { 0% { box-shadow: 0 0 0 0 rgba(22,160,106,.7); border-color: var(--ok); } 100% { box-shadow: 0 0 0 26px rgba(22,160,106,0); } }
   .boss-tag {
     display: none; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap;
-    padding: 2px 14px; border-radius: 999px; background: var(--red); color: #fff; font-family: var(--ko); font-size: .95rem;
+    padding: 2px 14px; border-radius: 999px; background: var(--red-text); color: #fff; font-family: var(--ko); font-size: .95rem;
   }
   .stage.boss .boss-tag { display: block; }
   .stage.boss .nexts { visibility: hidden; }
@@ -836,11 +859,11 @@ const IMPROVED_TOP = 3;
   /* ---- 배지 · 칭호 ---- */
   .ttl {
     display: inline-block; margin-left: 6px; padding: 0 8px; vertical-align: 2px; white-space: nowrap;
-    font-family: var(--font); font-weight: 700; font-size: .74rem; line-height: 1.6; color: var(--ink);
+    font-family: var(--font); font-weight: 700; font-size: .8rem; line-height: 1.6; color: var(--ink);
     background: var(--paper); border: 1.5px solid var(--rule); border-radius: 999px;
   }
   .tv-rank .nm .ttl { display: table; margin: .15em 0 0; }
-  .tv-rank .ttl { font-size: .45em; color: var(--chalk-yellow); background: transparent; border-color: rgba(244,246,238,.45); vertical-align: .3em; }
+  .tv-rank .ttl { font-size: max(.45em, 14px); color: var(--chalk-yellow); background: transparent; border-color: rgba(244,246,238,.45); vertical-align: .3em; }
   .badge-now { text-align: center; font-family: var(--ko); color: var(--ink-soft); margin-bottom: 14px; }
   .badge-now .ttl { font-size: 1rem; margin: 0 4px; vertical-align: 0; }
   .linkbtn { background: none; border: 0; padding: 4px; color: var(--ink-soft); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
@@ -859,7 +882,7 @@ const IMPROVED_TOP = 3;
   .bdg.got:hover { border-color: var(--rule); }
   .bdg.pick { border-color: var(--red); }
   .bdg.pick .ic::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--red); transform: rotate(-8deg) scaleX(1.07); }
-  .bdg.pick .bs { color: var(--red); }
+  .bdg.pick .bs { color: #c0303a; }
   .bdg.locked { cursor: default; background: var(--desk); border-style: dashed; }
   .bdg.locked .ic { background: var(--paper); border: 2px dashed var(--rule); box-shadow: none; }
   .bdg.locked .ic span { filter: grayscale(1); opacity: .3; }
@@ -885,7 +908,7 @@ const IMPROVED_TOP = 3;
 
   /* ---- 팀 대항전 (학생 화면) ---- */
   .team-state { display: inline-block; margin-left: 8px; padding: 1px 10px; vertical-align: 2px; border-radius: 999px; font-size: .85rem; background: var(--desk); color: var(--ink-soft); }
-  .team-state.on { background: var(--red); color: #fff; }
+  .team-state.on { background: var(--red-text); color: #fff; }
   .team-note { margin: 0; font-family: var(--ko); color: var(--ink-soft); font-size: .95rem; }
   .team-note.warn { color: var(--bad); }
   .team-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
@@ -956,7 +979,7 @@ const IMPROVED_TOP = 3;
     .tv-body .tv-rank li { min-height: 0; padding: 0 1vw; gap: 1.2vw; font-size: min(1.75vw, 2.9vh); border-bottom-width: .2vh; overflow: hidden; }
     .tv-body .tv-rank .nm .ttl { display: inline-block; margin: 0 0 0 .5em; }
     .tv-body .tv-rank .sc { line-height: 1.05; }
-    .tv-body .tv-rank .sub { font-size: .48em; }
+    .tv-body .tv-rank .sub { font-size: max(.48em, 14px); }
     .tv-side { overflow: hidden; gap: 1.6vh; }
     .tv-panel { padding: 1vh 1.2vw; }
     .tv-panel h2 { font-size: min(1.7vw, 2.8vh); margin-bottom: .6vh; }
@@ -1006,7 +1029,7 @@ const IMPROVED_TOP = 3;
   .tv-improved li:last-child { border-bottom: 0; }
   .tv-improved .ix { width: 1.4em; text-align: center; }
   .tv-improved .nm { flex: 1; min-width: 0; font-family: var(--ko); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tv-improved .nm .ttl { font-size: .45em; color: var(--chalk-yellow); background: transparent; border-color: rgba(244,246,238,.45); vertical-align: .3em; }
+  .tv-improved .nm .ttl { font-size: max(.45em, 14px); color: var(--chalk-yellow); background: transparent; border-color: rgba(244,246,238,.45); vertical-align: .3em; }
   .tv-improved .gain { font-family: var(--font); font-weight: 700; color: #8ff0b4; text-align: right; white-space: nowrap; }
   .tv-improved .from { font-family: var(--font); font-size: .55em; color: var(--chalk-soft); white-space: nowrap; }
   .tv-empty { margin: 0; font-family: var(--ko); font-size: clamp(.95rem, 1.6vw, 1.7rem); color: var(--chalk-soft); }
@@ -1041,9 +1064,75 @@ const IMPROVED_TOP = 3;
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
   }
+  /* ---- 로딩 · 연결 오류 화면 (4선 공책) ---- */
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 300; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-family: var(--ko); text-decoration: none; }
+  .skip:focus { top: 12px; }
+  .boot { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 20px; background: var(--desk); }
+  .boot[hidden], .boot [hidden] { display: none !important; }
+  .boot .page {
+    position: relative; width: min(560px, 100%); padding: 26px 26px 24px 70px; border-radius: 8px 24px 24px 8px;
+    background: linear-gradient(90deg, transparent 48px, #f7a7ab 48px, #f7a7ab 50px, transparent 50px), var(--paper);
+    box-shadow: 0 1px 0 var(--rule), 0 10px 0 -4px #e3edfb, 0 10px 0 -2px var(--rule-soft);
+  }
+  .boot .page::before { content: ""; position: absolute; left: 16px; top: 22px; bottom: 22px; width: 14px;
+    background: radial-gradient(circle at 7px 7px, var(--desk) 6px, transparent 7px) 0 0 / 14px 34px repeat-y; }
+  .boot .word { font-family: var(--font); font-weight: 700; font-size: clamp(2.2rem, 9vw, 3.2rem); line-height: 1.9em; margin: 0; white-space: nowrap;
+    background: linear-gradient(to bottom, transparent 31%, var(--rule) 31%, var(--rule) calc(31% + 2px), transparent 0,
+      transparent 45%, var(--rule-soft) 45%, var(--rule-soft) calc(45% + 2px), transparent 0,
+      transparent 71.4%, var(--red) 71.4%, var(--red) calc(71.4% + 2px), transparent 0,
+      transparent 85%, var(--rule) 85%, var(--rule) calc(85% + 2px), transparent 0); }
+  .boot .word .typed { display: inline-block; overflow: hidden; vertical-align: bottom; width: 0; animation: bootType 2.4s steps(7) infinite; }
+  .boot .word .caret { display: inline-block; width: .08em; height: .9em; margin-left: .04em; background: var(--ink); vertical-align: -.05em; animation: bootBlink .8s steps(2) infinite; }
+  @keyframes bootType { 0% { width: 0; } 60%, 85% { width: 4.1em; } 100% { width: 4.1em; } }
+  @keyframes bootBlink { 50% { opacity: 0; } }
+  .boot h2 { font-family: var(--ko); font-size: 1.35rem; margin: 10px 0 4px; color: var(--ink); }
+  .boot.err h2 { color: var(--red-text); }
+  .boot p { font-family: var(--ko); color: var(--ink-soft); margin: 4px 0; line-height: 1.6; font-size: 1.05rem; }
+  .boot .why { font-size: .95rem; background: var(--desk); border-radius: 10px; padding: 6px 12px; margin-top: 10px; word-break: keep-all; overflow-wrap: anywhere; }
+  .boot ul { font-family: var(--ko); color: var(--ink); margin: 10px 0 0; padding-left: 1.2em; line-height: 1.6; }
+  .boot .acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+  .boot .acts .btn { flex: 1 1 160px; }
+  .boot .help { margin-top: 12px; font-size: .95rem; }
+  .boot .help a { color: var(--ink); }
+  .boot.err .page { box-shadow: 0 1px 0 var(--rule), 0 10px 0 -4px #fde3e5, 0 10px 0 -2px #f6c2c6; }
+  .boot.err .word { color: var(--red); }
+  .boot.err .word .caret, .boot.err .word .typed { animation: none; }
+  .boot.err .word .typed { width: auto; }
+  body.tv .boot { background: #1f4a3b; }
+  body.tv .boot .page { width: min(640px, 100%); zoom: 1.55; }
+  @media (max-width: 480px) {
+    .boot .page { padding: 20px 16px 18px 50px; background: linear-gradient(90deg, transparent 34px, #f7a7ab 34px, #f7a7ab 36px, transparent 36px), var(--paper); }
+    .boot .page::before { left: 9px; width: 12px; background-size: 12px 30px; background-image: radial-gradient(circle at 6px 6px, var(--desk) 5px, transparent 6px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .boot .word .typed { animation: none; width: auto; } .boot .word .caret { animation: none; } }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+
+<!-- ================= 로딩 · 연결 오류 화면 ================= -->
+<div class="boot" id="boot" hidden>
+  <div class="page">
+    <p class="word" aria-hidden="true"><span class="typed" id="bootWord">Loading</span><span class="caret"></span></p>
+    <div role="status" aria-live="polite" id="bootLive">
+      <h2 id="bootTitle">랭킹 서버에 연결하는 중이에요</h2>
+      <p id="bootText">잠깐만 기다려 주세요. 반 친구들의 기록을 불러오고 있어요.</p>
+    </div>
+    <p class="why" id="bootWhy" hidden></p>
+    <ul id="bootTips" hidden>
+      <li>와이파이나 모바일 데이터가 켜져 있는지 확인해요.</li>
+      <li>다시 시도를 눌러 보세요.</li>
+      <li id="bootTipPractice">계속 안 되면 연습 모드로 해요. 기록은 랭킹에 저장되지 않아요.</li>
+    </ul>
+    <div class="acts" id="bootActs" hidden>
+      <button class="btn" type="button" id="bootRetry">다시 시도</button>
+      <button class="btn soft" type="button" id="bootPractice">연습 모드로 하기</button>
+    </div>
+    <p class="help" id="bootHelp" hidden></p>
+  </div>
+</div>
+<main id="main">
 
 <!-- ================= 시작 화면 ================= -->
 <section id="home" class="hidden">
@@ -1105,12 +1194,14 @@ const IMPROVED_TOP = 3;
       <ol class="rank" id="homeRank"><li class="empty">불러오는 중…</li></ol>
     </div>
 
-    <p style="text-align:center;font-family:var(--ko)"><a href="?teacher" id="tvLink" style="color:var(--ink-soft);font-size:.9rem">교사용 TV 랭킹 화면 열기</a></p>
+    <p style="text-align:center;font-family:var(--ko)"><a href="?teacher" id="tvLink" style="color:var(--ink-soft);font-size:1rem">교사용 TV 랭킹 화면 열기</a></p>
+    <footer data-site-footer></footer>
   </div>
 </section>
 
 <!-- ================= 게임 화면 ================= -->
 <section id="play" class="hidden">
+  <h1 class="sr-only">Typing Game 게임 중</h1>
   <div class="wrap">
    <div class="play-main">
     <div class="race-line hidden" id="raceLine" aria-live="polite"></div>
@@ -1154,6 +1245,7 @@ const IMPROVED_TOP = 3;
 
 <!-- ================= 결과 화면 ================= -->
 <section id="result" class="hidden">
+  <h1 class="sr-only">Typing Game 결과</h1>
   <div class="wrap">
     <div class="card result-score">
       <div class="head">시간 끝! 이번 점수는</div>
@@ -1242,11 +1334,13 @@ const IMPROVED_TOP = 3;
   </div>
 </section>
 
+</main>
+
 <!-- 소리 켜기/끄기 -->
 <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" title="소리 끄기"></button>
 
 <!-- 축하 오버레이 -->
-<div class="celebrate hidden" id="celebrate">
+<div class="celebrate hidden" id="celebrate" role="dialog" aria-modal="true" aria-label="캐릭터 뽑기">
   <div class="rays"></div>
   <div class="box">
     <div id="cIntro" class="hidden">
@@ -1717,7 +1811,7 @@ function drawCharacter(score) {
 }
 function probHTML(score) {
   const row = drawRow(score);
-  return RARITY_ORDER.filter(r => row[r]).map(r => `<span style="background:${RARITY[r].color}">${RARITY[r].label} ${row[r]}%</span>`).join('');
+  return RARITY_ORDER.filter(r => row[r]).map(r => `<span style="--cc:${RARITY[r].color}">${RARITY[r].label} ${row[r]}%</span>`).join('');
 }
 /* ---------- 레벨 · 오늘의 미션 ---------- */
 function levelOf(xp) {
@@ -2628,11 +2722,12 @@ function initStudent() {
   }
   function cardHTML(F, got, sh) {
     const L = F.line, E = elOf(L.element), R = RARITY[L.rarity] || RARITY.common;
-    const label = got ? `${no3(F.no)} ${F.name}, ${E.label} 속성, ${R.label}${sh ? ', 반짝이' : ''}` : `${no3(F.no)} 아직 못 만난 캐릭터`;
-    return `<button class="mcard ${got ? 'got' : 'locked'} r-${L.rarity} ${got && sh ? 'shiny' : ''}" style="--rc:${R.color}" data-no="${F.no}" aria-label="${esc(label)}">
-        <span class="no">${no3(F.no)}</span>${got ? `<span class="el" title="${E.label}">${E.icon}</span>` : ''}
-        <span class="art">${monSVG(F, got && sh)}</span>
-        <span class="nm fl">${got ? esc(F.name) : '???'}</span>
+    // 화면에 보이는 글자(번호·이름)가 그대로 버튼 이름이 되고, 속성·희귀도는 화면 읽기 프로그램에만 읽어 줘요
+    return `<button class="mcard ${got ? 'got' : 'locked'} r-${L.rarity} ${got && sh ? 'shiny' : ''}" style="--rc:${R.color}" data-no="${F.no}">
+        <span class="no">${no3(F.no)}</span>${got ? `<span class="el" title="${E.label}" aria-hidden="true">${E.icon}</span>` : ''}
+        <span class="art" aria-hidden="true">${monSVG(F, got && sh)}</span>
+        ${got ? `<span class="nm fl">${esc(F.name)}</span><span class="sr-only">, ${E.label} 속성, ${R.label}${sh ? ', 반짝이' : ''}</span>`
+              : '<span class="nm fl" aria-hidden="true">???</span><span class="sr-only">아직 못 만난 캐릭터</span>'}
       </button>`;
   }
   $('dexFilter').onclick = e => { const b = e.target.closest('.elc'); if (!b) return; dexEl = b.dataset.el; renderDex(); };
@@ -2657,14 +2752,14 @@ function initStudent() {
     }
     const chain = L.list.length > 1 ? `<div class="evo-chain" aria-label="진화 단계">${L.list.map((G, i) =>
       (i ? '<i aria-hidden="true">›</i>' : '') +
-      `<button class="${G.stage <= cur ? '' : 'locked'}" data-no="${G.no}" aria-current="${G.no === no}" aria-label="${no3(G.no)} ${G.stage <= cur ? esc(G.name) : '???'}">${monSVG(G, G.stage <= cur && view)}</button>`).join('')}</div>` : '';
+      `<button class="${G.stage <= cur ? '' : 'locked'}" data-no="${G.no}" aria-current="${G.no === no}"><span aria-hidden="true">${monSVG(G, G.stage <= cur && view)}</span><span class="sr-only">${no3(G.no)} ${G.stage <= cur ? esc(G.name) : '아직 못 만난 캐릭터'}</span></button>`).join('')}</div>` : '';
     const card = $('monCard');
     card.className = `card mon-detail ${got ? '' : 'locked'} ${got ? 'r-' + L.rarity : ''}`;
     card.innerHTML = `
       <button class="x" id="mmClose" aria-label="닫기">×</button>
-      <div class="chips"><span class="no">${no3(F.no)}</span>${got ? `<span style="background:${E.color}">${E.icon} ${E.label} ${E.en}</span><span style="background:${R.color}">${R.label} ${R.en}</span>` : ''}</div>
+      <div class="chips"><span class="no">${no3(F.no)}</span>${got ? `<span style="--cc:${E.color}">${E.icon} ${E.label} ${E.en}</span><span style="--cc:${R.color}">${R.label} ${R.en}</span>` : ''}</div>
       <div class="big ${view ? 'shiny' : ''}">${monSVG(F, view)}</div>
-      <h3 class="fl" id="mmName">${got ? esc(F.name) : '???'}</h3>
+      <h2 class="fl" id="mmName">${got ? esc(F.name) : '???'}</h2>
       ${got ? `<p class="d">${esc(F.desc)}</p>` : ''}
       <div class="info">${info}</div>
       ${chain}
@@ -2706,8 +2801,8 @@ function initStudent() {
     $('badgeGrid').innerHTML = BADGES.map(b => {
       const got = !!has[b.id], pick = got && my.title === b.id;
       return `<button type="button" class="bdg ${got ? 'got' : 'locked'} ${pick ? 'pick' : ''}" data-id="${b.id}"
-          ${got ? `aria-pressed="${pick}"` : 'disabled'} aria-label="${esc(b.title)}: ${esc(b.text)}${got ? (pick ? ', 대표 칭호' : '') : ', 아직 없음'}">
-        <span class="ic"><span>${b.icon}</span></span><span class="bt">${esc(b.title)}</span>
+          ${got ? `aria-pressed="${pick}"` : 'disabled'}>
+        <span class="ic" aria-hidden="true"><span>${b.icon}</span></span><span class="bt">${esc(b.title)}</span>
         <span class="bx">${esc(b.text)}</span><span class="bs">${pick ? '대표 칭호' : got ? '눌러서 대표로' : '아직 없음'}</span></button>`;
     }).join('');
     const off = $('titleOff'); if (off) off.onclick = () => setTitle('');
@@ -3159,7 +3254,7 @@ function initStudent() {
     if (o.drawn.length) {
       $('rGoal').innerHTML = (sad ? sad + '<br>' : '') + '🎁 이번 뽑기: ' + o.drawn.map(d => {
         const f = formOf(d.c, d.count), R = RARITY[d.c.rarity];
-        return `<b>${topMini(f, d.shiny)} ${esc(f.name)}${d.shiny ? ' ✦' : ''}</b> <span class="rbadge" style="background:${R.color};font-size:.8rem">${R.label}</span>`;
+        return `<b>${topMini(f, d.shiny)} ${esc(f.name)}${d.shiny ? ' ✦' : ''}</b> <span class="rbadge" style="--cc:${R.color};font-size:.85rem">${R.label}</span>`;
       }).join(' ') + `<div class="prob">이번 점수의 뽑기 확률: ${probHTML(score)}</div>`;
       revealQueue(o.drawn.slice());
     } else {
@@ -3228,9 +3323,9 @@ function initStudent() {
       $('cStage1').classList.add('hidden');
       $('cStage2').classList.remove('hidden');
       $('cRarity').textContent = `${R.label} · ${R.en}`;
-      $('cRarity').style.background = R.color;
+      $('cRarity').style.setProperty('--cc', R.color);
       $('cEl').textContent = `${E.icon} ${E.label}`;
-      $('cEl').style.background = E.color;
+      $('cEl').style.setProperty('--cc', E.color);
       const tag = $('cTag');
       tag.textContent = shiny ? '✦ SHINY ✦' : evolvedNow ? 'EVOLUTION!' : isNew ? 'NEW!' : `×${count}`;
       tag.style.background = shiny ? '#f2a900' : evolvedNow ? '#9b51e0' : isNew ? 'var(--bad)' : '#9a7b66';
@@ -3288,9 +3383,61 @@ function initStudent() {
   show('home');
 }
 
+/* ---------------- 로딩 · 연결 오류 화면 ----------------
+ * 랭킹 서버(Firebase)에 연결하는 동안 '로딩' 화면, 연결에 실패하면 '연결 오류' 화면을 보여 줘요.
+ * 학생은 [다시 시도] 또는 [연습 모드로 하기], TV 화면은 [다시 시도]만 있어요.
+ * Firebase 설정 전(연습 모드)에는 화면을 띄우지 않아요. */
+const BOOT_SHOW_MS = 400;      // 이보다 빨리 연결되면 로딩 화면을 아예 안 보여 줘요
+const BOOT_TIMEOUT_MS = 12000; // 이만큼 기다려도 연결이 안 되면 연결 오류 화면
+const Boot = (() => {
+  const el = $('boot');
+  let state = 'wait', practice = false, showT = 0, slowT = 0;
+  $('bootRetry').onclick = () => location.reload();
+  $('bootPractice').onclick = () => { practice = true; hide(); $('startBtn')?.focus(); };
+  if (IS_TEACHER) {
+    $('bootPractice').hidden = true; $('bootTipPractice').hidden = true;
+    $('bootHelp').innerHTML = '선생님: 학교 인터넷이 랭킹 서버를 막고 있지 않은지 확인해 주세요. <a href="../guide/teacher.html#trouble">문제 해결 안내 보기</a>';
+  } else {
+    $('bootHelp').innerHTML = '<a href="../guide/student.html#faq">자주 묻는 질문 보기</a>';
+  }
+  function hide() { clearTimeout(showT); clearTimeout(slowT); el.hidden = true; el.classList.remove('err'); state = 'done'; }
+  function fail(why, title) {
+    if (practice) return;
+    clearTimeout(showT); clearTimeout(slowT);
+    state = 'err';
+    el.classList.add('err');
+    $('bootWord').textContent = 'Oops!';
+    $('bootTitle').textContent = title || '랭킹 서버에 연결하지 못했어요';
+    $('bootText').textContent = IS_TEACHER
+      ? '인터넷이 연결되면 다시 시도를 눌러 주세요. TV 랭킹은 연결된 뒤에 보여요.'
+      : '게임은 연습 모드로 할 수 있어요. 연습 모드 점수는 랭킹에 저장되지 않아요.';
+    $('bootWhy').textContent = why ? '알림: ' + why : '';
+    $('bootWhy').hidden = !why;
+    $('bootTips').hidden = false; $('bootActs').hidden = false; $('bootHelp').hidden = false;
+    el.hidden = false;
+    $('bootRetry').focus();
+  }
+  function sync() {
+    if (state === 'done' && !fb.error) return;
+    if (fb.ready || fb.error === 'offline') return hide();
+    if (fb.error) {
+      if (state === 'done' && practice) return;
+      return fail(fb.error);
+    }
+  }
+  function start() {
+    if (!configured) return;
+    showT = setTimeout(() => { if (state === 'wait' && !fb.ready && !fb.error) el.hidden = false; }, BOOT_SHOW_MS);
+    slowT = setTimeout(() => { if (!fb.ready && !fb.error) fail(navigator.onLine ? '응답이 너무 늦어요.' : '인터넷 연결이 끊겨 있어요.', '연결이 오래 걸리고 있어요'); }, BOOT_TIMEOUT_MS);
+  }
+  return { start, sync };
+})();
+
 /* ---------------- 시작 ---------------- */
 window.updateStatus = () => {};
 if (IS_TEACHER) initTeacher(); else initStudent();
+{ const pageStatus = window.updateStatus; window.updateStatus = () => { pageStatus(); Boot.sync(); }; }
+Boot.start();
 initFirebase().then(() => updateStatus());
 </script>
 </body>

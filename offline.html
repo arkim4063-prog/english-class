@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>인터넷 연결 없음 · English Class</title>
+<meta name="theme-color" content="#f2f7ff">
+<meta name="robots" content="noindex">
+<link rel="icon" href="/english-class/assets/icons/site.svg" type="image/svg+xml">
+<style>
+  :root { --desk:#f2f7ff; --paper:#fff; --ink:#22305e; --ink-soft:#56658c; --rule:#b9d3f3; --rule-soft:#dde9f8; --red:#ee4b55; }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: grid; place-items: center; padding: 20px; background: var(--desk); color: var(--ink);
+    font-family: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; font-size: 1.08rem; line-height: 1.65; word-break: keep-all; }
+  main { width: min(520px, 100%); background: var(--paper); border-radius: 8px 22px 22px 8px; padding: 26px 24px 24px 64px; position: relative;
+    background-image: linear-gradient(90deg, transparent 44px, #f7a7ab 44px, #f7a7ab 46px, transparent 46px);
+    box-shadow: 0 1px 0 var(--rule), 0 10px 0 -4px #e3edfb, 0 10px 0 -2px var(--rule-soft); }
+  main::before { content: ""; position: absolute; left: 14px; top: 22px; bottom: 22px; width: 14px;
+    background: radial-gradient(circle at 7px 7px, var(--desk) 6px, transparent 7px) 0 0 / 14px 34px repeat-y; }
+  .word { font-family: "Andika", sans-serif; font-weight: 700; font-size: 2.6rem; line-height: 1.9em; margin: 0;
+    background: linear-gradient(to bottom, transparent 31%, var(--rule) 31%, var(--rule) calc(31% + 2px), transparent 0,
+      transparent 45%, var(--rule-soft) 45%, var(--rule-soft) calc(45% + 2px), transparent 0,
+      transparent 71.4%, var(--red) 71.4%, var(--red) calc(71.4% + 2px), transparent 0,
+      transparent 85%, var(--rule) 85%, var(--rule) calc(85% + 2px), transparent 0); }
+  .word .gap { color: var(--red); }
+  h1 { font-weight: 400; font-size: 1.4rem; margin: 10px 0 4px; }
+  ul { padding-left: 1.2em; margin: 8px 0 16px; }
+  button { font: inherit; min-height: 48px; padding: 8px 22px; border-radius: 14px; border: 2px solid var(--ink); background: var(--ink); color: #fff; cursor: pointer; box-shadow: 0 4px 0 #111a3d; }
+  button:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  @media (max-width: 480px) { main { padding-left: 50px; background-image: linear-gradient(90deg, transparent 34px, #f7a7ab 34px, #f7a7ab 36px, transparent 36px); } main::before { left: 9px; } }
+</style>
+</head>
+<body>
+<main>
+  <p class="word" aria-hidden="true">off<span class="gap">_</span>line</p>
+  <h1>인터넷에 연결되어 있지 않아요</h1>
+  <p>이 페이지는 아직 이 기기에 저장되지 않아서 열 수 없어요.</p>
+  <ul>
+    <li>와이파이나 모바일 데이터가 켜져 있는지 확인해 주세요.</li>
+    <li>연결되면 아래 버튼을 눌러 다시 열어요.</li>
+  </ul>
+  <button type="button" onclick="location.reload()">다시 시도</button>
+</main>
+<script>addEventListener('online', () => location.reload());</script>
+</body>
+</html>

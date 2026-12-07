@@ -3,13 +3,35 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>English Class</title>
+<title>English Class · 천안성성중학교</title>
 <meta name="description" content="영어 수업 활동 모음 — 카드를 눌러 시작하거나 QR코드로 휴대폰·태블릿에서 열어 보세요.">
 <meta name="theme-color" content="#f2f7ff">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="assets/icons/site.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Class">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="canonical" href="https://arkim4063-prog.github.io/english-class/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="English Class · 천안성성중학교">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="English Class · 천안성성중학교">
+<meta property="og:description" content="천안성성중학교 영어 수업 활동 모음 — 영어 타자 게임, Frindle 퀴즈, 반 실시간 랭킹. 카드를 눌러 시작하거나 QR 코드로 열어요.">
+<meta property="og:url" content="https://arkim4063-prog.github.io/english-class/">
+<meta property="og:image" content="https://arkim4063-prog.github.io/english-class/assets/og-home.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="공책 모양 표지에 English Class라고 쓰여 있고 캐릭터 세 마리가 있어요">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="English Class · 천안성성중학교">
+<meta name="twitter:description" content="천안성성중학교 영어 수업 활동 모음 — 영어 타자 게임, Frindle 퀴즈, 반 실시간 랭킹. 카드를 눌러 시작하거나 QR 코드로 열어요.">
+<meta name="twitter:image" content="https://arkim4063-prog.github.io/english-class/assets/og-home.png">
+<script src="assets/site.js" defer></script>
 <style>
   /* ===== 영어 4선 공책 테마 ===== */
   :root {
@@ -196,6 +218,30 @@
   .btn-brand { background: var(--ink); color: #fff; box-shadow: 0 4px 0 #111a3d; }
 
   footer { text-align: center; font-size: 1.05rem; color: var(--ink-soft); margin-top: 44px; }
+  footer .cheer { margin: 0; }
+  footer .site-foot { margin-top: 18px; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 99; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; font-family: var(--ko); text-decoration: none; }
+  .skip:focus { top: 12px; }
+  /* 도움말 · 홈 화면에 추가 */
+  .help { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 22px; font-family: var(--ko); }
+  .help a, .help button {
+    display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 6px 14px;
+    border-radius: 999px; border: 2px solid var(--rule); background: var(--paper); color: var(--ink);
+    font: inherit; font-size: 1rem; text-decoration: none; cursor: pointer;
+  }
+  .help a:hover, .help button:hover { border-color: var(--ink); }
+  .help a:focus-visible, .help button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .help svg { width: 18px; height: 18px; flex: none; }
+  .help .install { background: var(--ink); color: #fff; border-color: var(--ink); }
+  /* 불러오는 동안: 빈 카드 모양 */
+  .card.skel { pointer-events: none; border-top-color: var(--rule-soft); min-height: 190px; }
+  .card.skel .tab { background: var(--rule-soft); }
+  .skel i { display: block; height: 16px; border-radius: 8px; margin: 22px 20px 0; background: linear-gradient(90deg, var(--rule-soft) 0 40%, #eef4fc 50%, var(--rule-soft) 60%) 0 0 / 300% 100%; animation: shimmer 1.4s linear infinite; }
+  .skel i:first-child { height: 24px; width: 55%; }
+  .skel i:nth-child(3) { width: 70%; }
+  .skel i:last-child { height: 50px; margin: 22px 20px 20px; border-radius: 14px; }
+  @keyframes shimmer { to { background-position: -150% 0; } }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
   @media (max-width: 560px) {
     .wrap { padding: 16px 14px 40px; }
@@ -217,6 +263,7 @@
 </style>
 </head>
 <body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
 <div class="wrap">
   <header class="page">
     <div class="date">Date. <b id="today"></b></div>
@@ -224,21 +271,36 @@
     <p class="lead">오늘 할 활동을 골라 시작하세요. QR 버튼을 누르면 휴대폰이나 태블릿으로도 열 수 있어요.</p>
   </header>
 
+  <nav class="help" aria-label="안내와 설치">
+    <a href="guide/student.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5M9 8h6"/></svg>게임 방법</a>
+    <a href="guide/teacher.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>교사용 운영 안내</a>
+    <button class="install" type="button" data-install hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M12 7v7M9 11l3 3 3-3"/></svg>홈 화면에 추가</button>
+  </nav>
+
+  <main id="main">
   <div class="tools">
     <input id="search" class="search" type="search" placeholder="활동 찾기 (Search)" aria-label="활동 찾기">
     <span id="count" class="count"></span>
   </div>
 
-  <div id="grid" class="grid" aria-live="polite"></div>
-  <div id="status" class="status">활동을 불러오는 중이에요…</div>
+  <h2 class="sr-only">활동 목록</h2>
+  <div id="grid" class="grid" aria-busy="true">
+    <div class="card skel" aria-hidden="true"><span class="tab"></span><i></i><i></i><i></i><i></i></div>
+    <div class="card skel" aria-hidden="true"><span class="tab"></span><i></i><i></i><i></i><i></i></div>
+  </div>
+  <div id="status" class="status" role="status">활동을 불러오는 중이에요…</div>
+  </main>
 
-  <footer>Have fun learning English!</footer>
+  <footer>
+    <p class="cheer">Have fun learning English!</p>
+    <div data-site-footer></div>
+  </footer>
 </div>
 
-<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle">
+<div id="modal" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="qrTitle" aria-describedby="qrSub">
   <div class="sheet">
     <h3 id="qrTitle"></h3>
-    <p class="sub">휴대폰 카메라로 QR코드를 비춰 보세요.</p>
+    <p class="sub" id="qrSub">휴대폰 카메라로 QR코드를 비춰 보세요.</p>
     <div id="qrBox"></div>
     <div id="qrWarn" class="warn" hidden>
       지금은 컴퓨터 파일로 열려 있어서 이 QR코드는 다른 기기에서 열리지 않아요.
@@ -297,6 +359,9 @@ async function discoverFromGitHub() {
 }
 
 function decodeFaviconEmoji(doc) {
+  // 1) <meta name="app-emoji"> 2) 예전 방식: 그림 문자 파비콘
+  const meta = doc.querySelector('meta[name="app-emoji"]')?.getAttribute('content');
+  if (meta) return meta.trim();
   const link = doc.querySelector('link[rel~="icon"]');
   if (!link) return '';
   const href = link.getAttribute('href') || '';
@@ -350,9 +415,10 @@ function render() {
       </a>
       <div class="card-actions">
         <a class="btn btn-open" href="${esc(a.href)}">시작하기</a>
-        <button class="btn btn-qr" type="button" data-i="${a.i}" aria-label="${esc(a.title)} QR코드 보기">${QR_ICON} QR</button>
+        <button class="btn btn-qr" type="button" data-i="${a.i}" aria-label="QR 코드 보기: ${esc(a.title)}">${QR_ICON} QR</button>
       </div>
     </article>`).join('');
+  grid.removeAttribute('aria-busy');
   countEl.textContent = `활동 ${shown.length}개`;
   statusEl.hidden = shown.length > 0;
   if (!shown.length) statusEl.textContent = apps.length ? `'${search.value.trim()}'에 맞는 활동이 없어요. 다른 낱말로 찾아보세요.` : 'apps 폴더에 활동이 아직 없어요.';
@@ -392,7 +458,16 @@ function closeQR() {
 }
 document.getElementById('closeBtn').addEventListener('click', closeQR);
 modal.addEventListener('click', e => { if (e.target === modal) closeQR(); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !modal.hidden) closeQR(); });
+document.addEventListener('keydown', e => {
+  if (modal.hidden) return;
+  if (e.key === 'Escape') closeQR();
+  if (e.key === 'Tab') {   // 창이 열려 있는 동안 Tab은 창 안에서만 돌아요
+    const f = [...modal.querySelectorAll('button, a[href]')].filter(x => x.offsetParent);
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
 
 document.getElementById('copyBtn').addEventListener('click', async e => {
   const btn = e.currentTarget;

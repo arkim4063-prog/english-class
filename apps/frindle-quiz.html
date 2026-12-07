@@ -6,7 +6,30 @@
 <title>Frindle - Detail Quiz (30 Questions)</title>
 <meta name="description" content="Andrew Clements의 책 Frindle 세부 내용 확인 퀴즈 30문항. 객관식, 즉시 채점, 한국어 힌트 제공.">
 <meta name="theme-color" content="#f2f7ff">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9C%8F%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<meta name="app-emoji" content="✏️">
+<link rel="icon" href="../assets/icons/quiz.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icons/quiz-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icons/quiz-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Class">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="canonical" href="https://arkim4063-prog.github.io/english-class/apps/frindle-quiz.html">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="English Class · 천안성성중학교">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="Frindle 퀴즈 · English Class">
+<meta property="og:description" content="《Frindle》(Andrew Clements) 내용 확인 퀴즈 30문제 — 고르면 바로 채점, 짧은 영어 해설과 한국어 힌트.">
+<meta property="og:url" content="https://arkim4063-prog.github.io/english-class/apps/frindle-quiz.html">
+<meta property="og:image" content="https://arkim4063-prog.github.io/english-class/assets/og-quiz.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="공책 모양 표지에 Frindle Quiz라고 쓰여 있어요">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Frindle 퀴즈 · English Class">
+<meta name="twitter:description" content="《Frindle》(Andrew Clements) 내용 확인 퀴즈 30문제 — 고르면 바로 채점, 짧은 영어 해설과 한국어 힌트.">
+<meta name="twitter:image" content="https://arkim4063-prog.github.io/english-class/assets/og-quiz.png">
+<script src="../assets/site.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
@@ -209,15 +232,19 @@
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation: none !important; transition: none !important; }
   }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 99; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; font-family: var(--ko, sans-serif); }
+  .skip:focus { top: 12px; }
 </style>
 </head>
 <body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
 <div class="wrap">
   <header>
     <a class="back" href="../index.html">English Class 목록으로</a>
     <h1 class="four-line">Frindle</h1>
     <p>Andrew Clements · 내용 확인 퀴즈 30문제</p>
   </header>
+  <main id="main">
 
   <div class="ko-note">
     책 <b>《Frindle》</b>의 내용을 잘 기억하는지 확인해요.
@@ -244,7 +271,11 @@
     <button class="btn" id="retryBtn">처음부터 다시 풀기</button>
   </div>
 
-  <div class="footer-note">Frindle Detail Quiz · Helpy</div>
+  </main>
+  <footer>
+    <div class="footer-note">Frindle Detail Quiz · Helpy</div>
+    <div data-site-footer></div>
+  </footer>
 </div>
 
 <script>

@@ -1,0 +1,28 @@
+{
+  "name": "English Class · 천안성성중학교",
+  "short_name": "English Class",
+  "description": "천안성성중학교 영어 수업 활동 모음 — 영어 타자 게임, Frindle 퀴즈, 반 실시간 랭킹",
+  "lang": "ko",
+  "id": "./",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f2f7ff",
+  "theme_color": "#22305e",
+  "categories": ["education", "games"],
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "assets/icons/site.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ],
+  "shortcuts": [
+    { "name": "영어 타자 게임", "short_name": "타자 게임", "url": "apps/typing-game.html",
+      "icons": [{ "src": "assets/icons/typing-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Frindle 퀴즈", "short_name": "Frindle", "url": "apps/frindle-quiz.html",
+      "icons": [{ "src": "assets/icons/quiz-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "게임 방법", "short_name": "게임 방법", "url": "guide/student.html",
+      "icons": [{ "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}

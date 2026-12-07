@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>게임 방법 · English Class</title>
+<meta name="description" content="영어 타자 게임과 Frindle 퀴즈 하는 방법 — 점수, 콤보, 보스 문장, 캐릭터 뽑기와 도감, 미션, 배지, 홈 화면에 추가하기까지.">
+<meta name="theme-color" content="#f2f7ff">
+<link rel="icon" href="../assets/icons/site.svg" type="image/svg+xml">
+<link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="English Class">
+<link rel="canonical" href="https://arkim4063-prog.github.io/english-class/guide/student.html">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="English Class · 천안성성중학교">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="게임 방법 · English Class">
+<meta property="og:description" content="영어 타자 게임과 Frindle 퀴즈 하는 방법을 한 번에 알아봐요.">
+<meta property="og:url" content="https://arkim4063-prog.github.io/english-class/guide/student.html">
+<meta property="og:image" content="https://arkim4063-prog.github.io/english-class/assets/og-guide.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="공책 모양 표지에 How to Play라고 쓰여 있어요">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="게임 방법 · English Class">
+<meta name="twitter:description" content="영어 타자 게임과 Frindle 퀴즈 하는 방법을 한 번에 알아봐요.">
+<meta name="twitter:image" content="https://arkim4063-prog.github.io/english-class/assets/og-guide.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
+<script src="../assets/site.js" defer></script>
+<style>
+  /* ===== 영어 4선 공책 테마 (메인과 같은 색) ===== */
+  :root {
+    --desk: #f2f7ff; --paper: #fff; --ink: #22305e; --ink-soft: #56658c;
+    --rule: #b9d3f3; --rule-soft: #dde9f8; --red: #ee4b55; --hi: #ffe45c;
+    --font: "Andika", "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    --ko: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-padding-top: 16px; }
+  body { margin: 0; background: var(--desk); color: var(--ink); font-family: var(--ko); font-size: 1.06rem; line-height: 1.7; word-break: keep-all; overflow-wrap: anywhere; }
+  .skip { position: absolute; left: 12px; top: -60px; z-index: 99; background: var(--ink); color: #fff; padding: 10px 16px; border-radius: 10px; text-decoration: none; }
+  .skip:focus { top: 12px; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .wrap { max-width: 820px; margin: 0 auto; padding: 20px 16px 40px; }
+  header.page {
+    position: relative; margin-bottom: 18px; padding: 18px 22px 20px 74px; border-radius: 6px 22px 22px 6px;
+    background: linear-gradient(90deg, transparent 50px, #f7a7ab 50px, #f7a7ab 52px, transparent 52px), var(--paper);
+    box-shadow: 0 1px 0 var(--rule), 0 10px 0 -4px #e3edfb, 0 10px 0 -2px var(--rule-soft);
+  }
+  header.page::before { content: ""; position: absolute; left: 16px; top: 20px; bottom: 20px; width: 14px;
+    background: radial-gradient(circle at 7px 7px, var(--desk) 6px, transparent 7px) 0 0 / 14px 34px repeat-y; }
+  .back { font-size: 1rem; color: var(--ink-soft); }
+  h1 { font-family: var(--font); font-weight: 700; font-size: clamp(2.2rem, 8vw, 3.4rem); margin: 4px 0 0; line-height: 1.9em;
+    background: linear-gradient(to bottom, transparent 31%, var(--rule) 31%, var(--rule) calc(31% + 2px), transparent 0,
+      transparent 45%, var(--rule-soft) 45%, var(--rule-soft) calc(45% + 2px), transparent 0,
+      transparent 71.4%, var(--red) 71.4%, var(--red) calc(71.4% + 2px), transparent 0,
+      transparent 85%, var(--rule) 85%, var(--rule) calc(85% + 2px), transparent 0); }
+  h1 small { font-family: var(--ko); font-weight: 400; font-size: .4em; line-height: 0; color: var(--ink-soft); margin-left: .4em; white-space: nowrap; }
+  .lead { margin: 4px 0 0; color: var(--ink-soft); }
+  nav.toc { background: var(--paper); border: 2px solid var(--rule-soft); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; }
+  nav.toc h2 { font-size: 1.05rem; margin: 0 0 6px; font-weight: 400; }
+  nav.toc ol { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
+  nav.toc a { display: inline-block; padding: 6px 12px; border-radius: 999px; background: var(--desk); border: 2px solid var(--rule); color: var(--ink); text-decoration: none; }
+  nav.toc a:hover { border-color: var(--ink); }
+  section.card { background: var(--paper); border: 2px solid var(--rule-soft); border-top: 6px solid var(--c, var(--rule)); border-radius: 8px 8px 18px 18px; padding: 16px 20px 18px; margin-bottom: 18px; }
+  section.card > h2 { font-family: var(--ko); font-weight: 400; font-size: 1.45rem; margin: 0 0 6px; display: flex; align-items: center; gap: 8px; }
+  h3 { font-weight: 400; font-size: 1.15rem; margin: 16px 0 4px; }
+  p { margin: 6px 0; }
+  ul, ol { margin: 6px 0; padding-left: 1.3em; }
+  li + li { margin-top: 3px; }
+  b, strong { font-weight: 400; color: var(--ink); background: linear-gradient(transparent 60%, #fff1a3 60%); }
+  .en { font-family: var(--font); }
+  .tbl { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 1rem; }
+  .tbl th, .tbl td { border-bottom: 2px solid var(--rule-soft); padding: 7px 8px; text-align: left; vertical-align: top; }
+  .tbl th { font-weight: 400; color: var(--ink-soft); background: var(--desk); }
+  .tbl td.n { text-align: right; font-family: var(--font); font-weight: 700; white-space: nowrap; }
+  .scroll { overflow-x: auto; }
+  .note { background: #fff8cc; border-left: 5px solid #e0b000; border-radius: 8px; padding: 8px 12px; margin: 10px 0; color: #4d3d00; }
+  .tip { background: #e8f6ef; border-left: 5px solid #16a06a; border-radius: 8px; padding: 8px 12px; margin: 10px 0; color: #0d4a32; }
+  kbd { font-family: var(--font); font-weight: 700; font-size: .95em; border: 2px solid var(--rule); border-bottom-width: 4px; border-radius: 6px; padding: 0 6px; background: #fff; }
+  .formula { font-family: var(--font); font-weight: 700; font-size: 1.15rem; background: var(--desk); border-radius: 10px; padding: 8px 14px; display: inline-block; margin: 4px 0; }
+  details { margin: 8px 0; border: 2px solid var(--rule-soft); border-radius: 12px; padding: 8px 14px; }
+  details[open] { background: #fbfdff; }
+  summary { cursor: pointer; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 8px 18px; border-radius: 14px;
+    font: inherit; text-decoration: none; cursor: pointer; border: 2px solid var(--rule); background: #fff; color: var(--ink); box-shadow: 0 4px 0 var(--rule-soft); }
+  .btn.main { background: var(--ink); color: #fff; border-color: var(--ink); box-shadow: 0 4px 0 #111a3d; }
+  @media (max-width: 560px) {
+    header.page { padding: 14px 14px 16px 44px; background: linear-gradient(90deg, transparent 30px, #f7a7ab 30px, #f7a7ab 32px, transparent 32px), var(--paper); }
+    header.page::before { left: 8px; width: 12px; background-size: 12px 30px; background-image: radial-gradient(circle at 6px 6px, var(--desk) 5px, transparent 6px); }
+    section.card { padding: 14px 14px 16px; }
+  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+  @media print { .skip, nav.toc, .actions, footer { display: none; } section.card { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">본문으로 건너뛰기</a>
+<div class="wrap">
+  <header class="page">
+    <a class="back" href="../index.html">English Class 목록으로</a>
+    <h1>How to Play <small>게임 방법</small></h1>
+    <p class="lead">영어 타자 게임과 Frindle 퀴즈를 하는 방법이에요. 궁금한 곳을 눌러 바로 가 보세요.</p>
+  </header>
+
+  <nav class="toc" aria-labelledby="tocT">
+    <h2 id="tocT">차례</h2>
+    <ol>
+      <li><a href="#start">시작하기</a></li>
+      <li><a href="#play">타자 게임 방법</a></li>
+      <li><a href="#stage">단계</a></li>
+      <li><a href="#dex">뽑기·도감</a></li>
+      <li><a href="#grow">레벨·미션·배지</a></li>
+      <li><a href="#team">팀 대항전·반 목표</a></li>
+      <li><a href="#quiz">Frindle 퀴즈</a></li>
+      <li><a href="#install">홈 화면에 추가</a></li>
+      <li><a href="#keys">키보드로 하기</a></li>
+      <li><a href="#faq">자주 묻는 질문</a></li>
+    </ol>
+  </nav>
+
+  <main id="main">
+    <section class="card" id="start" style="--c:#ffd23f">
+      <h2>✏️ 시작하기</h2>
+      <ol>
+        <li>메인 화면에서 <b>Typing Game</b>의 <b>시작하기</b>를 누르거나, 선생님이 보여 주는 QR 코드를 휴대폰 카메라로 비춰요.</li>
+        <li><b>우리 반</b>을 고르고 <b>번호</b>(1~99)와 <b>별명</b>(10자까지)을 써요.</li>
+        <li>단계를 고르고 <b>게임 시작</b>을 누르면 3, 2, 1 다음에 시작해요.</li>
+      </ol>
+      <div class="note"><b>별명에 실명을 쓰지 마세요.</b> 같은 반·번호·별명을 쓰면 다른 휴대폰이나 컴퓨터에서도 내 기록이 이어져요. 별명을 바꾸면 새 기록으로 시작해요.</div>
+    </section>
+
+    <section class="card" id="play" style="--c:#7cc4ff">
+      <h2>⌨️ 타자 게임 방법</h2>
+      <p><b>60초</b> 동안 화면에 나온 영어 단어나 문장을 그대로 쳐요. 끝까지 맞게 치면 <b>저절로 다음</b>으로 넘어가요. 엔터는 누르지 않아도 돼요. 대문자·소문자는 구분하지 않아요.</p>
+      <h3>점수</h3>
+      <p class="formula">점수 = WPM × 정확도 × 10</p>
+      <p><span class="en">WPM</span>은 1분에 맞게 친 글자 수를 5로 나눈 값이에요(영어 단어 한 개를 5글자로 쳐요). 예를 들어 <span class="en">20 WPM</span>, 정확도 90%면 <span class="en">20 × 0.9 × 10 = 180</span>점이에요. 콤보 배율과 보스 보너스는 여기에 더해져요. 빠르게 치는 것보다 <b>틀리지 않는 것</b>이 더 중요해요.</p>
+      <h3>콤보</h3>
+      <p>한 글자도 틀리지 않고 연속으로 끝내면 콤보가 쌓여서 점수가 커져요. 한 글자라도 틀리면 콤보는 0으로 돌아가요.</p>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th scope="col">콤보</th><th scope="col">점수 배율</th></tr></thead>
+        <tbody><tr><td>5개 연속</td><td class="n">×1.2</td></tr><tr><td>10개 연속</td><td class="n">×1.5</td></tr><tr><td>20개 연속</td><td class="n">×2</td></tr></tbody>
+      </table></div>
+      <h3>보스 문장</h3>
+      <p>남은 시간이 <b>10초</b>가 되면 긴 보스 문장이 나와요. 끝까지 치면 보너스 점수(단계에 따라 30~80점)를 받고, 처음 깨면 <span class="en">Boss Hunter</span> 배지도 받아요.</p>
+      <h3>최고 기록과 비교</h3>
+      <p>게임 중 위쪽에 내 최고 기록보다 지금 몇 점 앞서는지(또는 뒤지는지) 나와요. 최고 기록을 깨면 결과 화면에 선생님 도장 <b>「참 잘했어요」</b>가 찍혀요.</p>
+    </section>
+
+    <section class="card" id="stage" style="--c:#6fdcae">
+      <h2>🏔️ 단계</h2>
+      <p>1단계부터 차례로 열려요. 단계마다 정해진 점수를 넘기면 <b>통과</b>! 다음 단계가 열리고, 처음 통과하면 캐릭터 뽑기를 1번 더 해요.</p>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th scope="col">단계</th><th scope="col">내용</th><th scope="col">통과 점수</th></tr></thead>
+        <tbody>
+          <tr><td>1단계</td><td>짧은 단어</td><td class="n">100</td></tr>
+          <tr><td>2단계</td><td>긴 단어</td><td class="n">120</td></tr>
+          <tr><td>3단계</td><td>짧은 문장</td><td class="n">140</td></tr>
+          <tr><td>4단계</td><td>문장</td><td class="n">160</td></tr>
+          <tr><td>5단계</td><td>긴 문장</td><td class="n">180</td></tr>
+        </tbody>
+      </table></div>
+      <p>선생님이 <b>오늘의 단어 세트</b>(예: <span class="en">Lesson 1</span>, <span class="en">Frindle</span>)를 고르면 그 세트의 단어와 문장이 나와요. 시작 화면에서 지금 세트를 확인할 수 있어요.</p>
+    </section>
+
+    <section class="card" id="dex" style="--c:#ff9fc4">
+      <h2>📖 캐릭터 뽑기와 도감</h2>
+      <h3>뽑기</h3>
+      <ul>
+        <li>정확도 <b>80% 이상</b>이면 한 판이 끝날 때 캐릭터를 <b>1번</b> 뽑아요.</li>
+        <li>단계를 처음 통과하거나, 오늘의 미션을 끝내거나, 새 배지를 받으면 1번씩 더 뽑아요. 정확도와 상관없어요.</li>
+        <li>점수가 높을수록 희귀한 캐릭터가 나올 확률이 올라가요.</li>
+      </ul>
+      <div class="scroll"><table class="tbl">
+        <caption class="sr-only" style="position:absolute;left:-9999px">점수별 뽑기 확률</caption>
+        <thead><tr><th scope="col">이번 판 점수</th><th scope="col">일반</th><th scope="col">레어</th><th scope="col">에픽</th><th scope="col">전설</th></tr></thead>
+        <tbody>
+          <tr><td>0점부터</td><td class="n">80%</td><td class="n">17%</td><td class="n">3%</td><td class="n">0%</td></tr>
+          <tr><td>100점부터</td><td class="n">65%</td><td class="n">25%</td><td class="n">8%</td><td class="n">2%</td></tr>
+          <tr><td>200점부터</td><td class="n">50%</td><td class="n">30%</td><td class="n">15%</td><td class="n">5%</td></tr>
+          <tr><td>300점부터</td><td class="n">35%</td><td class="n">35%</td><td class="n">20%</td><td class="n">10%</td></tr>
+        </tbody>
+      </table></div>
+      <h3>도감과 진화</h3>
+      <ul>
+        <li>도감은 <b>30칸</b>이에요. 캐릭터 <b>10종</b>이 각각 <b>3단계</b>로 진화해요.</li>
+        <li>같은 캐릭터를 <b>3마리</b> 모으면 2단계, <b>6마리</b> 모으면 3단계로 진화해요.</li>
+        <li>속성은 5가지예요: 🔥 불 · 💧 물 · 🌿 풀 · ⚡ 번개 · 📘 지식. 도감 위쪽 버튼으로 속성별로 볼 수 있어요.</li>
+        <li>아직 못 만난 캐릭터는 그림자(실루엣)로 보여요. 카드를 누르면 영어 이름과 설명을 크게 볼 수 있어요.</li>
+      </ul>
+      <h3>전설과 반짝이</h3>
+      <ul>
+        <li><b>전설</b> 캐릭터는 무지개 테두리를 두르고, 나올 때 알파벳 고리가 도는 특별한 등장 장면이 있어요.</li>
+        <li>뽑을 때 <b>1%</b> 확률로 색이 다른 <b>반짝이(✦ SHINY)</b> 모습이 나와요. 도감에서 원래 모습과 바꿔 볼 수 있어요.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="grow" style="--c:#ffab5c">
+      <h2>⭐ 레벨 · 오늘의 미션 · 배지</h2>
+      <h3>레벨 (XP)</h3>
+      <ul>
+        <li>한 판 할 때마다 10 XP, 끝낸 단어·문장 하나마다 2 XP(50개까지)</li>
+        <li>정확도 90% 이상이면 +20 XP, 80% 이상이면 +10 XP</li>
+        <li>콤보 5마다 +5 XP (최대 30 XP)</li>
+        <li>다음 레벨까지 필요한 XP: Lv.1 → 2는 100, Lv.2 → 3은 150, 그다음은 50씩 늘어요.</li>
+      </ul>
+      <h3>오늘의 미션</h3>
+      <p>날마다 미션 <b>3개</b>가 나와요. 반 친구 모두 같은 미션이에요. 하나 끝낼 때마다 캐릭터 뽑기 1번! 예: "한 판에 15개 끝내기", "콤보 10 만들기", "오늘 3판 하기"</p>
+      <h3>배지와 칭호</h3>
+      <p>조건을 처음 채우면 배지와 뽑기 1번을 받아요. 배지 화면에서 받은 배지를 누르면 <b>대표 칭호</b>가 되어 랭킹에서 이름 옆에 보여요.</p>
+      <div class="scroll"><table class="tbl">
+        <thead><tr><th scope="col">배지</th><th scope="col">받는 방법</th></tr></thead>
+        <tbody>
+          <tr><td class="en">⭐ Speed Star</td><td>WPM 40 넘기기</td></tr>
+          <tr><td class="en">🎯 Perfect Typist</td><td>정확도 100% (10개 이상 끝내고)</td></tr>
+          <tr><td class="en">💪 Never Give Up</td><td>20판 도전하기</td></tr>
+          <tr><td class="en">🔥 Combo Master</td><td>콤보 25 만들기</td></tr>
+          <tr><td class="en">⚔️ Boss Hunter</td><td>보스 문장 처음 깨기</td></tr>
+          <tr><td class="en">🏆 Score Hunter</td><td>한 판에 300점 넘기기</td></tr>
+          <tr><td class="en">🏔️ Stage Master</td><td>모든 단계 통과하기</td></tr>
+          <tr><td class="en">🦸 Mission Hero</td><td>하루 미션 3개 모두 끝내기</td></tr>
+          <tr><td class="en">🚀 Rising Star</td><td>레벨 5 되기</td></tr>
+          <tr><td class="en">📖 Collector</td><td>캐릭터 15종 모으기</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="card" id="team" style="--c:#b9a4ff">
+      <h2>🤝 팀 대항전 · 반 전체 목표</h2>
+      <ul>
+        <li><b>팀 대항전</b>: 선생님이 대항전을 시작하면 시작 화면에서 내 모둠(1~6모둠)을 골라요. 게임을 끝낼 때마다 내 점수가 모둠 점수에 더해져요. 한 번 점수를 낸 뒤에는 그 대항전이 끝날 때까지 모둠을 바꿀 수 없어요.</li>
+        <li><b>반 전체 목표</b>: 반 친구 모두의 점수를 모아 목표 점수를 채워요. 목표를 달성하면 모두의 화면에 축하 장면이 나와요.</li>
+        <li><b>Most Improved</b>: 오늘 자기 최고 기록을 가장 많이 올린 친구 3명이 TV에 나와요. 잘하는 친구가 아니라 <b>많이 성장한 친구</b>예요!</li>
+      </ul>
+    </section>
+
+    <section class="card" id="quiz" style="--c:#ff8fb8">
+      <h2>📚 Frindle 퀴즈</h2>
+      <ul>
+        <li>책 《<span class="en">Frindle</span>》의 내용을 묻는 객관식 <b>30문제</b>예요.</li>
+        <li>보기를 고르면 바로 정답과 짧은 영어 해설이 나와요. 어려운 낱말 옆 괄호에는 한국어 힌트가 있어요.</li>
+        <li>다 풀면 점수와 틀린 문제 번호가 나와요. 80% 이상이면 「참 잘했어요」 도장!</li>
+      </ul>
+    </section>
+
+    <section class="card" id="install" style="--c:#22305e">
+      <h2>📲 휴대폰 홈 화면에 추가하기</h2>
+      <p>앱처럼 홈 화면에서 바로 열 수 있어요.</p>
+      <h3>안드로이드 (크롬 · 삼성 인터넷)</h3>
+      <ol>
+        <li>메인 화면의 <b>홈 화면에 추가</b> 버튼을 눌러요. 버튼이 없으면 브라우저 메뉴(<kbd>⋮</kbd> 또는 <kbd>≡</kbd>)를 열어요.</li>
+        <li><b>홈 화면에 추가</b> 또는 <b>앱 설치</b>를 눌러요.</li>
+      </ol>
+      <h3>아이폰 · 아이패드 (사파리)</h3>
+      <ol>
+        <li>아래쪽(아이패드는 위쪽)의 <b>공유</b> 버튼(네모에서 화살표가 나오는 모양)을 눌러요.</li>
+        <li><b>홈 화면에 추가</b>를 고르고 <b>추가</b>를 눌러요.</li>
+      </ol>
+      <div class="tip">홈 화면에서 열어도 랭킹과 기록은 똑같이 저장돼요. 인터넷이 끊기면 위쪽에 안내가 나와요.</div>
+      <div class="actions"><button class="btn main" type="button" data-install hidden>홈 화면에 추가</button></div>
+    </section>
+
+    <section class="card" id="keys" style="--c:#7cc4ff">
+      <h2>⌨️ 키보드로 하기</h2>
+      <ul>
+        <li><kbd>Tab</kbd> 다음 버튼으로 · <kbd>Shift</kbd> + <kbd>Tab</kbd> 이전 버튼으로</li>
+        <li><kbd>Enter</kbd> 또는 <kbd>Space</kbd> 버튼 누르기 · 별명 칸에서 <kbd>Enter</kbd>를 누르면 바로 게임 시작</li>
+        <li><kbd>Esc</kbd> 열린 창(도감 자세히 보기, QR 코드 등) 닫기</li>
+        <li>게임이 시작되면 글자 칸에 자동으로 커서가 가요. 마우스 없이 바로 치면 돼요.</li>
+      </ul>
+    </section>
+
+    <section class="card" id="faq" style="--c:#ffd23f">
+      <h2>❓ 자주 묻는 질문</h2>
+      <details><summary>내 기록이 안 보여요.</summary>
+        <p>반·번호·별명을 지난번과 <b>똑같이</b> 썼는지 확인해 보세요. 띄어쓰기 하나만 달라도 다른 사람으로 저장돼요.</p></details>
+      <details><summary>"연결하지 못했어요" 화면이 나와요.</summary>
+        <p>와이파이나 데이터가 켜져 있는지 확인하고 <b>다시 시도</b>를 눌러요. 그래도 안 되면 <b>연습 모드로 하기</b>를 눌러요. 게임은 할 수 있지만 기록이 랭킹에 저장되지 않아요. 계속 안 되면 선생님께 말해 주세요.</p></details>
+      <details><summary>뽑기를 못 했어요.</summary>
+        <p>정확도가 80%보다 낮으면 기본 뽑기가 없어요. 천천히 정확하게 쳐 보세요. 미션·단계·배지 보상 뽑기는 정확도와 상관없어요.</p></details>
+      <details><summary>소리를 끄고 싶어요.</summary>
+        <p>오른쪽 아래의 스피커 버튼을 누르면 음악과 효과음이 꺼져요. 다시 누르면 켜져요.</p></details>
+    </section>
+
+    <div class="actions">
+      <a class="btn main" href="../apps/typing-game.html">타자 게임 하러 가기</a>
+      <a class="btn" href="../apps/frindle-quiz.html">Frindle 퀴즈 풀기</a>
+      <a class="btn" href="../index.html">활동 목록</a>
+    </div>
+  </main>
+  <footer data-site-footer></footer>
+</div>
+</body>
+</html>
