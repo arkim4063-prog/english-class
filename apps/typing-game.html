@@ -297,6 +297,31 @@ const TEAM_COLORS = ["#c48a0c", "#4a95e0", "#e3608a", "#78b034", "#b480ea", "#e8
 
 // 16) 성장 MVP — TV에 보여 줄 'Most Improved' 인원 (오늘 최고 기록이 가장 많이 오른 친구)
 const IMPROVED_TOP = 3;
+
+// 17) 실시간 순위 저장 간격(초) — 게임 중 내 점수를 몇 초마다 올릴지 정해요.
+//     30명이 함께 하면 반 전체가 1초에 (30 ÷ 이 값)번 저장해요. 3~10을 권해요.
+//     점수가 그대로면 건너뛰어요 (그래도 30초에 한 번은 '아직 하는 중'이라고 알려요).
+const LIVE_SAVE_SECONDS = 5;
+
+// 18) 별명에 쓸 수 없는 말 — 띄어쓰기·숫자·기호를 끼워 넣어도 찾아내요 (예: "시 1 발", "f.u.c.k")
+//     BLOCKED_WORDS: 이 글자가 들어 있기만 해도 막아요
+//     BLOCKED_EXACT: 별명 전체나 영어 낱말 하나가 이것과 똑같을 때만 막아요 (class·grass처럼 멀쩡한 낱말은 통과)
+//     이미 저장된 별명이 걸리면 랭킹·TV에서 '(가려진 별명)'으로 보여요.
+const BLOCKED_WORDS = [
+  "씨발", "시발", "씨바", "시바", "씨빨", "ㅅㅂ", "ㅆㅂ", "ㅅㅃ", "씹", "병신", "븅신", "빙신", "ㅂㅅ", "좆", "존나", "졸라", "ㅈㄴ",
+  "개새", "새끼", "섀끼", "쌔끼", "ㅅㄲ", "미친", "미쳤", "ㅁㅊ", "지랄", "ㅈㄹ", "꺼져", "닥쳐", "엿먹", "느금", "니애미", "니미",
+  "애미", "애비", "장애인", "찐따", "찌질", "쓰레기", "자살", "죽어", "죽여", "뒤져", "섹스", "야동", "변태", "창녀", "걸레", "호로",
+  "fuck", "fuk", "fck", "shit", "bitch", "sex", "porn", "pussy", "nigg", "slut", "whore", "retard", "penis", "vagina", "boob",
+  "bastard", "asshole", "stupid", "idiot", "dumb", "suicide"
+];
+const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock", "rape", "fag", "anus", "loser", "damn", "ugly", "fat"];
+
+// 19) Firebase App Check (선택) — reCAPTCHA v3 '사이트 키'를 넣으면 켜져요. 비워 두면 꺼져 있어요.
+//     켜는 순서는 guide/teacher.html의 'App Check' 부분을 따라 주세요 (콘솔에서 '시행'은 맨 마지막에!)
+const APP_CHECK_SITE_KEY = "";
+
+// 20) 자주 틀린 단어 — 학생 한 명마다 저장해 둘 낱말 수 (많이 틀린 낱말부터 남겨요)
+const MISS_KEEP = 40;
 /* ====================================================================== */
 </script>
 
@@ -1049,6 +1074,25 @@ const IMPROVED_TOP = 3;
   .tv-select option { color: var(--ink); background: #fff; }
   .tpanel select.txt { margin: 0; cursor: pointer; }
   .tpanel .btn.danger { flex: 1 1 auto; }
+  .tp-scroll { overflow-x: auto; }
+  .tp-table { width: 100%; border-collapse: collapse; font-family: var(--ko); font-size: .92rem; }
+  .tp-table th, .tp-table td { padding: 6px 6px; border-bottom: 2px solid var(--rule-soft); text-align: right; white-space: nowrap; }
+  .tp-table th { font-weight: 400; color: var(--ink-soft); background: var(--desk); }
+  .tp-table th:first-child, .tp-table td:first-child { text-align: left; }
+  .tp-table td { font-family: var(--font); font-weight: 700; }
+  .tp-table td:first-child { font-family: var(--ko); font-weight: 400; }
+  .tp-table tr.cur td { background: #fff8d6; }
+  .tp-table td.na { color: var(--ink-soft); font-weight: 400; }
+  .tp-miss { list-style: none; margin: 0; padding: 0; counter-reset: m; }
+  .tp-miss li { counter-increment: m; display: grid; grid-template-columns: 1.6em 1fr auto; align-items: center; gap: 2px 8px; padding: 5px 0; border-bottom: 1px dashed var(--rule-soft); }
+  .tp-miss li::before { content: counter(m); font-family: var(--font); font-weight: 700; color: var(--ink-soft); text-align: right; }
+  .tp-miss .w { font-family: var(--font); font-weight: 700; font-size: 1.05rem; }
+  .tp-miss .c { font-family: var(--ko); font-size: .88rem; color: var(--ink-soft); }
+  .tp-miss .bar { grid-column: 2 / 4; height: 6px; border-radius: 3px; background: var(--rule-soft); overflow: hidden; }
+  .tp-miss .bar i { display: block; height: 100%; background: var(--ink); border-radius: 3px; }
+  .tp-miss .empty { display: block; font-family: var(--ko); color: var(--ink-soft); border: 0; }
+  .tp-miss .empty::before { content: none; }
+  .ime-tip { margin-top: 10px; text-align: center; font-family: var(--ko); font-size: 1rem; color: #5c4a00; background: #fff8cc; border-left: 5px solid #e0b000; border-radius: 8px; padding: 8px 12px; }
 
   @media (max-width: 420px) {
     .rank .nm { white-space: normal; }
@@ -1230,6 +1274,7 @@ const IMPROVED_TOP = 3;
       <input id="typeInput" class="txt" type="text" autocomplete="off" autocorrect="off" autocapitalize="none"
              spellcheck="false" enterkeyhint="next" aria-label="여기에 입력하세요" placeholder="여기에 입력!">
     </div>
+    <div class="ime-tip hidden" id="imeTip" role="status">한글이 입력되고 있어요. 영어 자판으로 바꿔 주세요 (컴퓨터: <b>한/영</b> 키 · 휴대폰: 🌐 키)</div>
     <div class="hint">다 맞게 치면 저절로 다음 문제로 넘어가요. 틀린 글자는 지우고 다시 쳐요.</div>
    </div>
     <aside class="race hidden" id="race" aria-label="실시간 순위">
@@ -1405,13 +1450,26 @@ const IMPROVED_TOP = 3;
       <div class="btns"><button class="btn soft" id="tpGoalOff">목표 끄기</button></div>
     </section>
     <section>
+      <h3>반 통계 <button type="button" class="linkbtn" id="tpStatRefresh">새로 고침</button></h3>
+      <div class="tp-scroll"><table class="tp-table" id="tpStats">
+        <caption class="sr-only">반별 평균 WPM과 정확도</caption>
+        <thead><tr><th scope="col">반</th><th scope="col">학생</th><th scope="col">판 수</th><th scope="col">평균 WPM</th><th scope="col">평균 정확도</th></tr></thead>
+        <tbody></tbody>
+      </table></div>
+      <p class="tp-note">학생마다 모든 판의 평균을 낸 뒤, 그 평균들을 반 평균으로 냈어요. 이 기능이 생기기 전에 한 판은 최고 기록의 WPM·정확도로 셌어요.</p>
+      <h3 style="margin-top:14px">자주 틀린 단어 TOP 10 <small id="tpMissClass" style="font-size:.85rem;color:var(--ink-soft)"></small></h3>
+      <ol class="tp-miss" id="tpMiss"></ol>
+      <p class="tp-note">학생이 한 문제에서 처음 틀린 낱말을 세요 (같은 문제에서 여러 번 틀려도 1번). 다음 수업 복습 단어로 써 보세요.</p>
+    </section>
+    <section>
       <h3>기록 관리</h3>
       <div class="btns"><button class="btn soft" id="tpCsv">📥 이 반 기록 CSV 내려받기</button></div>
       <div class="btns">
         <button class="btn danger" id="resetBtn">🗑 이 반 초기화</button>
         <button class="btn danger" id="resetAllBtn">⚠ 전체 반 초기화</button>
       </div>
-      <p class="tp-note">초기화는 기록(랭킹·도감·배지·팀 점수·반 목표 점수)을 지워요. 단어 세트와 목표 설정은 그대로예요. 되돌릴 수 없어요!</p>
+      <p class="tp-note">초기화는 기록(랭킹·도감·배지·팀 점수·반 목표 점수)을 지워요. 단어 세트와 목표 설정은 그대로예요. 되돌릴 수 없어요!<br>
+        지우기 직전에 <b>백업 CSV가 자동으로 내려받아져요</b> (전체 초기화는 모든 반이 한 파일에).</p>
     </section>
     <div class="err" id="tpMsg"></div>
     <div class="btns" style="margin-top:12px"><button class="btn soft" id="tpClose">닫기</button></div>
@@ -1875,6 +1933,32 @@ function titleHTML(id) {
 }
 // 한 판 결과를 내 기록(cur)에 반영: 스테이지, XP, 오늘의 미션, 배지, 캐릭터 뽑기 (pool에서 순서대로)
 // cur.plays에는 이번 판이 이미 더해져 있어야 해요
+/* 반 통계용: 모든 판의 WPM·정확도 합계(stat)와 자주 틀린 단어(miss)를 더해요 */
+function addPlayStats(cur, r, miss) {
+  const st = cur.stat || {};
+  cur.stat = { n: (st.n || 0) + 1, wpm: (st.wpm || 0) + Math.min(300, r.wpm || 0), acc: (st.acc || 0) + Math.min(100, r.acc || 0) };
+  const m = { ...(cur.miss || {}) };
+  for (const [w, c] of Object.entries(miss || {})) m[w] = (m[w] || 0) + Math.min(30, c);
+  const ks = Object.keys(m);
+  if (ks.length > MISS_KEEP) ks.sort((a, b) => m[a] - m[b]).slice(0, ks.length - MISS_KEEP).forEach(k => delete m[k]);
+  cur.miss = Object.keys(m).length ? m : null;
+}
+// 학생 한 명의 평균 (stat이 없던 예전 기록은 최고 기록의 WPM·정확도를 써요)
+const avgOf = p => p.stat && p.stat.n > 0
+  ? { wpm: p.stat.wpm / p.stat.n, acc: p.stat.acc / p.stat.n, n: p.stat.n }
+  : { wpm: p.wpm || 0, acc: p.acc || 0, n: 0 };
+function classStats(list) {
+  const ps = list.filter(p => (p.plays || 0) > 0);
+  const a = ps.map(avgOf);
+  const mean = k => a.length ? a.reduce((s, x) => s + x[k], 0) / a.length : 0;
+  return { students: ps.length, plays: ps.reduce((s, p) => s + (p.plays || 0), 0), wpm: mean('wpm'), acc: mean('acc') };
+}
+function topMisses(list, n = 10) {
+  const tot = {}, who = {};
+  list.forEach(p => Object.entries(p.miss || {}).forEach(([w, c]) => { tot[w] = (tot[w] || 0) + c; who[w] = (who[w] || 0) + 1; }));
+  return Object.keys(tot).sort((a, b) => tot[b] - tot[a] || who[b] - who[a] || a.localeCompare(b)).slice(0, n).map(w => ({ w, c: tot[w], n: who[w] }));
+}
+
 function applyGame(cur, s, pool, baseDraw) {
   const day = todayKey();
   const old = (cur.missions && cur.missions[day]) || {};
@@ -1913,6 +1997,25 @@ function applyGame(cur, s, pool, baseDraw) {
 const TEAMS = TEAM_NAMES.slice(0, 6).map((name, i) => ({ no: i + 1, name, color: TEAM_COLORS[i] || '#888' }));
 const teamName = n => (TEAMS[n - 1] || {}).name || `${n}모둠`;
 const fmt = n => Math.round(n || 0).toLocaleString('ko-KR');
+
+/* ---------- 별명 검사 ---------- */
+const LEET = { 0: 'o', 1: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', '@': 'a', $: 's', '!': 'i', '|': 'i' };
+const KEEP_RE = /[^a-z가-힣ㄱ-ㅎㅏ-ㅣ]/g;
+function nickProblem(nick) {
+  // 전각 글자(ｆｕｃｋ)는 보통 글자로 바꾸되, 한글 자음·모음(ㅅㅂ)은 그대로 둬요
+  const s = [...String(nick || '')].map(c => /[ㄱ-ㆎ]/.test(c) ? c : c.normalize('NFKC')).join('').toLowerCase();
+  if ((s.match(/[0-9]/g) || []).length >= 7) return '전화번호처럼 보이는 숫자는 별명에 쓸 수 없어요.';
+  const leet = s.replace(/[013457@$!|]/g, c => LEET[c]);
+  const squeezed = [s.replace(KEEP_RE, ''), leet.replace(KEEP_RE, '')];
+  const bad = BLOCKED_WORDS.some(w => { w = w.toLowerCase(); return squeezed.some(x => x.includes(w)); }) ||
+    BLOCKED_EXACT.some(w => {
+      w = w.toLowerCase();
+      return s.replace(/\s+/g, '') === w || squeezed.includes(w) || leet.split(/[^a-z가-힣ㄱ-ㅎㅏ-ㅣ]+/).includes(w);
+    });
+  return bad ? '별명에 쓸 수 없는 말이 들어 있어요. 친구가 기분 좋게 볼 수 있는 별명으로 바꿔 주세요.' : '';
+}
+const maskName = name => nickProblem(name) ? '(가려진 별명)' : String(name ?? '');
+const showName = name => esc(maskName(name));
 // 모둠별 점수: saved = 저장된 게임 점수 합, live = 지금 치는 중인 점수, n = 참여 인원
 function teamTable(battle, live, mode) {
   const rows = TEAMS.map(t => ({ ...t, saved: 0, live: 0, who: new Set() }));
@@ -2004,9 +2107,19 @@ const Sound = (() => {
       const d = noiseBuf.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ctx.state === 'suspended') ctx.resume();
+    // 아이폰: 잠금·전화·다른 앱 다녀오면 'interrupted'가 돼요 → 다시 켜요
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (!unlocked) {               // 아이폰 옛 버전: 터치 안에서 소리 없는 아주 짧은 소리를 한 번 틀어야 열려요
+      unlocked = true;
+      const b = ctx.createBufferSource(); b.buffer = ctx.createBuffer(1, 1, 22050); b.connect(ctx.destination); b.start(0);
+    }
     return true;
   }
+  let unlocked = false;
+  // 화면을 다시 켜거나 다른 앱에서 돌아온 뒤 처음 터치·키보드를 누를 때 소리를 되살려요
+  ['pointerdown', 'touchend', 'keydown'].forEach(t => addEventListener(t, () => {
+    if (ctx && ctx.state !== 'running') ctx.resume().catch(() => {});
+  }, { passive: true, capture: true }));
 
   // freq: 주파수(Hz)
   function tone(t, freq, dur, type, vol, dest = master) {
@@ -2175,6 +2288,11 @@ async function initFirebase() {
       import(U + 'firebase-app.js'), import(U + 'firebase-auth.js'), import(U + 'firebase-database.js')
     ]);
     const a = app.initializeApp(firebaseConfig);
+    if (APP_CHECK_SITE_KEY) {      // App Check: 우리 사이트에서 온 요청만 Firebase가 받게 해요
+      const ac = await import(U + 'firebase-app-check.js');
+      if (/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) self.FIREBASE_APPCHECK_DEBUG_TOKEN = true;   // 내 컴퓨터에서 시험할 때
+      ac.initializeAppCheck(a, { provider: new ac.ReCaptchaV3Provider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+    }
     fb.api = { ...auth, ...db };
     fb.auth = auth.getAuth(a);
     fb.db = db.getDatabase(a);
@@ -2219,7 +2337,7 @@ function renderRank(el, top, ups, meKey) {
     <li class="${p.key === meKey ? 'me' : ''} ${ups.has(p.key) ? 'up' : ''}">
       <span class="no">${MEDAL[i] || i + 1}</span>
       <span class="ch">${topCharEmoji(p.dex)}</span>
-      <span class="nm">${esc(p.num)}번 ${esc(p.name)}${titleHTML(p.title)}</span>
+      <span class="nm">${esc(p.num)}번 ${showName(p.name)}${titleHTML(p.title)}</span>
       <span class="sc">${p.best}<span class="sub">Lv ${levelOf(p.xp).lv} · ${p.wpm} WPM · ${p.acc}%</span></span>
     </li>`).join('');
 }
@@ -2287,20 +2405,20 @@ function initTeacher() {
     unsub = onValue(ref(fb.db, BASE + '/players'), snap => {
       const all = []; snap.forEach(c => { all.push({ key: c.key, ...c.val() }); });
       sortPlayers(all);
-      players = all; renderSide();
+      players = all; renderSide(); renderStats();
       const top = all.slice(0, 10);
       const ups = rankDiff(top);
       let king = null, kingN = 0;
       all.forEach(p => { const g = dexStats(p.dex).got; if (g > kingN) { kingN = g; king = p; } });
       $('tvCount').textContent = `${CLASS_NAME} · 참여 ${all.length}명 · 플레이 ${all.reduce((s, p) => s + (p.plays || 0), 0)}회` +
-        (king ? ` · 📖 수집왕 ${king.num}번 ${king.name} (${kingN}/${FORMS.length})` : '');
+        (king ? ` · 📖 수집왕 ${king.num}번 ${maskName(king.name)} (${kingN}/${FORMS.length})` : '');
       const el = $('tvRank');
       if (!top.length) { el.innerHTML = '<li class="empty">학생들의 기록을 기다리는 중… ⌨️</li>'; return; }
       el.innerHTML = top.map((p, i) => `
         <li class="${i < 3 ? 'r' + (i + 1) : ''} ${ups.has(p.key) ? 'up' : ''}">
           <span class="no">${MEDAL[i] || i + 1}</span>
           <span>${topCharEmoji(p.dex)}</span>
-          <span class="nm">${esc(p.num)}번 ${esc(p.name)}${titleHTML(p.title)}</span>
+          <span class="nm">${esc(p.num)}번 ${showName(p.name)}${titleHTML(p.title)}</span>
           <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}% · 📖${dexStats(p.dex).got}</span></span>
         </li>`).join('');
     }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; setDot('err'); console.error(err); });
@@ -2335,7 +2453,7 @@ function initTeacher() {
     $('tvImproved').innerHTML = `<h2>🚀 Most Improved <small>오늘 최고 기록이 가장 많이 오른 친구</small></h2>` +
       (imp.length ? `<ol>${imp.map((p, i) => `
         <li><span class="ix">${['🥇', '🥈', '🥉'][i] || i + 1}</span>
-          <span class="nm">${esc(p.num)}번 ${esc(p.name)}${titleHTML(p.title)}</span>
+          <span class="nm">${esc(p.num)}번 ${showName(p.name)}${titleHTML(p.title)}</span>
           <span class="from">${fmt(p.improve.from)} → ${fmt(p.improve.to)}</span><span class="gain">+${fmt(p.gain)}</span></li>`).join('')}</ol>`
         : '<p class="tv-empty">오늘 내 최고 기록을 깨면 여기에 이름이 올라가요!</p>');
   }
@@ -2369,7 +2487,38 @@ function initTeacher() {
       ? `지금 목표: ${fmt(ev.goal.target)}점 · 모은 점수 ${fmt(sumTotals(goalNode))}점`
       : '목표를 정하면 학생 화면과 TV에 반 전체 진행 막대가 나와요. 목표를 정한 뒤의 게임 점수만 더해요.';
   }
-  const openPanel = () => { $('tpMsg').textContent = ''; renderPanel(); $('tPanel').classList.remove('hidden'); };
+  /* ---------- 반 통계 (모든 반 평균 WPM·정확도 + 이 반 자주 틀린 단어) ---------- */
+  const toList = v => Object.entries(v || {}).map(([key, p]) => ({ key, ...p }));
+  const getPlayers = id => fb.api.get(fb.api.ref(fb.db, `typing/${id}/players`)).then(sn => toList(sn.val()));
+  let otherStats = {};   // 다른 반 기록 (패널을 열 때 · 새로 고침 때 한 번 읽어요)
+  async function loadStats() {
+    if (!fb.ready) return;
+    $('tpStats').querySelector('tbody').innerHTML = '<tr><td colspan="5" class="na">불러오는 중…</td></tr>';
+    const res = await Promise.all(CLASSES.filter(c => c.id !== CLASS_ID).map(c =>
+      getPlayers(c.id).then(list => [c.id, list], () => [c.id, null])));
+    otherStats = Object.fromEntries(res);
+    renderStats();
+  }
+  function renderStats() {
+    if ($('tPanel').classList.contains('hidden')) return;
+    const f1 = n => (Math.round(n * 10) / 10).toFixed(1);
+    $('tpStats').querySelector('tbody').innerHTML = CLASSES.map(c => {
+      const list = c.id === CLASS_ID ? players : otherStats[c.id];
+      if (!list) return `<tr><td>${esc(c.name)}</td><td colspan="4" class="na">불러오지 못했어요</td></tr>`;
+      const st = classStats(list);
+      return `<tr class="${c.id === CLASS_ID ? 'cur' : ''}"><td>${esc(c.name)}${c.id === CLASS_ID ? ' (지금)' : ''}</td>` + (st.students
+        ? `<td>${st.students}</td><td>${fmt(st.plays)}</td><td>${f1(st.wpm)}</td><td>${f1(st.acc)}%</td>`
+        : '<td colspan="4" class="na">아직 기록이 없어요</td>') + '</tr>';
+    }).join('');
+    const top = topMisses(players);
+    $('tpMissClass').textContent = CLASS_NAME;
+    $('tpMiss').innerHTML = top.length ? top.map(m => `<li><span class="w">${esc(m.w)}</span>
+        <span class="c">${fmt(m.c)}번 · ${m.n}명</span><span class="bar" aria-hidden="true"><i style="width:${m.c / top[0].c * 100}%"></i></span></li>`).join('')
+      : '<li class="empty">아직 모인 기록이 없어요. 학생들이 게임을 하면 여기에 나와요.</li>';
+  }
+  $('tpStatRefresh').onclick = loadStats;
+
+  const openPanel = () => { $('tpMsg').textContent = ''; renderPanel(); $('tPanel').classList.remove('hidden'); renderStats(); loadStats(); };
   $('panelBtn').onclick = () => asTeacher(openPanel);
   $('tpClose').onclick = () => $('tPanel').classList.add('hidden');
   $('tpSet').onchange = () => {
@@ -2417,11 +2566,13 @@ function initTeacher() {
   const RECORDS = ['players', 'live', 'battle', 'goal'];
   const wipe = ids => Object.fromEntries(ids.flatMap(id => RECORDS.map(r => [`${id}/${r}`, null])));
   const doReset = async () => {
-    if (!confirm(`${CLASS_NAME}의 모든 기록과 캐릭터를 지울까요?\n되돌릴 수 없어요!`)) return;
+    if (!confirm(`${CLASS_NAME}의 모든 기록과 캐릭터를 지울까요?\n지우기 전에 백업 CSV를 자동으로 내려받아요.\n되돌릴 수 없어요!`)) return;
+    const bk = await backupOrAsk([CLASS_ID]);
+    if (!bk.go) { alert('취소했어요. 아무것도 지우지 않았어요.'); return; }
     try {
       await fb.api.update(fb.api.ref(fb.db, 'typing'), wipe([CLASS_ID]));
       prevRanks = {};
-      alert(`${CLASS_NAME} 초기화 완료!`);
+      alert(`${CLASS_NAME} 초기화 완료!` + bk.note);
     } catch (e) {
       alert('초기화 실패: 보안 규칙의 교사 UID를 확인하세요.\n지금 로그인한 UID: ' + (fb.user?.uid || '-'));
     }
@@ -2429,11 +2580,13 @@ function initTeacher() {
   const doResetAll = async () => {
     const names = CLASSES.map(c => c.name).join(', ');
     if (!confirm(`모든 반(${names})의 기록과 캐릭터를 지울까요?\n되돌릴 수 없어요!`)) return;
-    if (prompt('정말 지우려면 "전체 초기화"라고 입력하세요.') !== '전체 초기화') { alert('취소했어요.'); return; }
+    if (prompt('정말 지우려면 "전체 초기화"라고 입력하세요.\n(지우기 전에 모든 반 백업 CSV를 자동으로 내려받아요)') !== '전체 초기화') { alert('취소했어요.'); return; }
+    const bk = await backupOrAsk(CLASSES.map(c => c.id));
+    if (!bk.go) { alert('취소했어요. 아무것도 지우지 않았어요.'); return; }
     try {
       await fb.api.update(fb.api.ref(fb.db, 'typing'), wipe(CLASSES.map(c => c.id)));
       prevRanks = {};
-      alert('모든 반 초기화 완료!');
+      alert('모든 반 초기화 완료!' + bk.note);
     } catch (e) {
       alert('초기화 실패: 보안 규칙의 교사 UID를 확인하세요.\n지금 로그인한 UID: ' + (fb.user?.uid || '-'));
     }
@@ -2441,25 +2594,59 @@ function initTeacher() {
   $('resetBtn').onclick = () => asTeacher(doReset);
   $('resetAllBtn').onclick = () => asTeacher(doResetAll);
 
-  // 이 반 기록 CSV (엑셀에서 한글이 깨지지 않게 BOM을 붙여요)
-  const downloadCsv = () => {
-    if (!fb.ready) { alert('Firebase에 연결되지 않았어요.'); return; }
-    const cell = v => {
-      let t = String(v ?? '');
-      if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;          // 엑셀 수식으로 읽히지 않게
-      return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
-    };
-    const rows = players.slice().sort((a, b) => (a.num || 0) - (b.num || 0) || String(a.name).localeCompare(String(b.name)));
-    const lines = [['번호', '별명', '최고 점수', 'WPM', '정확도(%)', '플레이 횟수']]
-      .concat(rows.map(p => [p.num, p.name, p.best || 0, p.wpm || 0, p.acc || 0, p.plays || 0]))
-      .map(r => r.map(cell).join(','));
-    const blob = new Blob(['\ufeff' + lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+  // 기록 CSV (엑셀에서 한글이 깨지지 않게 BOM을 붙여요)
+  const csvCell = v => {
+    let t = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(t)) t = "'" + t;          // 엑셀 수식으로 읽히지 않게
+    return /[",\n\r]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t;
+  };
+  // groups: [{ id, list }] — 반이 여러 개면 맨 앞에 '반' 칸을 붙여요
+  function csvText(groups, withClass = groups.length > 1) {
+    const many = withClass;
+    const head = ['번호', '별명', '최고 점수', 'WPM', '정확도(%)', '플레이 횟수', '평균 WPM', '평균 정확도(%)', '레벨', '자주 틀린 단어'];
+    const lines = [(many ? ['반'] : []).concat(head)];
+    groups.forEach(g => {
+      const cname = (CLASSES.find(c => c.id === g.id) || {}).name || g.id;
+      g.list.slice().sort((a, b) => (a.num || 0) - (b.num || 0) || String(a.name).localeCompare(String(b.name))).forEach(p => {
+        const a = avgOf(p);
+        const miss = Object.entries(p.miss || {}).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([w, c]) => `${w}(${c})`).join(' ');
+        lines.push((many ? [cname] : []).concat([p.num, p.name, p.best || 0, p.wpm || 0, p.acc || 0, p.plays || 0,
+          Math.round(a.wpm * 10) / 10, Math.round(a.acc * 10) / 10, levelOf(p.xp || 0).lv, miss]));
+      });
+    });
+    return lines.map(r => r.map(csvCell).join(',')).join('\r\n') + '\r\n';
+  }
+  function saveCsv(text, name) {
+    const blob = new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `typing-${CLASS_ID}-${todayKey()}.csv`;
+    a.download = name;
     document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+  const downloadCsv = () => {
+    if (!fb.ready) { alert('Firebase에 연결되지 않았어요.'); return; }
+    saveCsv(csvText([{ id: CLASS_ID, list: players }]), `typing-${CLASS_ID}-${todayKey()}.csv`);
   };
+  // 초기화 직전 자동 백업: 서버에서 새로 읽어서 내려받아요. 만든 파일 이름을 돌려줘요 (기록이 없으면 '')
+  async function backupBeforeReset(ids) {
+    const groups = await Promise.all(ids.map(id => getPlayers(id).then(list => ({ id, list }))));
+    if (!groups.some(g => g.list.length)) return '';
+    const d = new Date(), hm = String(d.getHours()).padStart(2, '0') + String(d.getMinutes()).padStart(2, '0');
+    const name = `backup-before-reset-${ids.length > 1 ? 'all' : ids[0]}-${todayKey()}-${hm}.csv`;
+    saveCsv(csvText(groups.filter(g => g.list.length), ids.length > 1), name);
+    return name;
+  }
+  // 백업에 실패하면 지우지 않고 물어봐요
+  async function backupOrAsk(ids) {
+    try {
+      const name = await backupBeforeReset(ids);
+      return { go: true, note: name ? `\n\n백업 파일: ${name} (내려받기 폴더)` : '\n\n(지울 기록이 없어서 백업 파일은 만들지 않았어요)' };
+    } catch (e) {
+      console.error(e);
+      return { go: confirm('백업 CSV를 만들지 못했어요 (인터넷 확인).\n백업 없이 그대로 지울까요?'), note: '\n\n⚠ 백업 없이 지웠어요.' };
+    }
+  }
   $('csvBtn').onclick = downloadCsv;
   $('tpCsv').onclick = downloadCsv;
   $('loginCancel').onclick = () => { pending = null; $('loginModal').classList.add('hidden'); };
@@ -2681,6 +2868,8 @@ function initStudent() {
     if (!(num >= 1 && num <= 99)) return '번호를 1~99 사이로 입력하세요.';
     if (!nick) return '별명을 입력하세요.';
     if (nick.length > 10) return '별명은 10자까지예요.';
+    const bad = nickProblem(nick);
+    if (bad) return bad;
     const key = playerKey(num, nick);
     if (!me || me.key !== key) { me = { num, name: nick, key }; remote = fromVal({}); watchMe(); renderRanks(); }
     persist(); renderMini(); renderTeam();
@@ -2848,11 +3037,13 @@ function initStudent() {
   const mult = () => COMBO_TIERS.reduce((m, t) => combo >= t.combo ? t.mult : m, 1);
   let playing = false, counting = false, endAt = 0, tick = null, cdTimer = null;
 
-  const norm = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ /g, ' ');
+  // 아이폰 '스마트 구두점'이 바꾼 글자를 원래대로: ’ → '  “ → "  … → ...  – — → -
+  const norm = s => s.replace(/[\u2018\u2019\u201b\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/\u2026/g, '...').replace(/[\u2013\u2014]/g, '-').replace(/\u00a0/g, ' ');
   const eq = (a, b) => CASE_SENSITIVE ? a === b : a.toLowerCase() === b.toLowerCase();
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function nextItem() {
+    itemMissed.clear();
     if (idx >= items.length) { items = shuffle(S.items); idx = 0; }
     target = norm(items[idx++]);
     renderTarget('');
@@ -2883,9 +3074,30 @@ function initStudent() {
     return { wpm, acc, score: Math.round(rate * acc / 100 * 10) + bonus };   // + 보스 보너스
   }
 
+  /* 자주 틀린 단어: 한 문제에서 같은 낱말은 한 번만 세요. 문장이면 틀린 글자가 들어 있는 낱말을 세요. */
+  let gameMiss = {}, itemMissed = new Set();
+  function missWord(t, i) {
+    let j = Math.min(i, t.length - 1);
+    if (t[j] === ' ' && j > 0) j--;
+    const a = t.lastIndexOf(' ', j) + 1, b = t.indexOf(' ', j);
+    const w = t.slice(a, b < 0 ? undefined : b).toLowerCase().replace(/[^a-z'-]/g, '').replace(/^['-]+|['-]+$/g, '');
+    if (!w || w.length > 24 || itemMissed.has(w)) return;
+    itemMissed.add(w);
+    gameMiss[w] = Math.min(30, (gameMiss[w] || 0) + 1);
+  }
+  // 한글 자판으로 치고 있으면 알려 줘요 (한글은 틀린 글자로 세지 않아요)
+  const HANGUL = /[\u1100-\u11ff\u3131-\u318e\uac00-\ud7a3]/g;
+  let imeT = 0;
+  function imeTip() {
+    $('imeTip').classList.remove('hidden');
+    clearTimeout(imeT); imeT = setTimeout(() => $('imeTip').classList.add('hidden'), 3500);
+  }
+
   input.addEventListener('input', () => {
     if (counting) { input.value = ''; return; }
     if (!playing) return;
+    if (HANGUL.test(input.value)) { HANGUL.lastIndex = 0; input.value = input.value.replace(HANGUL, ''); imeTip(); }
+    HANGUL.lastIndex = 0;
     let v = norm(input.value);
     // 앞쪽 공백(단어 끝에 누른 스페이스) / 키보드가 되살린 이전 단어 제거
     let cleaned = v.replace(/^\s+/, '');
@@ -2896,7 +3108,8 @@ function initStudent() {
     let anyBad = false;
     for (let i = p; i < v.length; i++) {
       typed++;
-      if (i < target.length && eq(v[i], target[i])) correct++; else anyBad = true;
+      if (i < target.length && eq(v[i], target[i])) correct++;
+      else { if (!anyBad && v.length > prevVal.length) missWord(target, i); anyBad = true; }
     }
     if (anyBad && v.length > prevVal.length) { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); Sound.wrong(); breakCombo(); }
     prevVal = v;
@@ -3000,7 +3213,8 @@ function initStudent() {
    * 게임 중에는 LIVE_SAVE_MS마다 지금 점수를 live/에 저장해요.
    * 다른 친구들 점수는 live/에서 실시간으로 받고, 내 점수는 화면의 최신 값을 써요.
    * LIVE_FRESH_MS보다 오래된 기록(이미 끝났거나 나간 친구)은 순위에서 빼요. */
-  const LIVE_SAVE_MS = 3000, LIVE_FRESH_MS = 2 * 60 * 1000;
+  const LIVE_SAVE_MS = Math.max(2, LIVE_SAVE_SECONDS) * 1000, LIVE_HEARTBEAT_MS = 30000, LIVE_FRESH_MS = 2 * 60 * 1000;
+  let liveSig = '', liveAt = 0;     // 마지막으로 저장한 점수 · 시각 (같으면 다시 저장하지 않아요)
   let liveUnsub = null, liveSaver = null, liveOthers = [], serverOffset = 0;
   let prevRank = 0, trend = '', raceSig = '';
   const liveRef = () => fb.api.ref(fb.db, `${BASE}/live/${me.key}`);
@@ -3008,6 +3222,9 @@ function initStudent() {
   function saveLive(done) {
     if (!fb.ready || !me) return;
     const r = calc();
+    const sig = `${r.score}/${r.wpm}/${r.acc}/${!!done}`, now = Date.now();
+    if (!done && sig === liveSig && now - liveAt < LIVE_HEARTBEAT_MS) return;   // 점수가 그대로면 건너뛰어요
+    liveSig = sig; liveAt = now;
     fb.api.set(liveRef(), {
       uid: fb.user.uid, name: me.name, num: me.num,
       score: r.score, wpm: r.wpm, acc: r.acc, done: !!done,
@@ -3017,7 +3234,7 @@ function initStudent() {
   }
 
   function startRace() {
-    liveOthers = []; prevRank = 0; trend = ''; raceSig = '';
+    liveOthers = []; prevRank = 0; trend = ''; raceSig = ''; liveSig = ''; liveAt = 0;
     $('raceList').innerHTML = '';
     const usable = fb.ready && me;
     $('race').classList.toggle('hidden', !usable);
@@ -3084,7 +3301,7 @@ function initStudent() {
       li.dataset.key = p.key;
       li.className = p.me ? 'me' : '';
       li.innerHTML = `<span class="rk">${field.indexOf(p) + 1}</span>` +
-        `<span class="nm">${esc(p.num)}번 ${esc(p.name)}${p.done ? ' <small>끝</small>' : ''}</span><span class="sc">${p.score}</span>`;
+        `<span class="nm">${esc(p.num)}번 ${showName(p.name)}${p.done ? ' <small>끝</small>' : ''}</span><span class="sc">${p.score}</span>`;
       ol.appendChild(li);
       // 자리가 바뀐 줄은 원래 자리에서 미끄러져 오게 (FLIP)
       const old = before.get(p.key);
@@ -3113,7 +3330,7 @@ function initStudent() {
     resetBoss();
     items = shuffle(S.items); idx = 0;
     typed = correct = doneChars = doneCount = 0; prevVal = ''; lastDone = '';
-    combo = maxCombo = scoreChars = 0; itemClean = true;
+    combo = maxCombo = scoreChars = 0; itemClean = true; gameMiss = {};
     input.value = ''; input.classList.remove('shake');
     $('timer').textContent = GAME_SECONDS; $('timer').classList.remove('low'); $('timeBar').style.width = '100%';
     $('liveWpm').textContent = 0; $('liveAcc').textContent = 100; $('liveDone').textContent = 0;
@@ -3212,6 +3429,7 @@ function initStudent() {
             cur.best = r.score; cur.wpm = r.wpm; cur.acc = r.acc;
           }
           out = applyGame(cur, stats, pool, baseDraw);     // 다시 시도되면 마지막 결과가 저장된 결과예요
+          if (stats.done > 0) addPlayStats(cur, r, gameMiss);
           return cur;
         });
         remote = fromVal(res.snapshot.val() || {});

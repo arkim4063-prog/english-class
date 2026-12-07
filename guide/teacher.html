@@ -121,6 +121,7 @@
       <li><a href="#settings">설정 바꾸기</a></li>
       <li><a href="#records">기록·개인정보</a></li>
       <li><a href="#add">새 활동 추가</a></li>
+      <li><a href="#appcheck">App Check</a></li>
       <li><a href="#site">사이트 정보·앱</a></li>
       <li><a href="#trouble">문제 해결</a></li>
     </ol>
@@ -161,8 +162,9 @@
           <tr><td>합계 · 평균</td><td>평균 = 모둠 점수 합계 ÷ 참여한 모둠원 수. 모둠 인원이 다를 때 공정해요.</td></tr>
           <tr><td>팀 점수 초기화</td><td>대항전 점수만 지워요.</td></tr>
           <tr><td>반 목표 정하기 · 끄기</td><td>100점 이상. 목표를 정한 뒤에 한 게임 점수만 모여요. 달성하면 모두의 화면에 축하 장면이 나와요.</td></tr>
-          <tr><td>CSV 내려받기</td><td>선택한 반의 번호·별명·최고 점수·WPM·정확도·플레이 횟수. 엑셀에서 한글이 깨지지 않아요.</td></tr>
-          <tr><td>이 반 초기화</td><td>선택한 반의 랭킹·도감·배지·팀 점수·반 목표 점수를 지워요.</td></tr>
+          <tr><td>반 통계</td><td>모든 반의 학생 수·판 수·평균 WPM·평균 정확도와, 지금 반의 <b>자주 틀린 단어 TOP 10</b>. 다음 수업 복습 단어로 쓰기 좋아요.</td></tr>
+          <tr><td>CSV 내려받기</td><td>선택한 반의 번호·별명·최고 점수·WPM·정확도·플레이 횟수·평균 WPM·평균 정확도·레벨·자주 틀린 단어. 엑셀에서 한글이 깨지지 않아요.</td></tr>
+          <tr><td>이 반 초기화</td><td>선택한 반의 랭킹·도감·배지·팀 점수·반 목표 점수를 지워요. <b>지우기 직전에 백업 CSV가 자동으로 내려받아져요.</b></td></tr>
           <tr><td>전체 반 초기화</td><td>모든 반의 기록을 지워요. "전체 초기화"라고 입력해야 실행돼요.</td></tr>
         </tbody>
       </table></div>
@@ -184,6 +186,9 @@
           <tr><td><code>EVOLVE_AT</code>, <code>SHINY_CHANCE</code></td><td>진화에 필요한 마리 수, 반짝이 확률(%)</td><td></td></tr>
           <tr><td><code>MISSIONS</code>, <code>BADGES</code></td><td>오늘의 미션, 배지 조건</td><td>id는 바꾸지 마세요.</td></tr>
           <tr><td><code>TEAM_NAMES</code></td><td>모둠 이름</td><td>6개까지 (보안 규칙이 1~6모둠만 허락해요).</td></tr>
+          <tr><td><code>LIVE_SAVE_SECONDS</code></td><td>게임 중 실시간 순위 저장 간격(초)</td><td>기본 5초. 숫자가 클수록 저장이 줄고 순위는 조금 늦게 바뀌어요.</td></tr>
+          <tr><td><code>BLOCKED_WORDS</code>, <code>BLOCKED_EXACT</code></td><td>별명에 쓸 수 없는 말</td><td>걸린 별명은 시작할 수 없고, 이미 저장된 별명은 랭킹·TV에서 가려져요.</td></tr>
+          <tr><td><code>APP_CHECK_SITE_KEY</code></td><td>App Check 사이트 키</td><td>아래 App Check 순서대로 넣어요. 비워 두면 꺼져 있어요.</td></tr>
         </tbody>
       </table></div>
       <p>설정을 바꾼 뒤 <code>guide/student.html</code>(학생용 게임 방법)의 숫자도 함께 고쳐 주세요.</p>
@@ -192,9 +197,10 @@
     <section class="card" id="records" style="--c:#ffab5c">
       <h2>🔒 기록 관리와 개인정보</h2>
       <ul>
-        <li><b>저장하는 것</b>: 반, 번호, 별명, 게임 기록(점수·WPM·정확도·플레이 횟수·도감·배지·레벨·미션), 모둠과 모둠 점수. 학생 로그인은 익명이라 이메일·이름을 받지 않아요.</li>
+        <li><b>저장하는 것</b>: 반, 번호, 별명, 게임 기록(점수·WPM·정확도·플레이 횟수·평균용 합계·자주 틀린 단어·도감·배지·레벨·미션), 모둠과 모둠 점수. 학생 로그인은 익명이라 이메일·이름을 받지 않아요.</li>
         <li><b>별명 지도</b>: 실명·전화번호·놀리는 말을 쓰지 않도록 첫 시간에 안내해 주세요. 부적절한 별명은 아래 방법으로 지울 수 있어요.</li>
         <li><b>한 학생 기록만 지우기</b>: Firebase 콘솔 → Realtime Database → <code>typing / 반 id / players / 번호_별명</code>을 찾아 삭제해요.</li>
+        <li><b>별명 필터</b>: 욕설·놀리는 말·전화번호가 들어간 별명은 쓸 수 없어요. 화면에서만 막는 장치라 완벽하지 않으니, 이상한 별명은 아래 방법으로 지워 주세요.</li>
         <li><b>정기 정리</b>: 학기나 학년이 끝나면 CSV로 보관할 것만 내려받고 <b>전체 반 초기화</b>로 지우는 것을 권해요.</li>
         <li><b>CSV 파일</b>: 학생 별명과 기록이 들어 있어요. 학교 규정에 맞게 보관하고, 단체 대화방 같은 곳에 올리지 마세요.</li>
         <li><b>이 기기에 남는 것</b>: 학생 기기에는 마지막 반·번호·별명과 소리 설정이 남아요. 교실 공용 기기라면 브라우저 데이터를 가끔 지워 주세요.</li>
@@ -211,6 +217,20 @@
 &lt;script src="../assets/site.js" defer&gt;&lt;/script&gt;
 &lt;!-- 본문 맨 아래 --&gt;
 &lt;footer data-site-footer&gt;&lt;/footer&gt;</code></pre>
+    </section>
+
+    <section class="card" id="appcheck" style="--c:#6fdcae">
+      <h2>🛡️ Firebase App Check 켜기 (선택)</h2>
+      <p>App Check를 켜면 <b>우리 사이트에서 보낸 요청만</b> 데이터베이스가 받아요. 누가 설정값을 복사해서 다른 곳에서 기록을 쓰는 것을 막아 줘요. 보안 규칙을 대신하지는 않아요(함께 써요).</p>
+      <ol class="steps">
+        <li><b>reCAPTCHA 키 만들기</b>: Google reCAPTCHA 관리 페이지(google.com/recaptcha/admin)에서 새 사이트를 만들어요. 유형은 <b>reCAPTCHA v3</b>(점수 기반), 도메인은 <code>arkim4063-prog.github.io</code>. 연습용으로 <code>localhost</code>도 넣어 둬요. <b>사이트 키</b>와 <b>비밀 키</b>가 나와요.</li>
+        <li><b>Firebase에 등록</b>: Firebase 콘솔 → 빌드 → App Check → 앱 탭 → 웹 앱 → reCAPTCHA v3 → <b>비밀 키</b>를 붙여 넣고 저장해요.</li>
+        <li><b>사이트에 넣기</b>: <code>apps/typing-game.html</code> 맨 위 <code>APP_CHECK_SITE_KEY</code>에 <b>사이트 키</b>를 넣고 GitHub에 올려요. (비밀 키는 절대 넣지 마세요.)</li>
+        <li><b>며칠 지켜보기</b>: App Check → API 탭 → Realtime Database의 측정 항목에서 <b>확인된 요청</b>이 대부분인지 봐요. 이때는 아직 막지 않으니 수업에 영향이 없어요.</li>
+        <li><b>시행</b>: 확인된 요청이 거의 100%면 Realtime Database의 <b>시행(Enforce)</b>을 눌러요. 이제 App Check 토큰 없는 요청은 거절돼요.</li>
+        <li><b>내 컴퓨터에서 시험할 때</b>: <code>localhost</code>에서 열면 브라우저 콘솔에 <b>디버그 토큰</b>이 나와요. App Check → 앱 → 메뉴(⋮) → 디버그 토큰 관리에 등록하면 시행 중에도 시험할 수 있어요.</li>
+      </ol>
+      <div class="note">시행 뒤 문제가 생기면 콘솔에서 <b>시행 해제</b>를 누르면 바로 원래대로 돌아가요. 학교망이 <code>www.google.com/recaptcha</code>를 막으면 연결 오류가 나니, 시행 전에 학교 컴퓨터와 학생 휴대폰에서 먼저 확인하세요.</div>
     </section>
 
     <section class="card" id="site" style="--c:#22305e">
@@ -232,6 +252,7 @@
           <tr><td>읽기 권한 오류 · 저장 실패</td><td>보안 규칙이 게시됐는지, 최신 <code>database.rules.json</code>과 같은지 확인해요.</td></tr>
           <tr><td>교사 패널: 권한이 없어요 (UID 표시)</td><td>로그인한 계정의 UID가 보안 규칙의 교사 UID와 같은지 확인해요.</td></tr>
           <tr><td>Firebase 설정이 필요해요</td><td><code>firebaseConfig</code>가 비어 있어요. 1번 준비를 따라 넣어요.</td></tr>
+          <tr><td>App Check를 켠 뒤 연결 오류</td><td>콘솔 App Check → Realtime Database에서 <b>시행 해제</b> → 원인(도메인 등록, 사이트 키, 학교망 차단)을 확인한 뒤 다시 시행해요.</td></tr>
           <tr><td>홈 화면 앱에 옛 화면이 보여요</td><td>앱을 완전히 닫았다가 다시 열어요. 계속되면 <code>sw.js</code>의 <code>VERSION</code>을 올려 GitHub에 올려요.</td></tr>
         </tbody>
       </table></div>

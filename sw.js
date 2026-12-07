@@ -6,7 +6,7 @@
  * - Firebase(랭킹), GitHub API, QR 라이브러리 같은 바깥 서비스는 건드리지 않아요.
  * 파일을 바꿨는데 휴대폰에 옛 그림이 보이면 아래 VERSION 숫자를 올려 주세요.
  */
-const VERSION = 'v1.6.0';
+const VERSION = 'v1.7.0';
 const CACHE = 'english-class-' + VERSION;
 const CORE = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',

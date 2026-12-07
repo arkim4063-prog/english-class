@@ -48,6 +48,16 @@
               "$other": { ".validate": false }
             },
             "title":   { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{1,20}$/) && newData.parent().child('badges').child(newData.val()).exists()" },
+            "stat": {
+              ".validate": "newData.hasChildren(['n', 'wpm', 'acc'])",
+              "n":       { ".validate": "newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))" },
+              "wpm":     { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 300) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 300))" },
+              "acc":     { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 100) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 100))" },
+              "$other":  { ".validate": false }
+            },
+            "miss": {
+              "$word": { ".validate": "$word.matches(/^[a-z][a-z'-]{0,23}$/) && newData.isNumber() && ((!data.exists() && newData.val() >= 1 && newData.val() <= 30) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 30))" }
+            },
             "$other":  { ".validate": false }
           }
         },
