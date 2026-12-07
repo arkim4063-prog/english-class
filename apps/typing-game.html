@@ -135,7 +135,8 @@ const WORD_SETS = [
 //    점수 = WPM × 정확도 × 10   (예: 20 WPM, 정확도 90% → 180점)
 //    한 판이 끝날 때마다 1마리를 뽑아요. 정확도가 아래 값보다 낮으면 뽑기 없음.
 const DRAW_MIN_ACCURACY = 80;   // %
-const EVOLVE_COUNT = 3;         // 같은 캐릭터를 이만큼 모으면 진화
+const EVOLVE_AT = [3, 6];       // 같은 캐릭터를 3마리 모으면 2단계, 6마리 모으면 3단계로 진화
+const SHINY_CHANCE = 1;         // 뽑을 때 색이 다른 반짝이 버전이 나올 확률 (%)
 
 // 8) 희귀도 이름과 색
 const RARITY = {
@@ -154,77 +155,66 @@ const DRAW_TABLE = [
   { minScore: 300, common: 35, rare: 35, epic: 20, legend: 10 }
 ];
 
-// 10) 캐릭터 30마리 (일반 15 · 레어 8 · 에픽 5 · 전설 2)
-//    id: 저장용 이름(영문 소문자, 한 번 정하면 바꾸지 마세요 — 바꾸면 그 캐릭터 기록이 사라져요)
-//    evo: 3마리 모으면 진화한 모습
+// 10) 속성 5가지 — 도감에서 속성별로 걸러 볼 수 있어요
+const ELEMENTS = {
+  fire:  { label: "불",   en: "Fire",      icon: "🔥", color: "#ec5a3a" },
+  water: { label: "물",   en: "Water",     icon: "💧", color: "#2f8fe0" },
+  grass: { label: "풀",   en: "Grass",     icon: "🌿", color: "#3c9f52" },
+  bolt:  { label: "번개", en: "Lightning", icon: "⚡", color: "#d99a00" },
+  mind:  { label: "지식", en: "Knowledge", icon: "📘", color: "#7a5ce0" }
+};
+
+// 10-1) 캐릭터 도감 30칸 = 진화 계열 10종 × 3단계
+//    뽑기에서는 계열의 첫 모습이 나오고, 같은 계열을 EVOLVE_AT 만큼 모으면 다음 모습으로 진화해요.
+//    도감 번호는 위에서부터 차례로 No.001, No.002 … 로 붙어요.
+//    forms: 1~3개 (1개면 진화하지 않는 캐릭터)
+//      id   : 그림과 저장에 쓰는 이름 (영문 소문자, 18자 이내 · 한 번 정하면 바꾸지 마세요 — 바꾸면 기록이 사라져요)
+//             그림이 없는 새 id를 넣으면 이름 첫 글자로 만든 동글이 그림이 나와요
+//      name : 영어 이름 · desc : 짧은 영어 설명
+//    element: fire 불 · water 물 · grass 풀 · bolt 번개 · mind 지식
+//    rarity : common 일반 · rare 레어 · epic 에픽 · legend 전설
+//    colors : 그림 색 [주색, 보조색, 포인트색] · shiny: 반짝이 버전 색
 const CHARACTERS = [
-  // ---- 일반 Common (15) ----
-  { id: "sprout",      rarity: "common", emoji: "🌱", name: "Sprout",      desc: "A tiny green sprout. It loves sunny days.",
-    evo: { emoji: "🌳", name: "Oak",       desc: "The sprout grew into a big, strong tree!" } },
-  { id: "egg",         rarity: "common", emoji: "🥚", name: "Egg",         desc: "Something is moving inside this egg...",
-    evo: { emoji: "🐣", name: "Chick",     desc: "Crack! A happy chick says hello." } },
-  { id: "caterpillar", rarity: "common", emoji: "🐛", name: "Caterpillar", desc: "It eats leaves all day long.",
-    evo: { emoji: "🦋", name: "Butterfly", desc: "Now it has beautiful wings and can fly." } },
-  { id: "puppy",       rarity: "common", emoji: "🐶", name: "Puppy",       desc: "A friendly puppy. It wags its tail a lot.",
-    evo: { emoji: "🐺", name: "Wolf",      desc: "A brave wolf that howls at the moon." } },
-  { id: "kitten",      rarity: "common", emoji: "🐱", name: "Kitten",      desc: "A sleepy kitten. It likes warm blankets.",
-    evo: { emoji: "🐯", name: "Tiger",     desc: "A strong tiger with bold stripes." } },
-  { id: "bunny",       rarity: "common", emoji: "🐰", name: "Bunny",       desc: "A soft bunny with long ears.",
-    evo: { emoji: "🐇", name: "Rabbit",    desc: "A fast rabbit. It hops very high!" } },
-  { id: "fish",        rarity: "common", emoji: "🐟", name: "Fish",        desc: "A small fish that swims in the river.",
-    evo: { emoji: "🐬", name: "Dolphin",   desc: "A smart dolphin that jumps over waves." } },
-  { id: "snail",       rarity: "common", emoji: "🐌", name: "Snail",       desc: "Slow and steady. It carries its home.",
-    evo: { emoji: "🐢", name: "Turtle",    desc: "A wise turtle that lives a long time." } },
-  { id: "ant",         rarity: "common", emoji: "🐜", name: "Ant",         desc: "A hard worker. It is small but strong.",
-    evo: { emoji: "🪲", name: "Beetle",    desc: "A shiny beetle with a hard shell." } },
-  { id: "birdie",      rarity: "common", emoji: "🐤", name: "Birdie",      desc: "A little bird that sings every morning.",
-    evo: { emoji: "🦅", name: "Eagle",     desc: "An eagle that flies above the clouds." } },
-  { id: "mouse",       rarity: "common", emoji: "🐭", name: "Mouse",       desc: "A quiet mouse. It loves cheese.",
-    evo: { emoji: "🐿️", name: "Squirrel", desc: "A busy squirrel that saves nuts for winter." } },
-  { id: "frog",        rarity: "common", emoji: "🐸", name: "Frog",        desc: "Ribbit! It jumps from leaf to leaf.",
-    evo: { emoji: "🦎", name: "Lizard",    desc: "A quick lizard that loves warm rocks." } },
-  { id: "piglet",      rarity: "common", emoji: "🐷", name: "Piglet",      desc: "A happy piglet that plays in the mud.",
-    evo: { emoji: "🐗", name: "Boar",      desc: "A tough boar with big tusks." } },
-  { id: "calf",        rarity: "common", emoji: "🐮", name: "Calf",        desc: "A gentle calf. It drinks lots of milk.",
-    evo: { emoji: "🐂", name: "Ox",        desc: "A powerful ox that never gives up." } },
-  { id: "lamb",        rarity: "common", emoji: "🐑", name: "Lamb",        desc: "A fluffy lamb. Its wool is very soft.",
-    evo: { emoji: "🐏", name: "Ram",       desc: "A ram with big curly horns." } },
-
-  // ---- 레어 Rare (8) ----
-  { id: "bear",        rarity: "rare",   emoji: "🐻", name: "Bear",        desc: "A big bear that loves honey.",
-    evo: { emoji: "🐻‍❄️", name: "Polar",   desc: "A white bear from the icy north." } },
-  { id: "koala",       rarity: "rare",   emoji: "🐨", name: "Koala",       desc: "It sleeps in trees almost all day.",
-    evo: { emoji: "🐼", name: "Panda",     desc: "A famous panda that eats bamboo." } },
-  { id: "pony",        rarity: "rare",   emoji: "🐴", name: "Pony",        desc: "A little pony that runs in the field.",
-    evo: { emoji: "🦄", name: "Unicorn",   desc: "A magic unicorn with a shiny horn." } },
-  { id: "hedgehog",    rarity: "rare",   emoji: "🦔", name: "Hedgehog",    desc: "Its back is covered with tiny spikes.",
-    evo: { emoji: "🦡", name: "Badger",    desc: "A bold badger that digs deep tunnels." } },
-  { id: "octopus",     rarity: "rare",   emoji: "🐙", name: "Octopus",     desc: "It has eight arms and a big brain.",
-    evo: { emoji: "🦑", name: "Squid",     desc: "A deep-sea squid that shoots ink." } },
-  { id: "crab",        rarity: "rare",   emoji: "🦀", name: "Crab",        desc: "It walks sideways on the beach.",
-    evo: { emoji: "🦞", name: "Lobster",   desc: "A lobster with giant claws." } },
-  { id: "penguin",     rarity: "rare",   emoji: "🐧", name: "Penguin",     desc: "It cannot fly, but it swims very well.",
-    evo: { emoji: "🦢", name: "Swan",      desc: "A graceful swan on a calm lake." } },
-  { id: "monkey",      rarity: "rare",   emoji: "🐒", name: "Monkey",      desc: "A funny monkey that loves bananas.",
-    evo: { emoji: "🦍", name: "Gorilla",   desc: "A strong and kind gorilla." } },
-
-  // ---- 에픽 Epic (5) ----
-  { id: "fox",         rarity: "epic",   emoji: "🦊", name: "Fox",         desc: "The quick brown fox jumps over the lazy dog.",
-    evo: { emoji: "🦁", name: "Lion",      desc: "The king of the jungle. Roar!" } },
-  { id: "elephant",    rarity: "epic",   emoji: "🐘", name: "Elephant",    desc: "It never forgets a word it learns.",
-    evo: { emoji: "🦣", name: "Mammoth",   desc: "A giant from the Ice Age." } },
-  { id: "dino",        rarity: "epic",   emoji: "🦕", name: "Dino",        desc: "A long-necked dinosaur that eats plants.",
-    evo: { emoji: "🦖", name: "Rex",       desc: "The mighty king of the dinosaurs!" } },
-  { id: "whale",       rarity: "epic",   emoji: "🐳", name: "Whale",       desc: "It sings songs deep in the sea.",
-    evo: { emoji: "🐋", name: "Titan",     desc: "The biggest animal in the whole ocean." } },
-  { id: "parrot",      rarity: "epic",   emoji: "🦜", name: "Parrot",      desc: "It can say many English words!",
-    evo: { emoji: "🦚", name: "Peacock",   desc: "It shows off its rainbow feathers." } },
-
-  // ---- 전설 Legendary (2) ----
-  { id: "dragon",      rarity: "legend", emoji: "🐲", name: "Dragon",      desc: "A legendary dragon. Only top typists meet it.",
-    evo: { emoji: "🐉", name: "Emperor",   desc: "The emperor of all dragons rules the sky!" } },
-  { id: "star",        rarity: "legend", emoji: "🌟", name: "Star",        desc: "A shining star that fell from the sky.",
-    evo: { emoji: "🌌", name: "Galaxy",    desc: "A whole galaxy full of words and dreams." } }
+  { element: "fire", rarity: "common", colors: ["#ff6a3d", "#f8d9a8", "#ffd447"], shiny: ["#4fb3ff", "#e6e0ff", "#9cf0ff"], forms: [
+    { id: "matchy",      name: "Matchy",      desc: "A tiny match with a hot head. It lights up when it learns a new word." },
+    { id: "candlo",      name: "Candlo",      desc: "It reads by its own light every night. Its glasses never get foggy." },
+    { id: "lampyre",     name: "Lampyre",     desc: "A great desk lamp that guards students who study late at night." } ] },
+  { element: "fire", rarity: "rare", colors: ["#e8505b", "#ffc23d", "#ff8a3d"], shiny: ["#7a5cff", "#c6f7ff", "#ff6fd8"], forms: [
+    { id: "tassel",      name: "Tassel",      desc: "A bookmark with a burning tassel. It always remembers your page." },
+    { id: "ribbonflare", name: "Ribbonflare", desc: "It flies between bookshelves on ribbon wings and marks the best stories." },
+    { id: "phoenote",    name: "Phoenote",    desc: "A firebird with paper wings. Old notes come back to life when it sings." } ] },
+  { element: "water", rarity: "common", colors: ["#3a8ee8", "#cfe8ff", "#2858a8"], shiny: ["#2fc79a", "#d6ffef", "#0f7f5f"], forms: [
+    { id: "drip",        name: "Drip",        desc: "A drop of blue ink. It can write the letter i with its body." },
+    { id: "inkpot",      name: "Inkpot",      desc: "It keeps ink in its glass belly. Don't shake it, or it gets dizzy!" },
+    { id: "squidquill",  name: "Squidquill",  desc: "It writes four letters at once with its quill pens. Its handwriting is beautiful." } ] },
+  { element: "water", rarity: "epic", colors: ["#36b8d8", "#e9fbff", "#1d6fa5"], shiny: ["#ff9ac4", "#fff0f6", "#c2477f"], forms: [
+    { id: "dubbloo",     name: "Dubbloo",     desc: "It says \"double-u\" when it blows bubbles. Its favorite letter is W." },
+    { id: "splashbook",  name: "Splashbook",  desc: "It surfs on an open book. The bigger the wave, the bigger its smile." },
+    { id: "tidetome",    name: "Tidetome",    desc: "A whale with a book for a belly. Its water spout spells words in the sky." } ] },
+  { element: "grass", rarity: "common", colors: ["#4fae5c", "#a6e07c", "#a8743f"], shiny: ["#e0a83a", "#ffe08a", "#7a4a8f"], forms: [
+    { id: "bookbud",     name: "Bookbud",     desc: "A small book with a sprout on top. It grows a little every time you read." },
+    { id: "leaflet",     name: "Leaflet",     desc: "It folds and unfolds like a paper leaflet. It loves sunny reading rooms." },
+    { id: "oakshelf",    name: "Oakshelf",    desc: "A big tree that keeps books in its trunk. Birds come to read in its leaves." } ] },
+  { element: "grass", rarity: "rare", colors: ["#6cc46b", "#ff8fb8", "#3f8f4a"], shiny: ["#b7e36b", "#ffd36b", "#6b8f2a"], forms: [
+    { id: "vinny",       name: "Vinny",       desc: "A little vine shaped like the letter V. It curls its tail when it is happy." },
+    { id: "vowelvine",   name: "Vowelvine",   desc: "Five flowers grow on its head: a, e, i, o and u. It sings vowel songs." },
+    { id: "thesaurose",  name: "Thesaurose",  desc: "This rose knows many words with the same meaning. Pretty, lovely, beautiful!" } ] },
+  { element: "bolt", rarity: "common", colors: ["#ffcf3a", "#f6d8a8", "#ff8fa0"], shiny: ["#c7d0dc", "#ffffff", "#7ad7ff"], forms: [
+    { id: "zippy",       name: "Zippy",       desc: "A pencil full of electricity. It writes faster than lightning." },
+    { id: "sharpzap",    name: "Sharpzap",    desc: "It sharpens pencils with a loud ZAP. Its antennas spark when it is excited." },
+    { id: "voltquill",   name: "Voltquill",   desc: "A bird with pencil feathers. It draws lightning across the stormy sky." } ] },
+  { element: "bolt", rarity: "epic", colors: ["#ffb627", "#e3e9f5", "#5b6b96"], shiny: ["#ff5fa2", "#fff0fa", "#7a3f8f"], forms: [
+    { id: "exclamo",     name: "Exclamo",     desc: "It jumps out at the end of exciting sentences! It is very loud!" },
+    { id: "interrobolt", name: "Interrobolt", desc: "It always asks questions. When it is surprised, it shoots a lightning bolt?!" },
+    { id: "stormark",    name: "Stormark",    desc: "A storm cloud full of punctuation marks. Its thunder sounds like \"!?\"" } ] },
+  { element: "mind", rarity: "rare", colors: ["#ffd35a", "#eef0ff", "#6a55c8"], shiny: ["#8be0ff", "#ffffff", "#2a6fb0"], forms: [
+    { id: "abee",        name: "Abee",        desc: "A busy bee that collects letters instead of honey." },
+    { id: "spellbee",    name: "Spellbee",    desc: "It never misses a word on a spelling test. It wears a cap from bee school." },
+    { id: "lexiqueen",   name: "Lexiqueen",   desc: "The queen of all word bees. Her magic pencil can make new words." } ] },
+  { element: "mind", rarity: "legend", colors: ["#7a5ce0", "#ffcf4a", "#e9e2ff"], shiny: ["#e6ecf7", "#ff7ad9", "#d6f6ff"], forms: [
+    { id: "tomeling",    name: "Tomeling",    desc: "A small glowing book. Nobody knows who wrote it." },
+    { id: "grimowl",     name: "Grimowl",     desc: "A wise owl with book wings. It reads every page in the library in one night." },
+    { id: "lexidrake",   name: "Lexidrake",   desc: "The legendary dragon of words. It knows every letter from A to Z." } ] }
 ];
 
 // 11) 콤보 — 틀린 글자 없이 연속으로 끝낸 개수에 따라 점수 배율이 올라가요
@@ -408,7 +398,7 @@ const IMPROVED_TOP = 3;
   @keyframes flash { 0% { background: #c6f1dc; } 100% { background: transparent; } }
   .rank .no { width: 2em; text-align: center; font-weight: 700; font-size: 1.1rem; color: var(--ink-soft); }
   .rank .nm { flex: 1; font-family: var(--ko); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rank .ch { font-size: 1.25rem; }
+  .rank .ch { font-size: 1.25rem; line-height: 1; }
   .rank .sc { font-weight: 700; font-size: 1.15rem; text-align: right; }
   .rank .sub { display: block; font-weight: 400; font-size: .75rem; color: var(--ink-soft); }
   .empty { color: var(--ink-soft); font-family: var(--ko); text-align: center; padding: 16px; font-size: 1rem; }
@@ -484,36 +474,92 @@ const IMPROVED_TOP = 3;
   .goalbar { height: 10px; background: var(--rule-soft); border-radius: 8px; overflow: hidden; margin-top: 6px; }
   .goalbar > i { display: block; height: 100%; background: #ffd400; border-radius: 8px; }
 
-  /* ---- 도감 ---- */
+  /* ---- 도감: 영어 단어 카드 바인더 ---- */
+  @property --ang { syntax: "<angle>"; inherits: false; initial-value: 0deg; }
   .dex-sum { text-align: center; font-family: var(--ko); }
   .dex-sum .rate { font-family: var(--font); font-weight: 700; font-size: 2.6rem; line-height: 1.2; }
   .dex-sum .rate small { font-size: 1.2rem; color: var(--ink-soft); }
-  .dex-group { margin: 22px 0 10px; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-  .dex-group .cnt { font-weight: 400; font-size: .9rem; color: var(--ink-soft); }
-  .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
-  .mon {
-    border-radius: 14px; padding: 14px 8px 10px; text-align: center;
-    border: 2px solid var(--rule-soft); border-top: 6px solid var(--rc, #ddd);
-    position: relative; background: var(--paper);
+  .dex-sum .meta { font-size: .92rem; margin-top: 2px; }
+  .dex-sum .rule { font-size: .85rem; color: var(--ink-soft); margin-top: 4px; }
+  .el-filter {
+    position: sticky; top: 0; z-index: 6; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+    padding: 10px 0; margin: 0 -4px 8px; background: var(--desk);
   }
-  .mon .em { font-size: 3.2rem; line-height: 1.2; display: block; position: relative; }
-  .mon .rb { position: absolute; top: 6px; left: 8px; font-family: var(--ko); font-size: .72rem; color: #fff; background: var(--rc); border-radius: 999px; padding: 0 7px; }
-  .mon .cnt { position: absolute; top: 6px; right: 8px; font-size: .8rem; color: var(--ink-soft); }
-  .mon .n1 { font-weight: 700; font-size: 1.05rem; }
-  .mon .d { font-size: .8rem; margin-top: 4px; color: var(--ink-soft); line-height: 1.35; }
-  .mon .dots { margin-top: 6px; font-size: .8rem; letter-spacing: 2px; color: var(--rc); }
-  .mon .evo-from { font-size: .75rem; color: var(--ink-soft); }
-  .mon.locked { --rc: var(--rule); background: var(--desk); border-style: dashed; border-top-style: solid; }
-  .mon.locked .sil { filter: brightness(0); opacity: .12; }
-  .mon.locked .q { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 2rem; color: #9aa7c6; }
-  .mon.locked .n1, .mon.locked .d { color: #9aa7c6; }
-  .mon.got { background: var(--rb, #fff); }
-  .mon.evolved { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--rc); }
-  .mon.evolved .em::after { content: "✨"; position: absolute; font-size: 1.2rem; right: 18%; top: 0; }
-  @keyframes bob { 50% { transform: translateY(-5px); } }
-  .mini-dex { text-align: center; margin: 14px 0 2px; font-family: var(--ko); font-size: 1rem; }
-  .mini-dex b { font-family: var(--font); }
-  .mini-dex .goalbar { max-width: 260px; margin: 6px auto 0; }
+  .elc {
+    font: inherit; font-family: var(--ko); font-size: .95rem; color: var(--ink); cursor: pointer;
+    display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px 5px 10px;
+    background: var(--paper); border: 2px solid var(--rule); border-radius: 999px;
+  }
+  .elc small { font-family: var(--font); font-size: .78rem; color: var(--ink-soft); }
+  .elc[aria-pressed="true"] { background: var(--ec, var(--ink)); border-color: var(--ec, var(--ink)); color: #fff; }
+  .elc[aria-pressed="true"] small { color: rgba(255,255,255,.85); }
+  .elc:focus-visible, .mcard:focus-visible, .evo-chain button:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .dex-line { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; margin-bottom: 12px; }
+  .mcard {
+    position: relative; display: flex; flex-direction: column; align-items: center; min-width: 0;
+    padding: 20px 4px 0; font: inherit; color: var(--ink); text-align: center; cursor: pointer;
+    background: var(--paper); border: 2px solid var(--rule-soft); border-bottom: 5px solid var(--rc, var(--rule));
+    border-radius: 12px; overflow: visible;
+  }
+  .mcard:not(:first-child)::before {
+    content: ""; position: absolute; left: -14px; top: 44%; width: 9px; height: 9px;
+    border-top: 3px solid var(--rule); border-right: 3px solid var(--rule); transform: rotate(45deg);
+  }
+  .mcard.got:not(:first-child)::before { border-color: var(--ink-soft); }
+  .mcard .no { position: absolute; top: 4px; left: 7px; font-size: .72rem; font-weight: 700; color: var(--ink-soft); }
+  .mcard .el { position: absolute; top: 3px; right: 5px; font-size: .8rem; line-height: 1; }
+  .mcard .art { width: 100%; max-width: 96px; aspect-ratio: 1; position: relative; }
+  .mcard .art svg { width: 100%; height: 100%; display: block; }
+  .mcard .nm { width: 100%; margin-top: 2px; font-weight: 700; font-size: clamp(.78rem, 3.2vw, 1rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* 4선 공책 이름 줄: 첫째 줄 = l·T 꼭대기, 둘째 줄 = x 높이, 셋째 줄(빨강) = 글자 바닥선, 넷째 줄 = g 꼬리 (Andika 글꼴에 맞췄어요) */
+  .fl {
+    line-height: 1.9em; padding: 0 4px;
+    background: linear-gradient(to bottom,
+      transparent 31%, var(--rule) 31%, var(--rule) calc(31% + 1px), transparent calc(31% + 1px),
+      transparent 45%, var(--rule-soft) 45%, var(--rule-soft) calc(45% + 1px), transparent calc(45% + 1px),
+      transparent 71.4%, var(--red) 71.4%, var(--red) calc(71.4% + 1.5px), transparent calc(71.4% + 1.5px),
+      transparent 85%, var(--rule) 85%, var(--rule) calc(85% + 1px), transparent calc(85% + 1px));
+  }
+  .mcard.locked { background: var(--desk); border-style: dashed; border-bottom-style: solid; --rc: var(--rule); }
+  .mcard.locked .art svg, .mon-detail.locked .big svg, .evo-chain .locked svg { filter: brightness(0); opacity: .16; }
+  .mcard.locked .nm { color: #9aa7c6; }
+  .mcard.got.r-legend, .mon-detail.r-legend {
+    border: 3px solid transparent;
+    background: linear-gradient(var(--paper), var(--paper)) padding-box,
+      conic-gradient(from var(--ang), #ffcf4a, #ff8fd0, #8be0ff, #b6ff9a, #ffcf4a) border-box;
+    animation: foil 4s linear infinite;
+  }
+  @keyframes foil { to { --ang: 360deg; } }
+  .mcard.shiny .art::after, .big.shiny::after, .mini-mon.shiny::after {
+    content: "✦"; position: absolute; top: -2px; right: 2px; color: #f2a900; font-size: 1.1rem;
+    text-shadow: 0 0 6px #fff; animation: twinkle 1.6s ease-in-out infinite;
+  }
+  .mcard.shiny .art::before, .big.shiny::before {
+    content: "✦"; position: absolute; bottom: 8px; left: 2px; color: #ff7ad9; font-size: .8rem; animation: twinkle 1.6s .8s ease-in-out infinite;
+  }
+  @keyframes twinkle { 50% { transform: scale(.4) rotate(45deg); opacity: .3; } }
+  .mini-mon { display: inline-block; width: 1.7em; height: 1.7em; vertical-align: middle; position: relative; }
+  .mini-mon svg { width: 100%; height: 100%; display: block; }
+  .mini-mon.shiny::after { font-size: .6em; top: -4px; right: -4px; }
+  .dex-empty { text-align: center; font-family: var(--ko); color: var(--ink-soft); padding: 24px 0; }
+  /* 도감 자세히 보기 */
+  .mon-detail { max-width: 400px !important; text-align: center; position: relative; border: 3px solid var(--rule-soft); }
+  .mon-detail .x { position: absolute; top: 8px; right: 8px; width: 40px; height: 40px; border-radius: 50%; border: 2px solid var(--rule); background: var(--paper); font-size: 1.3rem; cursor: pointer; color: var(--ink); }
+  .mon-detail .chips { padding: 0 44px; display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 4px; font-family: var(--ko); font-size: .85rem; }
+  .mon-detail .chips span { border-radius: 999px; padding: 2px 10px; color: #fff; }
+  .mon-detail .chips .no { color: var(--ink); background: var(--desk); font-family: var(--font); font-weight: 700; }
+  .mon-detail .big { width: min(200px, 56vw); margin: 4px auto 0; position: relative; }
+  .mon-detail .big svg { width: 100%; height: auto; display: block; }
+  .mon-detail h3 { font-size: 2rem; margin: 2px auto 0; display: inline-block; min-width: 70%; }
+  .mon-detail .d { font-size: 1.05rem; line-height: 1.5; margin: 10px 4px 6px; }
+  .mon-detail .info { font-family: var(--ko); font-size: .92rem; color: var(--ink-soft); }
+  .mon-detail .info b { color: var(--ink); font-family: var(--font); }
+  .evo-chain { display: flex; align-items: center; justify-content: center; gap: 4px; margin: 14px 0 4px; }
+  .evo-chain button { width: 64px; height: 64px; padding: 4px; border-radius: 12px; border: 2px solid var(--rule-soft); background: var(--paper); cursor: pointer; }
+  .evo-chain button[aria-current="true"] { border-color: var(--ink); background: #fff8d6; }
+  .evo-chain button svg { width: 100%; height: 100%; display: block; }
+  .evo-chain i { color: var(--ink-soft); font-style: normal; font-weight: 700; }
+  .mon-detail .btns { margin-top: 12px; }
   .rbadge { display: inline-block; color: #fff; font-family: var(--ko); font-weight: 400; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
   .prob { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; font-size: .82rem; }
   .prob span { border-radius: 999px; padding: 1px 8px; color: #fff; }
@@ -547,6 +593,37 @@ const IMPROVED_TOP = 3;
   .celebrate .em.morph { animation: morph 1.4s ease both; }
   @keyframes morph { 0% { transform: scale(1); filter: brightness(1); } 45% { transform: scale(1.3); filter: brightness(6); } 55% { transform: scale(.6); filter: brightness(6); } 100% { transform: scale(1); filter: brightness(1); } }
   .celebrate.legend { background: radial-gradient(circle, #fffbe0, #ffc93d); }
+  .celebrate .em .mon-svg { width: min(14rem, 56vw); height: auto; display: block; margin: 0 auto; }
+  .celebrate .em { position: relative; width: min(14rem, 56vw); margin-left: auto; margin-right: auto; }
+  .celebrate .no { font-weight: 700; color: var(--ink-soft); font-size: 1rem; margin-top: 6px; }
+  .celebrate h2.fl { display: inline-block; min-width: min(280px, 70vw); margin-top: 2px; }
+  .celebrate .elchip { display: inline-block; color: #fff; font-family: var(--ko); border-radius: 999px; padding: 2px 12px; font-size: 1rem; margin-left: 4px; }
+  /* 반짝이: 금빛 별이 쏟아져요 */
+  .celebrate.shiny .em::after { content: "✦"; position: absolute; top: 4%; right: 6%; font-size: 2.4rem; color: #f2a900; text-shadow: 0 0 10px #fff; animation: twinkle 1.4s ease-in-out infinite; }
+  .celebrate.shiny .em::before { content: "✦"; position: absolute; bottom: 10%; left: 4%; font-size: 1.6rem; color: #ff7ad9; text-shadow: 0 0 10px #fff; animation: twinkle 1.4s .7s ease-in-out infinite; }
+  .celebrate .sparkle { position: absolute; z-index: 1; color: #f2a900; text-shadow: 0 0 8px #fff; animation: sparkle 1.6s ease-out forwards; pointer-events: none; }
+  @keyframes sparkle { 0% { transform: scale(0) rotate(0); opacity: 1; } 60% { opacity: 1; } 100% { transform: scale(1.6) rotate(180deg); opacity: 0; } }
+  /* 전설 등장: 불이 꺼지고, 알파벳 고리가 돌다가 빛이 터져요 */
+  .celebrate.legend-intro { background: radial-gradient(circle, #2c3a78, #0e1433); }
+  .celebrate.legend-intro .rays { opacity: 0; }
+  .legend-ring { position: relative; width: min(300px, 78vw); aspect-ratio: 1; margin: 0 auto; }
+  .legend-ring span {
+    position: absolute; left: 50%; top: 50%; width: 1.4em; margin: -.7em 0 0 -.7em; text-align: center;
+    font-family: var(--font); font-weight: 700; font-size: 1.5rem; color: #ffe27a; text-shadow: 0 0 10px #ffcf4a;
+    transform: rotate(var(--a)) translateY(calc(min(300px, 78vw) / -2.3)) rotate(calc(var(--a) * -1));
+  }
+  .legend-ring .spin { position: absolute; inset: 0; animation: ring 2.1s cubic-bezier(.5,0,.3,1) forwards; }
+  .legend-ring .core {
+    position: absolute; left: 50%; top: 50%; width: 30%; aspect-ratio: 1; transform: translate(-50%, -50%) scale(.2);
+    border-radius: 50%; background: radial-gradient(circle, #fff, #ffe27a 45%, transparent 70%);
+    animation: core 2.1s ease-in forwards;
+  }
+  .legend-intro p { color: #ffe27a !important; font-size: 1.3rem; margin-top: 10px; letter-spacing: .04em; }
+  @keyframes ring { 0% { transform: rotate(0) scale(1.2); opacity: 0; } 20% { opacity: 1; } 85% { transform: rotate(540deg) scale(.55); opacity: 1; } 100% { transform: rotate(600deg) scale(.1); opacity: 0; } }
+  @keyframes core { 0% { transform: translate(-50%, -50%) scale(.2); } 80% { transform: translate(-50%, -50%) scale(1); } 100% { transform: translate(-50%, -50%) scale(9); opacity: .9; } }
+  .celebrate.flash::after { content: ""; position: absolute; inset: 0; background: #fff; z-index: 3; animation: flash .7s ease-out forwards; pointer-events: none; }
+  @keyframes flash { from { opacity: 1; } to { opacity: 0; } }
+  .celebrate.legend .em .mon-svg { filter: drop-shadow(0 0 14px #fff6c2) drop-shadow(0 0 30px #ffcf4a); }
   .celebrate.epic { background: radial-gradient(circle, #f7efff, #b98bf0); }
   .celebrate.rare { background: radial-gradient(circle, #eef6ff, #6aa9f2); }
   .confetti { position: absolute; top: -20px; width: 10px; height: 16px; z-index: 1; animation: fall linear forwards; }
@@ -1117,6 +1194,7 @@ const IMPROVED_TOP = 3;
       <p id="dexSub">한 판마다 1마리 뽑기!</p>
     </header>
     <div class="card dex-sum" id="dexSum"></div>
+    <div class="el-filter" id="dexFilter" role="group" aria-label="속성별로 보기"></div>
     <div id="dexGrid"></div>
     <button class="btn big soft" id="dexBack">돌아가기</button>
   </div>
@@ -1171,6 +1249,10 @@ const IMPROVED_TOP = 3;
 <div class="celebrate hidden" id="celebrate">
   <div class="rays"></div>
   <div class="box">
+    <div id="cIntro" class="hidden">
+      <div class="legend-ring"><div class="spin" id="cRing"></div><div class="core"></div></div>
+      <p>무언가 엄청난 것이 다가와요…</p>
+    </div>
     <div id="cStage1">
       <div class="tag" style="background:var(--ink)">캐릭터 뽑기!</div>
       <button class="gift" id="cGift" aria-label="선물 상자 열기">🎁</button>
@@ -1179,13 +1261,19 @@ const IMPROVED_TOP = 3;
     <div id="cStage2" class="hidden">
       <div class="tag" id="cTag">NEW!</div>
       <span class="em" id="cEmoji"></span>
-      <div><span class="rbadge" id="cRarity"></span></div>
-      <h2 id="cName"></h2>
+      <div class="no" id="cNo"></div>
+      <div><span class="rbadge" id="cRarity"></span><span class="elchip" id="cEl"></span></div>
+      <h2 id="cName" class="fl"></h2>
       <div class="desc" id="cDesc"></div>
       <div class="info" id="cInfo"></div>
       <button class="btn" id="cOk">좋아요! 🎉</button>
     </div>
   </div>
+</div>
+
+<!-- 도감 자세히 보기 -->
+<div class="modal hidden" id="monModal" role="dialog" aria-modal="true" aria-labelledby="mmName">
+  <div class="card mon-detail" id="monCard"></div>
 </div>
 
 <!-- 반 전체 목표 달성 축하 -->
@@ -1268,43 +1356,364 @@ const classUrl = (id, teacher) => `typing-game.html?${teacher ? 'teacher&' : ''}
 const BASE = `typing/${CLASS_ID}`;
 const LS_KEY = 'typing-game:' + CLASS_ID;
 
-/* ---------------- 캐릭터 · 뽑기 ---------------- */
-const RARITY_ORDER = ['common', 'rare', 'epic', 'legend'];
-const CHAR_BY_ID = Object.fromEntries(CHARACTERS.map(c => [c.id, c]));
-// 같은 캐릭터 n마리를 가졌을 때 보이는 모습 (진화 여부)
-function formOf(c, n) {
-  return n >= EVOLVE_COUNT && c.evo
-    ? { emoji: c.evo.emoji, name: c.evo.name, desc: c.evo.desc, evolved: true }
-    : { emoji: c.emoji, name: c.name, desc: c.desc, evolved: false };
-}
-function dexStats(dex) {
-  dex = dex || {};
-  let got = 0, evo = 0;
-  CHARACTERS.forEach(c => { const n = dex[c.id] || 0; if (n > 0) got++; if (n >= EVOLVE_COUNT) evo++; });
-  return { got, evo, total: CHARACTERS.length };
-}
-// 랭킹 옆에 보여 줄 '가장 희귀한' 캐릭터
-function topCharEmoji(dex) {
-  let best = null, bestRank = -1;
-  for (const [id, n] of Object.entries(dex || {})) {
-    const c = CHAR_BY_ID[id]; if (!c || !n) continue;
-    const r = RARITY_ORDER.indexOf(c.rarity) * 2 + (n >= EVOLVE_COUNT ? 1 : 0);
-    if (r > bestRank) { bestRank = r; best = formOf(c, n).emoji; }
+const { ART, fallbackArt } = (() => {
+/* ---------- 캐릭터 그림 (SVG · 100×100) ----------
+   모두 공책 잉크색 테두리 + 단색 채움으로 그려요. ART[모습 id](주색, 보조색, 포인트색) */
+const INK = '#22305e';
+const O = `stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"`;
+const L2 = `stroke="${INK}" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none" vector-effect="non-scaling-stroke"`;
+const eye = (x, y, r = 3.3) => `<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${(r * 1.18).toFixed(2)}" fill="${INK}"/><circle cx="${(x + r * .35).toFixed(2)}" cy="${(y - r * .45).toFixed(2)}" r="${(r * .4).toFixed(2)}" fill="#fff"/>`;
+const cheeks = (x, y, w) => `<ellipse cx="${x - w - 4.5}" cy="${y + 4.5}" rx="3.4" ry="2.1" fill="#ff8fa3" opacity=".75"/><ellipse cx="${x + w + 4.5}" cy="${y + 4.5}" rx="3.4" ry="2.1" fill="#ff8fa3" opacity=".75"/>`;
+const MOUTH = {
+  smile: (x, y) => `<path d="M${x - 3} ${y + 4.6} q3 3.2 6 0" ${L2}/>`,
+  open:  (x, y) => `<path d="M${x - 3.4} ${y + 4} q3.4 6 6.8 0 z" fill="#ff6b7d" ${L2.replace('fill="none"', '')}/>`,
+  cat:   (x, y) => `<path d="M${x - 4} ${y + 4.4} q2 2.6 4 0 q2 2.6 4 0" ${L2}/>`,
+  none:  () => ''
+};
+const face = (x, y, w = 7, m = 'smile', r) => eye(x - w, y, r) + eye(x + w, y, r) + cheeks(x, y, w) + MOUTH[m](x, y);
+const shine = (x, y, rx = 4, ry = 2.4, rot = -30) => `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="#fff" opacity=".75" transform="rotate(${rot} ${x} ${y})"/>`;
+const flame = (x, y, s, c1, c2) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 -22 C9 -12 13 -4 11 5 C9 12 -9 12 -11 5 C-13 -4 -5 -9 0 -22 Z" fill="${c1}" ${O}/><path d="M0 -8 C4 -3 5.5 1 4.2 4.6 C3 7.6 -3 7.6 -4.2 4.6 C-5.5 1 -2 -3 0 -8 Z" fill="${c2}"/></g>`;
+const bolt = (x, y, s, c, rot = 0) => `<g transform="translate(${x} ${y}) rotate(${rot}) scale(${s})"><path d="M3 -13 L-7 2 L-0.5 2 L-4 13 L7.5 -3 L1 -3 Z" fill="${c}" ${O}/></g>`;
+const spark = (x, y, s, c) => `<path transform="translate(${x} ${y}) scale(${s})" d="M0 -6 C1 -1.5 1.5 -1 6 0 C1.5 1 1 1.5 0 6 C-1 1.5 -1.5 1 -6 0 C-1.5 -1 -1 -1.5 0 -6 Z" fill="${c}"/>`;
+const mirror = s => `<g transform="translate(100 0) scale(-1 1)">${s}</g>`;
+// 겹친 동그라미를 한 덩어리로: 굵은 잉크로 먼저 그리고, 같은 모양을 색으로 덮어요
+const blob = (circles, fill) =>
+  `<g fill="${INK}">${circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 1.6}"/>`).join('')}</g>` +
+  `<g fill="${fill}">${circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join('')}</g>`;
+const txt = (x, y, s, t, fill = INK, w = 700) => `<text x="${x}" y="${y}" font-family="Andika, sans-serif" font-weight="${w}" font-size="${s}" text-anchor="middle" fill="${fill}">${t}</text>`;
+const PAGE = '#fffdf6', RULE = '#9cc3ef';
+const feet = (x1, x2, y, c = INK) => `<path d="M${x1} ${y} v5 M${x2} ${y} v5" stroke="${c}" stroke-width="3.4" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`;
+
+const ART = {
+  /* ---------------- 불 · Fire ---------------- */
+  matchy: (a, b, c) =>
+    flame(50, 22, .78, c, '#fff3b0') +
+    `<path d="M41 60 l-8 7 M59 60 l8 7" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` + feet(45, 55, 85) +
+    `<rect x="41" y="44" width="18" height="42" rx="8" fill="${b}" ${O}/>` +
+    `<circle cx="50" cy="38" r="16.5" fill="${a}" ${O}/>` + shine(43, 30) + face(50, 39, 6),
+  candlo: (a, b, c) =>
+    `<ellipse cx="50" cy="88" rx="27" ry="6.5" fill="#f2c14e" ${O}/>` +
+    `<path d="M50 38 v-8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` + flame(50, 26, .9, c, '#fff3b0') +
+    `<path d="M31 62 l-9 6 M69 62 l9 6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
+    `<rect x="31" y="38" width="38" height="50" rx="10" fill="${b}" ${O}/>` +
+    `<path d="M31 52 v-4 a10 10 0 0 1 10 -10 h18 a10 10 0 0 1 10 10 v8 q-3.5 6 -7 0 q-3.5 9 -7 0 q-3.5 5 -7 -2 q-3.5 8 -7 0 q-3.5 4 -7 -2 z" fill="${a}" ${O}/>` +
+    face(50, 66, 7) + `<circle cx="43" cy="66" r="6.2" ${L2}/><circle cx="57" cy="66" r="6.2" ${L2}/><path d="M49 65 q1 -1.6 2 0" ${L2}/>`,
+  lampyre: (a, b, c) =>
+    `<path d="M36 46 L14 94 H86 L64 46 Z" fill="${c}" opacity=".35"/>` +
+    flame(40, 18, .42, c, '#fff3b0') + flame(60, 18, .42, c, '#fff3b0') + flame(50, 13, .55, c, '#fff3b0') +
+    feet(42, 58, 87) +
+    `<ellipse cx="50" cy="70" rx="23" ry="19" fill="${b}" ${O}/>` +
+    `<circle cx="50" cy="50" r="7" fill="#fff7c2" ${O}/>` +
+    `<path d="M27 47 L37 18 H63 L73 47 Z" fill="${a}" ${O}/><path d="M24 47 H76" stroke="${INK}" stroke-width="3.4" stroke-linecap="round"/>` +
+    shine(42, 28, 3, 6, 18) + face(50, 66, 8, 'open') +
+    `<path d="M32 80 q9 -5 18 0 q9 -5 18 0 v9 q-9 -5 -18 0 q-9 -5 -18 0 z" fill="${PAGE}" ${O}/><path d="M50 80 v9" ${L2}/>`,
+  tassel: (a, b, c) =>
+    flame(50, 20, .72, c, b) +
+    `<path d="M34 50 l-8 -4 M66 50 l8 -4" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M34 32 a6 6 0 0 1 6 -6 h20 a6 6 0 0 1 6 6 v58 l-16 -10 l-16 10 z" fill="${a}" ${O}/>` +
+    `<path d="M35.5 70 H64.5" stroke="${b}" stroke-width="4"/><circle cx="50" cy="26" r="4.2" fill="${b}" ${O}/>` +
+    shine(40, 36, 2.4, 5, 0) + face(50, 50, 7),
+  ribbonflare: (a, b, c) =>
+    flame(16, 40, .4, c, b) + flame(84, 40, .4, c, b) +
+    `<path d="M48 40 C30 18 10 28 16 46 C21 58 40 54 48 45 Z" fill="${a}" ${O}/>` + mirror(`<path d="M48 40 C30 18 10 28 16 46 C21 58 40 54 48 45 Z" fill="${a}" ${O}/>`) +
+    flame(50, 26, .72, c, b) +
+    `<path d="M37 40 a6 6 0 0 1 6 -6 h14 a6 6 0 0 1 6 6 v50 l-13 -8 l-13 8 z" fill="${a}" ${O}/>` +
+    `<circle cx="50" cy="40" r="6" fill="${b}" ${O}/>` + face(50, 58, 6) +
+    `<path d="M38.5 76 H61.5" stroke="${b}" stroke-width="4"/>`,
+  phoenote: (a, b, c) => {
+    const wing = `<path d="M42 50 C30 30 10 26 5 38 C12 42 16 48 13 57 C24 55 32 60 43 62 Z" fill="${PAGE}" ${O}/><path d="M12 43 L35 48 M16 51 L38 55" stroke="${RULE}" stroke-width="2"/>`;
+    return wing + mirror(wing) +
+      flame(42, 92, .55, c, b) + flame(58, 92, .55, c, b) + flame(50, 96, .62, c, b) +
+      `<path d="M50 30 C67 30 69 54 65 68 C61 82 39 82 35 68 C31 54 33 30 50 30 Z" fill="${a}" ${O}/>` +
+      `<ellipse cx="50" cy="66" rx="9" ry="10" fill="${b}" opacity=".85"/>` +
+      flame(43, 28, .42, c, b) + flame(57, 28, .42, c, b) + flame(50, 22, .52, c, b) +
+      eye(44, 45) + eye(56, 45) + cheeks(50, 45, 6) + `<path d="M46.5 51 L53.5 51 L50 56 Z" fill="${b}" ${O}/>`;
+  },
+
+  /* ---------------- 물 · Water ---------------- */
+  drip: (a) =>
+    `<path d="M50 14 C58 30 74 44 74 62 C74 78 62 88 50 88 C38 88 26 78 26 62 C26 44 42 30 50 14 Z" fill="${a}" ${O}/>` +
+    `<path d="M35 58 q0 -10 6 -16" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity=".75"/>` + face(50, 64, 8),
+  inkpot: (a, b, c) =>
+    `<path d="M20 42 c-5 6 -1 10 3 8 c3 -2 1 -6 -3 -8z M82 46 c-4 7 0 10 3 8 c3 -2 1 -6 -3 -8z" fill="${a}" ${O}/>` +
+    `<path d="M27 50 q0 -11 11 -12 h24 q11 1 11 12 v28 q0 11 -11 11 h-24 q-11 0 -11 -11 z" fill="${b}" ${O}/>` +
+    `<path d="M28.6 64 q10.4 -6 21.4 0 q10.4 6 21.4 0 v14 q0 9.4 -9.4 9.4 h-24 q-9.4 0 -9.4 -9.4 z" fill="${a}"/>` +
+    `<rect x="40" y="27" width="20" height="12" rx="3" fill="${b}" ${O}/><rect x="37" y="17" width="26" height="11" rx="4.5" fill="${c}" ${O}/>` +
+    shine(34, 48, 2.6, 5, 0) + face(50, 54, 8),
+  squidquill: (a, b, c) => {
+    const tent = d => `<path d="${d}" stroke="${INK}" stroke-width="10" stroke-linecap="round" fill="none"/><path d="${d}" stroke="${a}" stroke-width="5" stroke-linecap="round" fill="none"/>`;
+    const quill = `<path d="M20 90 C11 76 15 62 24 57 C26 68 25 80 20 90 Z" fill="${PAGE}" ${O}/><path d="M20 90 L23 60" ${L2}/>`;
+    return quill + mirror(quill) +
+      tent('M37 64 q-8 12 -15 20') + tent('M45 68 q-2 12 -6 19') + tent('M55 68 q2 12 6 19') + tent('M63 64 q8 12 15 20') +
+      `<path d="M30 28 L16 22 L27 42 Z" fill="${c}" ${O}/>` + mirror(`<path d="M30 28 L16 22 L27 42 Z" fill="${c}" ${O}/>`) +
+      `<path d="M50 9 C69 9 75 30 73 47 C72 61 63 70 50 70 C37 70 28 61 27 47 C25 30 31 9 50 9 Z" fill="${a}" ${O}/>` +
+      `<circle cx="42" cy="22" r="3" fill="${c}"/><circle cx="57" cy="18" r="2.4" fill="${c}"/><circle cx="60" cy="29" r="2" fill="${c}"/>` +
+      shine(36, 26, 2.6, 5, 20) + face(50, 47, 8, 'open');
+  },
+  dubbloo: (a, b) =>
+    `<ellipse cx="22" cy="64" rx="7" ry="5" fill="${a}" ${O} transform="rotate(-30 22 64)"/>` + mirror(`<ellipse cx="22" cy="64" rx="7" ry="5" fill="${a}" ${O} transform="rotate(-30 22 64)"/>`) +
+    `<circle cx="50" cy="58" r="28" fill="${a}" ${O}/>` +
+    `<path d="M39 69 l4 8 l3.5 -6.5 l3.5 6.5 l3.5 -6.5 l3.5 6.5 l4 -8" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" fill="none"/>` +
+    `<circle cx="67" cy="24" r="7.5" fill="${b}" ${O}/><circle cx="78" cy="13" r="4" fill="${b}" ${O}/><circle cx="57" cy="15" r="3" fill="${b}" ${O}/>` +
+    shine(65, 21, 1.8, 2.6, 0) + shine(36, 42, 3, 6, 30) + face(50, 52, 9),
+  splashbook: (a, b, c) =>
+    `<path d="M10 79 v9 q20 -7 40 1 q20 -8 40 -1 v-9" fill="${c}" ${O}/>` +
+    `<path d="M12 78 q19 -8 38 0 q19 -8 38 0 v8 q-19 -8 -38 0 q-19 -8 -38 0 z" fill="${PAGE}" ${O}/><path d="M50 78 v8" ${L2}/>` +
+    `<path d="M26 76 C21 50 33 32 52 32 C71 32 81 48 76 76 Z" fill="${a}" ${O}/>` +
+    `<ellipse cx="25" cy="66" rx="7" ry="4.5" fill="${a}" ${O} transform="rotate(30 25 66)"/><ellipse cx="78" cy="66" rx="7" ry="4.5" fill="${a}" ${O} transform="rotate(-30 78 66)"/>` +
+    `<path d="M33 38 q4 -18 18 -14 q-6 3 -3.5 9 q8 -12 19 -3 q-8 1 -8 9" fill="${b}" ${O}/>` +
+    face(52, 54, 8) + `<path d="M44 66 q8 4 16 0" stroke="${b}" stroke-width="3" stroke-linecap="round" fill="none" opacity=".9"/>`,
+  tidetome: (a, b, c) =>
+    `<path d="M44 26 q-4 -8 -10 -10 M50 25 v-10 M56 26 q4 -8 10 -10" stroke="${a}" stroke-width="3" stroke-linecap="round" fill="none"/>` +
+    txt(31, 13, 9, 'a', c) + txt(50, 10, 9, 'b', c) + txt(69, 13, 9, 'c', c) +
+    `<path d="M86 56 L98 42 L97 68 Z" fill="${a}" ${O}/>` +
+    `<path d="M8 60 C8 37 30 27 52 28 C74 29 88 42 88 58 C88 76 70 87 48 87 C25 87 8 78 8 60 Z" fill="${a}" ${O}/>` +
+    `<path d="M14 70 C30 83 66 85 85 67 C81 80 67 87 48 87 C29 87 17 80 14 70 Z" fill="${b}" ${O}/>` +
+    `<path d="M22 77 C38 84 62 84 78 76 M30 82 C44 86 58 86 70 82" stroke="${RULE}" stroke-width="2" fill="none"/>` +
+    `<path d="M16 66 C33 78 64 79 86 63" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    `<path d="M52 62 q6 10 -4 12 q2 -6 -4 -9" fill="${c}" ${O}/>` + shine(30, 38, 3, 7, 50) + face(37, 50, 8),
+
+  /* ---------------- 풀 · Grass ---------------- */
+  bookbud: (a, b) =>
+    `<path d="M50 36 V42" stroke="${INK}" stroke-width="3"/>` +
+    `<path d="M50 36 C44 20 28 18 25 26 C33 33 42 35 50 36 Z" fill="${b}" ${O}/>` + mirror(`<path d="M50 36 C44 20 28 18 25 26 C33 33 42 35 50 36 Z" fill="${b}" ${O}/>`) +
+    feet(40, 60, 85) +
+    `<rect x="24" y="41" width="52" height="45" rx="7" fill="${a}" ${O}/><path d="M33 41 V86" stroke="${INK}" stroke-width="3"/>` +
+    `<path d="M76 46 v35" stroke="${PAGE}" stroke-width="3"/>` +
+    `<rect x="41" y="48" width="27" height="8" rx="3" fill="${PAGE}" opacity=".9"/>` + face(55, 67, 7),
+  leaflet: (a, b, c) =>
+    `<ellipse cx="20" cy="62" rx="9" ry="4.5" fill="${a}" ${O} transform="rotate(-30 20 62)"/>` + mirror(`<ellipse cx="20" cy="62" rx="9" ry="4.5" fill="${a}" ${O} transform="rotate(-30 20 62)"/>`) +
+    feet(42, 58, 82) +
+    `<path d="M26 42 L50 36 L74 42 L74 86 L50 80 L26 86 Z" fill="${PAGE}" ${O}/><path d="M50 36 V80" ${L2}/>` +
+    `<path d="M30 70 L46 67 M30 76 L46 73 M54 67 L70 70 M54 73 L70 76" stroke="${RULE}" stroke-width="2"/>` +
+    `<path d="M22 44 C24 18 52 6 80 38 C62 31 40 32 22 44 Z" fill="${a}" ${O}/><path d="M28 40 C42 28 58 24 72 34" stroke="${c}" stroke-width="2.4" fill="none" stroke-linecap="round"/>` +
+    face(50, 56, 8),
+  oakshelf: (a, b, c) =>
+    `<rect x="31" y="50" width="38" height="40" rx="4" fill="${c}" ${O}/>` +
+    `<rect x="36" y="55" width="28" height="13" fill="#6b4626"/><rect x="36" y="72" width="28" height="13" fill="#6b4626"/>` +
+    `<rect x="38" y="57" width="5" height="11" fill="#ff6b6b"/><rect x="44" y="58" width="4" height="10" fill="#5ab0ff"/><rect x="49" y="56" width="5" height="12" fill="#ffd447"/><rect x="56" y="59" width="6" height="9" fill="${b}" transform="rotate(12 59 64)"/>` +
+    `<rect x="38" y="74" width="6" height="11" fill="#c38bff"/><rect x="45" y="75" width="4" height="10" fill="#ff9f5a"/><rect x="52" y="73" width="5" height="12" fill="#4cd97b"/><rect x="58" y="76" width="4" height="9" fill="#ff6b6b"/>` +
+    blob([[28, 36, 16], [50, 24, 19], [72, 36, 16], [38, 48, 13], [62, 48, 13], [50, 42, 15]], a) +
+    `<circle cx="30" cy="30" r="3" fill="${b}"/><circle cx="70" cy="28" r="3.5" fill="${b}"/><circle cx="62" cy="16" r="2.4" fill="${b}"/><circle cx="36" cy="18" r="2.2" fill="${b}"/>` +
+    face(50, 37, 8),
+  vinny: (a, b, c) =>
+    `<path d="M66 80 C86 80 88 60 77 59 C70 59 70 68 77 68" stroke="${INK}" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M66 80 C86 80 88 60 77 59 C70 59 70 68 77 68" stroke="${c}" stroke-width="3.4" fill="none" stroke-linecap="round"/>` +
+    feet(42, 58, 82) +
+    `<path d="M50 36 C67 36 72 56 70 70 C68 85 32 85 30 70 C28 56 33 36 50 36 Z" fill="${a}" ${O}/>` +
+    `<path d="M50 39 C45 26 35 17 28 19 C29 30 40 37 50 39 Z" fill="${c}" ${O}/>` + mirror(`<path d="M50 39 C45 26 35 17 28 19 C29 30 40 37 50 39 Z" fill="${c}" ${O}/>`) +
+    `<circle cx="50" cy="40" r="3.4" fill="${b}" ${O}/>` + shine(38, 50, 2.4, 5, 20) + face(50, 61, 7),
+  vowelvine: (a, b, c) => {
+    const F = [[25, 36, 'a'], [37, 25, 'e'], [50, 20, 'i'], [63, 25, 'o'], [75, 36, 'u']];
+    return F.map(([x, y]) => `<path d="M50 46 L${x} ${y}" stroke="${c}" stroke-width="3" stroke-linecap="round"/>`).join('') +
+      feet(42, 58, 86) +
+      `<path d="M35 50 C35 41 65 41 65 50 V82 C65 91 35 91 35 82 Z" fill="${a}" ${O}/>` +
+      `<path d="M35 58 C45 63 55 54 65 60 M35 74 C45 79 55 70 65 76" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round"/>` +
+      F.map(([x, y, t]) => `<circle cx="${x}" cy="${y}" r="7.2" fill="${b}" ${O}/>` + txt(x, y + 3.4, 9.5, t)).join('') +
+      face(50, 64, 7);
+  },
+  thesaurose: (a, b, c) => {
+    const leaf = `<path d="M50 74 C40 63 27 65 22 72 C31 79 42 79 50 74 Z" fill="${a}" ${O}/>`;
+    const petals = [];
+    for (let i = 0; i < 7; i++) { const t = i / 7 * Math.PI * 2 - Math.PI / 2; petals.push([50 + Math.cos(t) * 17, 40 + Math.sin(t) * 17, 11]); }
+    return `<path d="M24 88 q13 -6 26 0 q13 -6 26 0 v6 q-13 -6 -26 0 q-13 -6 -26 0 z" fill="${PAGE}" ${O}/>` +
+      `<path d="M50 60 V88" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M50 60 V88" stroke="${c}" stroke-width="4" stroke-linecap="round"/>` +
+      leaf + mirror(leaf) +
+      blob(petals.concat([[50, 40, 18]]), b) +
+      `<path d="M50 25 C60 25 63 34 57 37 C51 40 45 35 48 31" ${L2}/>` + face(50, 45, 7, 'open');
+  },
+
+  /* ---------------- 번개 · Lightning ---------------- */
+  zippy: (a, b, c) =>
+    bolt(79, 46, .95, '#fff3a0', 12) +
+    `<path d="M36 52 l-8 6 M64 52 l8 6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M36 70 L64 70 L50 93 Z" fill="${b}" ${O}/><path d="M45.2 85 L54.8 85 L50 93 Z" fill="${INK}"/>` +
+    `<rect x="36" y="30" width="28" height="40" rx="2" fill="${a}" ${O}/><path d="M45 31.5 V68.5 M55 31.5 V68.5" stroke="#000" stroke-opacity=".12" stroke-width="2"/>` +
+    `<rect x="35" y="22" width="30" height="9" rx="2" fill="#c9d2de" ${O}/>` +
+    `<path d="M36 22 v-5 a9 9 0 0 1 9 -9 h10 a9 9 0 0 1 9 9 v5 z" fill="${c}" ${O}/>` + face(50, 46, 6),
+  sharpzap: (a, b, c) =>
+    bolt(28, 22, .7, '#fff3a0', -15) + bolt(72, 22, .7, '#fff3a0', 15) +
+    `<path d="M34 36 L28 26 M66 36 L72 26" stroke="${INK}" stroke-width="3"/>` +
+    `<path d="M78 56 h9 v-12" stroke="${INK}" stroke-width="3.2" fill="none" stroke-linecap="round"/><circle cx="87" cy="41" r="4.6" fill="${c}" ${O}/>` +
+    feet(36, 64, 80) +
+    `<path d="M22 84 q5 -6 10 0 q5 -6 10 0 M58 84 q5 -6 10 0 q5 -6 10 0" stroke="${b}" stroke-width="4" fill="none" stroke-linecap="round"/>` +
+    `<rect x="21" y="34" width="58" height="47" rx="11" fill="${a}" ${O}/>` +
+    `<rect x="27" y="40" width="46" height="9" rx="4.5" fill="#fff" opacity=".45"/>` +
+    `<circle cx="22" cy="62" r="7" fill="#fff" ${O}/><circle cx="22" cy="62" r="3" fill="${INK}"/>` +
+    face(52, 60, 9, 'open'),
+  voltquill: (a, b, c) => {
+    const feather = (x, y, r) => `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M0 0 C-6 -10 -5 -21 0 -28 C5 -21 6 -10 0 0 Z" fill="${c}" ${O}/><path d="M0 -2 V-24" ${L2}/></g>`;
+    const wing = `<path d="M30 56 L10 46 L20 60 L8 66 L31 70 Z" fill="${a}" ${O}/>`;
+    return `<path d="M30 78 L10 90 L28 88 Z" fill="${b}" ${O}/><path d="M14.5 87.5 L10 90 L15.5 89.6 Z" fill="${INK}"/>` +
+      wing + mirror(wing) + feet(44, 56, 83) +
+      feather(44, 40, -28) + feather(56, 40, 28) + feather(50, 38, 0) +
+      `<circle cx="50" cy="60" r="24" fill="${a}" ${O}/><ellipse cx="50" cy="69" rx="13" ry="10.5" fill="#fff8d6"/>` +
+      bolt(50, 72, .45, '#ffb627') +
+      eye(42, 54) + eye(58, 54) + cheeks(50, 54, 8) + `<path d="M46 60 L54 60 L50 66 Z" fill="#ff9a3d" ${O}/>`;
+  },
+  exclamo: (a, b, c) =>
+    bolt(22, 40, .75, '#fff3a0', -18) + bolt(80, 30, .65, '#fff3a0', 18) +
+    `<path d="M40 44 l-9 6 M60 44 l9 6" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M37 18 a13 13 0 0 1 26 0 L58 64 a8 8 0 0 1 -16 0 Z" fill="${a}" ${O}/>` +
+    `<circle cx="50" cy="85" r="9.5" fill="${a}" ${O}/>` + shine(44, 16, 2.6, 5, 10) + shine(46, 81, 2, 3, 0) + face(50, 34, 6, 'open'),
+  interrobolt: (a, b, c) => {
+    const q = 'M31 35 C31 12 69 12 69 34 C69 49 50 48 50 64';
+    return `<path d="${q}" stroke="${INK}" stroke-width="24" stroke-linecap="round" fill="none"/><path d="${q}" stroke="${b}" stroke-width="18" stroke-linecap="round" fill="none"/>` +
+      `<circle cx="30" cy="20" r="5" fill="${b}" ${O}/><circle cx="76" cy="52" r="4" fill="${b}" ${O}/>` +
+      bolt(50, 85, 1.05, a) + face(50, 20, 7) + `<path d="M39 13 l5 2 M61 13 l-5 2" ${L2}/>`;
+  },
+  stormark: (a, b, c) =>
+    bolt(18, 80, 1.05, a, -20) + bolt(82, 80, 1.05, a, 20) + bolt(50, 88, .8, a) +
+    blob([[28, 50, 16], [46, 36, 20], [67, 40, 18], [80, 56, 12], [20, 62, 12], [50, 60, 20], [70, 64, 12], [34, 64, 12]], c) +
+    txt(50, 76, 15, '!?', b) +
+    eye(41, 48, 3.6) + eye(59, 48, 3.6) + cheeks(50, 48, 9) +
+    `<path d="M35 40 l9 3 M65 40 l-9 3" ${L2}/><path d="M46 56 q4 -3 8 0" ${L2}/>`,
+
+  /* ---------------- 지식 · Knowledge ---------------- */
+  abee: (a, b, c) => {
+    const wing = `<ellipse cx="34" cy="32" rx="10" ry="14" fill="${b}" ${O} transform="rotate(-28 34 32)"/>`;
+    return wing + mirror(wing) +
+      `<path d="M44 38 L36 20 M56 38 L64 20" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>` + txt(35, 20, 10, 'a', c) + txt(65, 20, 10, 'b', c) +
+      `<path d="M74 64 L84 60 L76 70 Z" fill="${INK}"/>` +
+      `<ellipse cx="50" cy="61" rx="26" ry="24" fill="${a}" ${O}/>` +
+      `<path d="M28.5 70 Q50 79 71.5 70 M34 80 Q50 86 66 80" stroke="${c}" stroke-width="6" fill="none"/>` +
+      shine(36, 48, 2.6, 5, 30) + face(50, 56, 8);
+  },
+  spellbee: (a, b, c) => {
+    const wing = `<ellipse cx="28" cy="38" rx="12" ry="18" fill="${b}" ${O} transform="rotate(-32 28 38)"/>`;
+    return wing + mirror(wing) +
+      `<path d="M74 66 L86 62 L77 73 Z" fill="${INK}"/>` +
+      `<ellipse cx="48" cy="60" rx="28" ry="26" fill="${a}" ${O}/>` +
+      `<path d="M22 70 Q48 80 74 70 M27 81 Q48 88 69 81" stroke="${c}" stroke-width="6" fill="none"/>` +
+      `<rect x="40" y="31" width="16" height="7" fill="${c}" ${O}/><path d="M28 29 L48 21 L68 29 L48 37 Z" fill="${c}" ${O}/>` +
+      `<path d="M48 29 L64 33 V43" stroke="${b === '#ffffff' ? '#ffcf4a' : '#ffcf4a'}" stroke-width="2.4" fill="none"/><circle cx="64" cy="44" r="2.6" fill="#ffcf4a"/>` +
+      face(46, 54, 8) +
+      `<rect x="58" y="62" width="32" height="20" rx="3" fill="${PAGE}" ${O}/>` + txt(74, 76.5, 10, 'ABC') +
+      `<path d="M58 70 q-4 1 -6 -2" ${L2}/>`;
+  },
+  lexiqueen: (a, b, c) => {
+    const wing = `<path d="M40 46 C26 22 8 22 6 34 C12 40 14 46 10 54 C22 54 32 52 40 52 Z" fill="${b}" ${O}/><path d="M12 36 L33 42 M13 46 L35 48" stroke="${RULE}" stroke-width="2"/>`;
+    return wing + mirror(wing) +
+      `<path d="M78 40 L92 82" stroke="${INK}" stroke-width="7" stroke-linecap="round"/><path d="M78 40 L92 82" stroke="#ffcf4a" stroke-width="3.4" stroke-linecap="round"/>` + spark(77, 37, 1.3, '#ffcf4a') +
+      `<path d="M74 70 L86 72 L76 78 Z" fill="${INK}"/>` +
+      `<ellipse cx="50" cy="62" rx="27" ry="26" fill="${a}" ${O}/>` +
+      `<path d="M23.5 70 Q50 80 76.5 70 M28 81 Q50 89 72 81" stroke="${c}" stroke-width="6" fill="none"/>` +
+      `<path d="M35 37 L39 22 L45 31 L50 18 L55 31 L61 22 L65 37 Z" fill="#ffcf4a" ${O}/><circle cx="50" cy="31" r="2.6" fill="#ff6b7d"/>` +
+      face(50, 54, 8);
+  },
+  tomeling: (a, b, c) =>
+    `<circle cx="50" cy="56" r="40" fill="${c}" opacity=".5"/>` +
+    spark(18, 28, 1.1, b) + spark(84, 22, .9, b) + spark(86, 70, .7, b) + feet(40, 60, 85) +
+    `<rect x="24" y="30" width="52" height="56" rx="6" fill="${a}" ${O}/>` +
+    `<path d="M76 35 v46" stroke="${PAGE}" stroke-width="3"/><path d="M33 30.5 V85.5" stroke="#000" stroke-opacity=".2" stroke-width="5"/>` +
+    `<path d="M25.5 40 v-8.5 h8.5 z M74.5 40 v-8.5 h-8.5 z M25.5 76 v8.5 h8.5 z M74.5 76 v8.5 h-8.5 z" fill="${b}"/>` +
+    spark(54, 45, 1.5, b) + face(54, 65, 7),
+  grimowl: (a, b, c) => {
+    const wing = `<path d="M34 44 L7 52 L13 84 L36 78 Z" fill="${a}" ${O}/><path d="M33 49 L13 55 L17.5 79 L35 74 Z" fill="${PAGE}"/><path d="M16 61 L32 57 M17 68 L33 64" stroke="${RULE}" stroke-width="2"/>`;
+    return wing + mirror(wing) +
+      `<path d="M35 34 L31 16 L45 30 Z" fill="${a}" ${O}/>` + mirror(`<path d="M35 34 L31 16 L45 30 Z" fill="${a}" ${O}/>`) +
+      `<path d="M42 86 v5 M47 86 v5 M53 86 v5 M58 86 v5" stroke="${b}" stroke-width="3.4" stroke-linecap="round"/>` +
+      `<ellipse cx="50" cy="60" rx="21" ry="27" fill="${c}" ${O}/>` +
+      `<path d="M43 70 l3 3 l3 -3 M51 70 l3 3 l3 -3 M47 78 l3 3 l3 -3" ${L2}/>` +
+      `<circle cx="41.5" cy="49" r="8.4" fill="#fff" ${O}/><circle cx="58.5" cy="49" r="8.4" fill="#fff" ${O}/><path d="M49.8 48 h0.4" ${L2}/>` +
+      eye(41.5, 49, 3.8) + eye(58.5, 49, 3.8) + `<path d="M47 57 L53 57 L50 62 Z" fill="${b}" ${O}/>`;
+  },
+  lexidrake: (a, b, c) => {
+    const wing = `<path d="M40 42 C24 14 6 16 3 29 C11 32 13 38 9 44 C18 45 22 50 19 57 C29 53 36 53 42 56 Z" fill="${PAGE}" ${O}/><path d="M9 32 L33 40 M12 44 L36 48" stroke="${RULE}" stroke-width="2"/>`;
+    const tail = 'M60 80 C82 88 94 72 85 62';
+    return wing + mirror(wing) +
+      `<path d="${tail}" stroke="${INK}" stroke-width="11" stroke-linecap="round" fill="none"/><path d="${tail}" stroke="${a}" stroke-width="6" stroke-linecap="round" fill="none"/>` +
+      `<path d="M85 62 L80 50 L92 56 Z" fill="${b}" ${O}/>` +
+      `<path d="M38 34 L31 14 L45 28 Z" fill="${b}" ${O}/>` + mirror(`<path d="M38 34 L31 14 L45 28 Z" fill="${b}" ${O}/>`) +
+      feet(42, 58, 86) +
+      `<path d="M50 28 C67 28 73 45 71 62 C69 80 59 88 50 88 C41 88 31 80 29 62 C27 45 33 28 50 28 Z" fill="${a}" ${O}/>` +
+      `<ellipse cx="50" cy="70" rx="12" ry="14" fill="${c}" ${O}/>` +
+      txt(50, 68, 7, 'A B', a) + txt(50, 78, 7, 'Y Z', a) +
+      face(50, 46, 8, 'open');
   }
-  return best || '·';
+};
+// 그림이 없는 새 캐릭터: 첫 글자를 크게 쓴 동글이
+const fallbackArt = (id, name) => (a, b) =>
+  `<circle cx="50" cy="56" r="32" fill="${a}" ${O}/>` + txt(50, 50, 30, esc((name || id || '?')[0].toUpperCase()), b) + face(50, 64, 8);
+
+return { ART, fallbackArt };
+})();
+
+/* ---------------- 캐릭터 · 도감 · 뽑기 ---------------- */
+const RARITY_ORDER = ['common', 'rare', 'epic', 'legend'];
+const EL_ORDER = Object.keys(ELEMENTS);
+const elOf = k => ELEMENTS[k] || { label: k, en: k, icon: '•', color: '#9aa5b1' };
+// 계열(LINES)과 도감 칸(FORMS). 계열 id = 첫 모습 id (저장 이름)
+const FORMS = [];
+const LINES = CHARACTERS.filter(L => L.forms && L.forms.length).map(L => {
+  const line = { ...L, id: L.forms[0].id };
+  line.list = L.forms.map((f, st) => { const F = { ...f, line, stage: st, no: FORMS.length + 1 }; FORMS.push(F); return F; });
+  return line;
+});
+const LINE_BY_ID = Object.fromEntries(LINES.map(L => [L.id, L]));
+// 예전 도감(동물 이모지 30마리)에서 모은 수를 새 계열로 이어 받아요
+const LEGACY = {
+  kitten: 'matchy', piglet: 'matchy', calf: 'matchy', ant: 'matchy',
+  fish: 'drip', frog: 'drip', snail: 'drip', egg: 'drip',
+  sprout: 'bookbud', caterpillar: 'bookbud', bunny: 'bookbud', lamb: 'bookbud',
+  puppy: 'zippy', birdie: 'zippy', mouse: 'zippy',
+  bear: 'tassel', hedgehog: 'tassel', monkey: 'tassel',
+  koala: 'vinny', pony: 'vinny', penguin: 'vinny',
+  octopus: 'abee', crab: 'abee',
+  elephant: 'dubbloo', dino: 'dubbloo', whale: 'dubbloo',
+  fox: 'exclamo', parrot: 'exclamo',
+  dragon: 'tomeling', star: 'tomeling'
+};
+const no3 = n => 'No.' + String(n).padStart(3, '0');
+function lineCount(dex, L) {
+  dex = dex || {};
+  let n = dex[L.id] || 0;
+  for (const k in LEGACY) if (LEGACY[k] === L.id && !LINE_BY_ID[k]) n += dex[k] || 0;
+  return n;
+}
+const shinyCount = (dex, L) => (dex || {})[L.id + '-s'] || 0;
+// 모은 수 n → 지금 단계 (0부터, 못 만났으면 -1)
+function stageOf(L, n) {
+  if (!(n > 0)) return -1;
+  let st = 0;
+  EVOLVE_AT.forEach((t, i) => { if (n >= t && i + 1 < L.list.length) st = i + 1; });
+  return st;
+}
+const formOf = (L, n) => L.list[Math.max(0, stageOf(L, n))];
+const nextEvolve = (L, n) => { const st = stageOf(L, n); return st + 1 < L.list.length ? EVOLVE_AT[st] : null; };
+function dexStats(dex) {
+  let got = 0, evo = 0, shiny = 0;
+  LINES.forEach(L => { const st = stageOf(L, lineCount(dex, L)); got += st + 1; evo += Math.max(0, st); if (shinyCount(dex, L)) shiny++; });
+  return { got, evo, shiny, total: FORMS.length };
+}
+function monSVG(F, shiny, cls = '') {
+  const L = F.line, pal = (shiny && L.shiny) || L.colors || ['#9aa5b1', '#eef1f5', '#5b6b96'];
+  const art = ART[F.id] || fallbackArt(F.id, F.name);
+  return `<svg class="mon-svg ${cls}" viewBox="0 0 100 100" aria-hidden="true" focusable="false">${art(...pal)}</svg>`;
+}
+// 랭킹 옆에 보여 줄 '가장 귀한' 캐릭터 (희귀도 → 진화 단계 → 반짝이 순)
+function topCharEmoji(dex) {
+  let best = null, rank = -1;
+  LINES.forEach(L => {
+    const n = lineCount(dex, L); if (!n) return;
+    const sh = shinyCount(dex, L) > 0, r = RARITY_ORDER.indexOf(L.rarity) * 10 + stageOf(L, n) * 2 + (sh ? 1 : 0);
+    if (r > rank) { rank = r; best = { F: formOf(L, n), sh }; }
+  });
+  return best ? `<span class="mini-mon ${best.sh ? 'shiny' : ''}" title="${esc(best.F.name)}">${monSVG(best.F, best.sh)}</span>` : '·';
 }
 function drawRow(score) {
   const rows = DRAW_TABLE.slice().sort((a, b) => b.minScore - a.minScore);
   return rows.find(r => score >= r.minScore) || rows[rows.length - 1];
 }
+// 뽑기 한 번: { c: 계열, shiny }
 function drawCharacter(score) {
   const row = drawRow(score);
-  const pool = RARITY_ORDER.filter(r => CHARACTERS.some(c => c.rarity === r));
+  const pool = RARITY_ORDER.filter(r => LINES.some(c => c.rarity === r) && row[r] > 0);
   const total = pool.reduce((s, r) => s + (row[r] || 0), 0);
-  let x = Math.random() * total, rarity = pool[0];
+  let x = Math.random() * total, rarity = pool[0] || 'common';
   for (const r of pool) { x -= (row[r] || 0); if (x < 0) { rarity = r; break; } }
-  const list = CHARACTERS.filter(c => c.rarity === rarity);
-  return list[Math.random() * list.length | 0];
+  const list = LINES.filter(c => c.rarity === rarity);
+  const c = list[Math.random() * list.length | 0] || LINES[0];
+  return { c, shiny: Math.random() * 100 < SHINY_CHANCE };
 }
 function probHTML(score) {
   const row = drawRow(score);
@@ -1389,9 +1798,11 @@ function applyGame(cur, s, pool, baseDraw) {
   const drawn = [];
   const draw = kind => {
     if (drawn.length >= Math.min(MAX_DRAWS, pool.length)) return;
-    const c = pool[drawn.length];
+    const { c, shiny } = pool[drawn.length];
+    const before = lineCount(cur.dex, c);
     cur.dex[c.id] = (cur.dex[c.id] || 0) + 1;
-    drawn.push({ c, count: cur.dex[c.id], kind });
+    if (shiny) cur.dex[c.id + '-s'] = (cur.dex[c.id + '-s'] || 0) + 1;
+    drawn.push({ c, count: before + 1, kind, shiny, from: stageOf(c, before), to: stageOf(c, before + 1) });
   };
   if (baseDraw) draw('base');
   if (stageUp) draw('stage');
@@ -1612,6 +2023,19 @@ const Sound = (() => {
       [72, 76, 79, 84, 88].forEach((m, i) => tone(t + i * .07, hz(m), .18, 'triangle', .26));
       tone(t + .38, hz(96), .55, 'triangle', .22); tone(t + .38, hz(91), .55, 'triangle', .14);
     },
+    // 전설 등장: 천천히 올라가는 아르페지오 + 긴 화음
+    legend() {
+      if (!ctx) return;
+      const t = ctx.currentTime + .02;
+      [60, 64, 67, 72, 76, 79, 84].forEach((m, i) => tone(t + i * .13, hz(m), .32, 'triangle', .2));
+      [88, 84, 79].forEach((m, i) => tone(t + .95, hz(m), 1.3, i ? 'sine' : 'triangle', .16 - i * .03));
+    },
+    // 반짝이: 높고 빠른 반짝반짝
+    shiny() {
+      if (!ctx) return;
+      const t = ctx.currentTime + .02;
+      [96, 100, 103, 108, 103, 108, 112].forEach((m, i) => tone(t + i * .06, hz(m), .13, 'sine', .1));
+    },
     timeUp() {
       if (!ctx) return;
       const t = ctx.currentTime + .02;
@@ -1723,7 +2147,7 @@ function initTeacher() {
   $('tpSet').innerHTML = WORD_SETS.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
   $('tvLegend').innerHTML = `<span>🎁 정확도 ${DRAW_MIN_ACCURACY}% 이상이면 한 판에 1마리 뽑기!</span>` +
     `<span>점수가 높을수록 ` + RARITY_ORDER.map(r => `<b style="color:${RARITY[r].color};font-size:1em">${RARITY[r].label}</b>`).join(' · ') + ` 확률 UP</span>` +
-    `<span>같은 캐릭터 ${EVOLVE_COUNT}마리 = 진화 ✨</span>`;
+    `<span>같은 캐릭터 ${EVOLVE_AT[0]}마리 = 진화 ✨</span>`;
   const st = $('tvStatus');
   let unsub = null;
   let ev = {}, battle = {}, goalNode = {}, liveList = [], players = [], serverOffset = 0;
@@ -1775,7 +2199,7 @@ function initTeacher() {
       let king = null, kingN = 0;
       all.forEach(p => { const g = dexStats(p.dex).got; if (g > kingN) { kingN = g; king = p; } });
       $('tvCount').textContent = `${CLASS_NAME} · 참여 ${all.length}명 · 플레이 ${all.reduce((s, p) => s + (p.plays || 0), 0)}회` +
-        (king ? ` · 📖 수집왕 ${king.num}번 ${king.name} (${kingN}/${CHARACTERS.length})` : '');
+        (king ? ` · 📖 수집왕 ${king.num}번 ${king.name} (${kingN}/${FORMS.length})` : '');
       const el = $('tvRank');
       if (!top.length) { el.innerHTML = '<li class="empty">학생들의 기록을 기다리는 중… ⌨️</li>'; return; }
       el.innerHTML = top.map((p, i) => `
@@ -2172,43 +2596,93 @@ function initStudent() {
   if (saved.num && saved.nick) setMe();
 
   /* ---------- 도감 ---------- */
-  let dexReturn = 'home', dexHasMe = false;
+  let dexReturn = 'home', dexHasMe = false, dexEl = 'all';
+  const myDex = () => (dexHasMe ? mine().dex : {}) || {};
+  const topMini = (F, sh) => `<span class="mini-mon ${sh ? 'shiny' : ''}">${monSVG(F, sh)}</span>`;
   function renderDex() {
-    const dex = dexHasMe ? mine().dex : {};
-    const st = dexStats(dex);
+    const dex = myDex(), st = dexStats(dex);
     $('dexSub').textContent = dexHasMe ? `${me.num}번 ${me.name}의 도감` : '이름을 입력하면 내 도감을 볼 수 있어요';
     $('dexSum').innerHTML = `
-      <div>수집률</div>
+      <div>도감 등록</div>
       <div class="rate">${st.got}<small> / ${st.total}</small></div>
       <div class="goalbar" style="max-width:320px;margin:4px auto 8px"><i style="width:${st.got / st.total * 100}%"></i></div>
-      <div style="font-size:.9rem">✨ 진화 ${st.evo}마리 · 같은 캐릭터 ${EVOLVE_COUNT}마리를 모으면 진화해요</div>
-      <div style="font-size:.85rem;color:var(--ink-soft);margin-top:4px">정확도 ${DRAW_MIN_ACCURACY}% 이상이면 한 판에 1마리 뽑기 · 점수가 높을수록 희귀 캐릭터!</div>`;
-    $('dexGrid').innerHTML = RARITY_ORDER.map(r => {
-      const list = CHARACTERS.filter(c => c.rarity === r);
-      if (!list.length) return '';
-      const gotN = list.filter(c => dex[c.id] > 0).length;
-      return `<div class="dex-group"><span class="rbadge" style="background:${RARITY[r].color}">${RARITY[r].label}</span>
-          ${RARITY[r].en} <span class="cnt">${gotN}/${list.length}</span></div>
-        <div class="dex">${list.map(c => monHTML(c, dex[c.id] || 0)).join('')}</div>`;
-    }).join('');
+      <div class="meta">✨ 진화 ${st.evo} · ✦ 반짝이 ${st.shiny}</div>
+      <div class="rule">같은 캐릭터를 ${EVOLVE_AT.map((t, i) => `<b>${t}</b>마리 모으면 ${i + 2}단계`).join(', ')}로 진화해요.<br>
+        뽑을 때 ${SHINY_CHANCE}% 확률로 색이 다른 반짝이 모습이 나와요.</div>`;
+    const cnt = k => {
+      const ls = LINES.filter(L => k === 'all' || L.element === k);
+      const tot = ls.reduce((s, L) => s + L.list.length, 0);
+      const got = ls.reduce((s, L) => s + stageOf(L, lineCount(dex, L)) + 1, 0);
+      return `<small>${got}/${tot}</small>`;
+    };
+    $('dexFilter').innerHTML = `<button class="elc" data-el="all" aria-pressed="${dexEl === 'all'}">전체 ${cnt('all')}</button>` +
+      EL_ORDER.filter(k => LINES.some(L => L.element === k)).map(k => {
+        const E = elOf(k);
+        return `<button class="elc" data-el="${k}" style="--ec:${E.color}" aria-pressed="${dexEl === k}">${E.icon} ${E.label} ${cnt(k)}</button>`;
+      }).join('');
+    const lines = LINES.filter(L => dexEl === 'all' || L.element === dexEl);
+    $('dexGrid').innerHTML = lines.length ? lines.map(L => {
+      const n = lineCount(dex, L), cur = stageOf(L, n), sh = shinyCount(dex, L) > 0;
+      return `<div class="dex-line">${L.list.map(F => cardHTML(F, F.stage <= cur, sh)).join('')}</div>`;
+    }).join('') : '<p class="dex-empty">이 속성의 캐릭터가 없어요.</p>';
   }
-  function monHTML(c, n) {
-    const R = RARITY[c.rarity];
-    const style = `--rc:${R.color};--rb:${R.bg}`;
-    if (!n) return `<div class="mon locked" style="${style}">
-        <span class="em"><span class="sil">${c.emoji}</span><span class="q">?</span></span>
-        <div class="n1">???</div><div class="d">Not found yet</div></div>`;
-    const f = formOf(c, n);
-    const dots = f.evolved ? '⭐ EVOLVED' : '●'.repeat(Math.min(n, EVOLVE_COUNT)) + '○'.repeat(Math.max(0, EVOLVE_COUNT - n));
-    return `<div class="mon got ${f.evolved ? 'evolved' : ''}" style="${style}">
-        <span class="rb">${R.label}</span><span class="cnt">×${n}</span>
-        <span class="em">${f.emoji}</span>
-        <div class="n1">${esc(f.name)}</div>
-        ${f.evolved ? `<div class="evo-from">${c.emoji} ${esc(c.name)} → ${f.emoji}</div>` : ''}
-        <div class="d">${esc(f.desc)}</div>
-        <div class="dots" title="진화까지">${dots}</div>
-      </div>`;
+  function cardHTML(F, got, sh) {
+    const L = F.line, E = elOf(L.element), R = RARITY[L.rarity] || RARITY.common;
+    const label = got ? `${no3(F.no)} ${F.name}, ${E.label} 속성, ${R.label}${sh ? ', 반짝이' : ''}` : `${no3(F.no)} 아직 못 만난 캐릭터`;
+    return `<button class="mcard ${got ? 'got' : 'locked'} r-${L.rarity} ${got && sh ? 'shiny' : ''}" style="--rc:${R.color}" data-no="${F.no}" aria-label="${esc(label)}">
+        <span class="no">${no3(F.no)}</span>${got ? `<span class="el" title="${E.label}">${E.icon}</span>` : ''}
+        <span class="art">${monSVG(F, got && sh)}</span>
+        <span class="nm fl">${got ? esc(F.name) : '???'}</span>
+      </button>`;
   }
+  $('dexFilter').onclick = e => { const b = e.target.closest('.elc'); if (!b) return; dexEl = b.dataset.el; renderDex(); };
+  $('dexGrid').onclick = e => { const b = e.target.closest('.mcard'); if (b) openMon(+b.dataset.no, false); };
+
+  // 자세히 보기
+  let monNo = 1, monShiny = false, monFocus = null;
+  function openMon(no, shinyView) {
+    if ($('monModal').classList.contains('hidden')) monFocus = document.activeElement;
+    monNo = no; monShiny = shinyView;
+    const F = FORMS[no - 1], L = F.line, E = elOf(L.element), R = RARITY[L.rarity] || RARITY.common;
+    const dex = myDex(), n = lineCount(dex, L), cur = stageOf(L, n), got = F.stage <= cur;
+    const sh = shinyCount(dex, L), view = got && shinyView && sh > 0;
+    const nx = nextEvolve(L, n);
+    let info;
+    if (got) info = `모은 수 <b>×${n}</b>${sh ? ` · 반짝이 <b>×${sh}</b>` : ''}<br>` +
+      (nx ? `<b>${nx - n}</b>마리 더 모으면 ${esc(L.list[cur + 1].name)}(으)로 진화해요` : F.stage === L.list.length - 1 && L.list.length > 1 ? '최종 진화 모습이에요 ✨' : L.list.length > 1 ? '이미 다음 모습으로 진화했어요' : '진화하지 않는 캐릭터예요');
+    else if (F.stage === 0) info = `아직 만나지 못했어요.<br>${E.icon} ${E.label} 속성 · ${R.label} — 뽑기에서 만날 수 있어요`;
+    else {
+      const prev = L.list[F.stage - 1], prevGot = F.stage - 1 <= cur;
+      info = `아직 만나지 못했어요.<br>${prevGot ? esc(prev.name) : '???'}을(를) ${EVOLVE_AT[F.stage - 1]}마리 모으면 진화해서 만날 수 있어요`;
+    }
+    const chain = L.list.length > 1 ? `<div class="evo-chain" aria-label="진화 단계">${L.list.map((G, i) =>
+      (i ? '<i aria-hidden="true">›</i>' : '') +
+      `<button class="${G.stage <= cur ? '' : 'locked'}" data-no="${G.no}" aria-current="${G.no === no}" aria-label="${no3(G.no)} ${G.stage <= cur ? esc(G.name) : '???'}">${monSVG(G, G.stage <= cur && view)}</button>`).join('')}</div>` : '';
+    const card = $('monCard');
+    card.className = `card mon-detail ${got ? '' : 'locked'} ${got ? 'r-' + L.rarity : ''}`;
+    card.innerHTML = `
+      <button class="x" id="mmClose" aria-label="닫기">×</button>
+      <div class="chips"><span class="no">${no3(F.no)}</span>${got ? `<span style="background:${E.color}">${E.icon} ${E.label} ${E.en}</span><span style="background:${R.color}">${R.label} ${R.en}</span>` : ''}</div>
+      <div class="big ${view ? 'shiny' : ''}">${monSVG(F, view)}</div>
+      <h3 class="fl" id="mmName">${got ? esc(F.name) : '???'}</h3>
+      ${got ? `<p class="d">${esc(F.desc)}</p>` : ''}
+      <div class="info">${info}</div>
+      ${chain}
+      <div class="btns">${got && sh ? `<button class="btn soft" id="mmShiny">${view ? '원래 모습 보기' : '✦ 반짝이 모습 보기'}</button>` : ''}</div>`;
+    $('monModal').classList.remove('hidden');
+    $('mmClose').onclick = closeMon;
+    if ($('mmShiny')) $('mmShiny').onclick = () => openMon(monNo, !monShiny);
+    card.querySelectorAll('.evo-chain button').forEach(b => b.onclick = () => openMon(+b.dataset.no, monShiny));
+    $('mmClose').focus();
+  }
+  function closeMon() {
+    $('monModal').classList.add('hidden');
+    const b = $('dexGrid').querySelector(`.mcard[data-no="${monNo}"]`);
+    (b || monFocus || $('dexBack')).focus();
+  }
+  $('monModal').addEventListener('click', e => { if (e.target.id === 'monModal') closeMon(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('monModal').classList.contains('hidden')) closeMon(); });
+
   function openDex(from) {
     dexHasMe = !setMe();
     dexReturn = from;
@@ -2685,7 +3159,7 @@ function initStudent() {
     if (o.drawn.length) {
       $('rGoal').innerHTML = (sad ? sad + '<br>' : '') + '🎁 이번 뽑기: ' + o.drawn.map(d => {
         const f = formOf(d.c, d.count), R = RARITY[d.c.rarity];
-        return `<b>${f.emoji} ${esc(f.name)}</b> <span class="rbadge" style="background:${R.color};font-size:.8rem">${R.label}</span>`;
+        return `<b>${topMini(f, d.shiny)} ${esc(f.name)}${d.shiny ? ' ✦' : ''}</b> <span class="rbadge" style="background:${R.color};font-size:.8rem">${R.label}</span>`;
       }).join(' ') + `<div class="prob">이번 점수의 뽑기 확률: ${probHTML(score)}</div>`;
       revealQueue(o.drawn.slice());
     } else {
@@ -2695,7 +3169,7 @@ function initStudent() {
   // 뽑기가 여러 번이면 하나씩 차례로 열어요
   function revealQueue(list) {
     const d = list.shift();
-    if (d) reveal(d.c, d.count, d.kind, list.length, () => revealQueue(list));
+    if (d) reveal(d, list.length, () => revealQueue(list));
   }
 
   function confetti(box, n) {
@@ -2713,48 +3187,95 @@ function initStudent() {
     }
   }
 
-  // 뽑기 연출: 선물 상자 → 터치 → 캐릭터 공개 (+ 진화)
+  // 뽑기 연출: 선물 상자 → 터치 → 캐릭터 공개 (+ 진화 · 전설 등장 · 반짝이)
   const DRAW_LABEL = { base: '캐릭터 뽑기!', mission: '미션 보상 뽑기!', stage: '스테이지 보상 뽑기!', badge: '배지 보상 뽑기!' };
-  function reveal(c, count, kind, remaining, onDone) {
-    const box = $('celebrate'), R = RARITY[c.rarity];
-    const isNew = count === 1, evolvedNow = count === EVOLVE_COUNT && c.evo;
-    box.className = 'celebrate ' + (c.rarity === 'common' ? '' : c.rarity);
-    box.querySelectorAll('.confetti').forEach(x => x.remove());
+  const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function sparkles(box, n) {
+    box.querySelectorAll('.sparkle').forEach(x => x.remove());
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('i');
+      d.className = 'sparkle'; d.textContent = '✦'; d.setAttribute('aria-hidden', 'true');
+      d.style.left = (8 + Math.random() * 84) + '%'; d.style.top = (8 + Math.random() * 80) + '%';
+      d.style.fontSize = (1 + Math.random() * 1.8) + 'rem';
+      d.style.color = i % 3 ? '#f2a900' : '#ff7ad9';
+      d.style.animationDelay = (Math.random() * .9) + 's';
+      box.appendChild(d);
+    }
+  }
+  function reveal(d, remaining, onDone) {
+    const { c, count, kind, shiny } = d;
+    const box = $('celebrate'), R = RARITY[c.rarity] || RARITY.common, E = elOf(c.element);
+    const from = d.from ?? -1, to = d.to ?? 0;
+    const isNew = from < 0, evolvedNow = from >= 0 && to > from;
+    const legend = c.rarity === 'legend';
+    box.className = 'celebrate ' + (c.rarity === 'common' ? '' : c.rarity) + (shiny ? ' shiny' : '');
+    box.querySelectorAll('.confetti, .sparkle').forEach(x => x.remove());
+    $('cIntro').classList.add('hidden');
     $('cStage1').classList.remove('hidden');
     $('cStage2').classList.add('hidden');
     $('cStage1').querySelector('.tag').textContent = DRAW_LABEL[kind] || DRAW_LABEL.base;
     $('cOk').textContent = remaining ? `다음 뽑기 열기 (${remaining}번 남음)` : '좋아요! 🎉';
     const em = $('cEmoji');
 
-    const open = () => {
+    const showForm = F => {
+      em.innerHTML = monSVG(F, shiny);
+      $('cNo').textContent = no3(F.no);
+      $('cName').textContent = F.name; $('cDesc').textContent = F.desc;
+    };
+    const restart = () => { em.className = 'em'; em.style.animation = 'none'; void em.offsetWidth; em.style.animation = ''; };
+    const showCard = () => {
+      $('cIntro').classList.add('hidden');
       $('cStage1').classList.add('hidden');
       $('cStage2').classList.remove('hidden');
       $('cRarity').textContent = `${R.label} · ${R.en}`;
       $('cRarity').style.background = R.color;
+      $('cEl').textContent = `${E.icon} ${E.label}`;
+      $('cEl').style.background = E.color;
       const tag = $('cTag');
-      tag.textContent = evolvedNow ? 'EVOLUTION!' : isNew ? 'NEW!' : `×${count}`;
-      tag.style.background = evolvedNow ? '#9b51e0' : isNew ? 'var(--bad)' : '#9a7b66';
-      const showForm = f => { em.textContent = f.emoji; $('cName').textContent = f.name; $('cDesc').textContent = f.desc; };
-      em.className = 'em'; em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
+      tag.textContent = shiny ? '✦ SHINY ✦' : evolvedNow ? 'EVOLUTION!' : isNew ? 'NEW!' : `×${count}`;
+      tag.style.background = shiny ? '#f2a900' : evolvedNow ? '#9b51e0' : isNew ? 'var(--bad)' : '#9a7b66';
+      restart();
+      const nx = nextEvolve(c, count);
+      const shinyNote = shiny ? `✦ ${SHINY_CHANCE}% 확률의 반짝이 모습! ` : '';
       if (evolvedNow) {
-        showForm(formOf(c, 1));
-        $('cInfo').textContent = `${c.name} 진화 중…!`;
+        const A = c.list[from], B = c.list[to];
+        showForm(A);
+        $('cInfo').textContent = `${A.name} 진화 중…!`;
         setTimeout(() => {
-          em.style.animation = 'none'; void em.offsetWidth; em.style.animation = '';
-          em.classList.add('morph');
-          setTimeout(() => showForm(formOf(c, count)), 650);
-          setTimeout(() => { $('cInfo').textContent = `✨ ${c.name} → ${c.evo.name} 진화 성공!`; confetti(box, 80); }, 900);
-        }, 1300);
+          restart(); em.classList.add('morph');
+          setTimeout(() => showForm(B), 650);
+          setTimeout(() => {
+            $('cInfo').textContent = `✨ ${A.name} → ${B.name} 진화 성공! 도감 ${no3(B.no)} 등록`;
+            confetti(box, 80);
+          }, 900);
+        }, calm() ? 300 : 1300);
       } else {
-        showForm(formOf(c, count));
-        if (count >= EVOLVE_COUNT && c.evo) $('cInfo').textContent = `이미 진화한 캐릭터예요! (모은 수 ×${count})`;
-        else if (c.evo) $('cInfo').textContent = `${isNew ? '도감에 등록! ' : ''}진화까지 ${EVOLVE_COUNT - count}마리 더 모아요 ${'●'.repeat(count)}${'○'.repeat(EVOLVE_COUNT - count)}`;
-        else $('cInfo').textContent = isNew ? '도감에 등록됐어요!' : `모은 수 ×${count}`;
-        if (isNew || c.rarity !== 'common') confetti(box, c.rarity === 'legend' ? 120 : 60);
+        const F = c.list[Math.max(0, to)];
+        showForm(F);
+        const prog = nx ? `진화까지 ${nx - count}마리 더 모아요 ${'●'.repeat(Math.min(count, nx))}${'○'.repeat(Math.max(0, nx - count))}` : '';
+        $('cInfo').textContent = shinyNote + (isNew ? `도감 ${no3(F.no)} 등록! ` : `모은 수 ×${count} · `) + (prog || (c.list.length > 1 ? '최종 진화 모습이에요!' : ''));
+        if (isNew || c.rarity !== 'common') confetti(box, legend ? 120 : 60);
       }
+      if (shiny) { sparkles(box, 26); Sound.shiny(); }
+      $('cOk').focus();
+    };
+    const open = () => {
+      if (!legend || calm()) { if (legend) Sound.legend(); showCard(); return; }
+      // 전설: 어두워지고 → 알파벳 고리가 돌며 모이고 → 빛이 터져요
+      $('cStage1').classList.add('hidden');
+      $('cIntro').classList.remove('hidden');
+      $('cRing').innerHTML = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map((ch, i) => `<span style="--a:${i * 360 / 26}deg">${ch}</span>`).join('');
+      box.classList.add('legend-intro');
+      Sound.legend();
+      setTimeout(() => {
+        box.classList.remove('legend-intro');
+        box.classList.add('flash');
+        showCard();
+        setTimeout(() => box.classList.remove('flash'), 800);
+      }, 2100);
     };
     $('cGift').onclick = open;
-    $('cOk').onclick = () => { box.classList.add('hidden'); if (onDone) setTimeout(onDone, 120); };
+    $('cOk').onclick = () => { box.classList.add('hidden'); box.classList.remove('flash', 'legend-intro'); if (onDone) setTimeout(onDone, 120); };
     box.classList.remove('hidden');
     $('cGift').focus();
   }
