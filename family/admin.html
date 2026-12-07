@@ -5,10 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>단어 관리 · 가족 단어장</title>
 <meta name="robots" content="noindex, nofollow">
-<meta name="theme-color" content="#f2f7ff">
-<link rel="icon" href="../assets/icons/site.svg" type="image/svg+xml">
-<link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png">
-<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<meta name="theme-color" content="#ea7a12">
+<link rel="manifest" href="admin.webmanifest">
+<link rel="icon" href="icons/admin-32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="icons/admin-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="icons/admin-apple-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="단어 관리">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="단어 관리">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
@@ -34,7 +40,9 @@
   .pill { display: inline-flex; align-items: center; min-height: 40px; padding: 4px 14px; border: 2px solid var(--rule); border-radius: 999px;
     background: var(--paper); color: var(--ink); text-decoration: none; font: inherit; font-size: 1rem; cursor: pointer; }
   .pill:hover { border-color: var(--ink); }
-  .who { color: var(--ink-soft); font-size: .95rem; text-align: right; }
+  .who { color: var(--ink-soft); font-size: .95rem; text-align: right; margin-left: auto; }
+  /* 홈 화면 앱으로 열면 이 화면만 쓰니 목록 링크는 숨겨요 */
+  @media (display-mode: standalone) { .back { display: none; } }
 
   /* 머리말: 4선 공책 위에 쓴 제목 */
   .page { background: linear-gradient(90deg, transparent 44px, #f7a7ab 44px, #f7a7ab 46px, transparent 46px), var(--paper);
@@ -140,7 +148,7 @@
 <body>
 <div class="wrap">
   <nav class="top" aria-label="계정">
-    <a class="pill" href="./">← 단어장 목록</a>
+    <a class="pill back" href="./">← 단어장 목록</a>
     <div class="who" id="who"></div>
   </nav>
 
@@ -151,14 +159,16 @@
 
   <main id="main">
     <!-- 로그인 -->
-    <section class="card" id="loginCard" aria-labelledby="loginH">
+    <p class="card note" id="checking" role="status" style="margin-top:0">로그인 확인 중…</p>
+
+    <section class="card" id="loginCard" aria-labelledby="loginH" hidden>
       <h2 id="loginH">🔐 선생님 계정으로 로그인</h2>
       <form id="loginForm" class="row" autocomplete="on">
         <label class="f">이메일<input type="email" id="email" autocomplete="username" required></label>
         <label class="f">비밀번호<input type="password" id="pass" autocomplete="current-password" required></label>
         <button class="btn" id="loginBtn" type="submit">로그인</button>
       </form>
-      <p class="note">영어 타자 게임 교사 패널과 같은 계정이에요. 이 계정으로 로그인해야만 단어를 고칠 수 있어요.</p>
+      <p class="note">영어 타자 게임 교사 패널과 같은 계정이에요. 이 계정으로 로그인해야만 단어를 고칠 수 있어요. 한 번 로그인하면 「로그아웃」을 누르기 전까지 이 기기에서 계속 로그인돼 있어요.</p>
       <p class="msg bad" id="loginMsg" role="alert" hidden></p>
     </section>
 
@@ -283,8 +293,10 @@
   /* ---------- 로그인 ---------- */
   async function boot() {
     try { fb = await FW.firebase(); }
-    catch (e) { show($('loginMsg'), 'Firebase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.', 'bad'); return; }
+    catch (e) { $('checking').hidden = true; $('loginCard').hidden = false; show($('loginMsg'), 'Firebase를 불러오지 못했어요. 인터넷 연결을 확인하고 새로 고침해 주세요.', 'bad'); return; }
+    // 로그인은 Firebase가 이 기기(IndexedDB)에 저장해 둬요 → 다음에 열어도 그대로 로그인돼 있어요
     fb.api.onAuthStateChanged(fb.auth, user => {
+      $('checking').hidden = true;
       const teacher = user && !user.isAnonymous && user.uid === FW.TEACHER_UID;
       if (user && !user.isAnonymous && !teacher) {
         show($('loginMsg'), '이 계정은 단어를 고칠 권한이 없어요. 선생님 계정으로 로그인해 주세요.', 'bad');
