@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>English Typing Game - 영어 타자 연습</title>
 <meta name="description" content="1분 동안 영어 단어·문장을 따라 치고 WPM과 정확도로 점수를 받아요. 반 전체 실시간 TOP 10 랭킹과 캐릭터 도감!">
-<meta name="theme-color" content="#ff9f5a">
+<meta name="theme-color" content="#f2f7ff">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%8C%A8%EF%B8%8F%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Jua&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
 
 <script>
 /* ======================================================================
@@ -165,260 +165,320 @@ const CHARACTERS = [
 </script>
 
 <style>
+  /* ===== 영어 4선 공책 테마 ===== */
   :root {
-    --bg: #fff6ec; --ink: #5a3d2b; --muted: #9a7b66; --card: #fff;
-    --brand: #ff9f5a; --brand-dark: #e8823a; --brand-soft: #ffd9b8;
-    --accent: #ffc94d; --line: #fbe3cf;
-    --ok: #2e9e5b; --bad: #e0483e;
-    --font: "Jua", "Fredoka", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    --desk: #f2f7ff; --paper: #fff;
+    --ink: #22305e; --ink-soft: #56658c; --ink-dark: #111a3d;
+    --rule: #b9d3f3; --rule-soft: #dde9f8;
+    --red: #ee4b55; --hi: #ffe45c;
+    --ok: #16a06a; --bad: #e23d48;
+    --font: "Andika", "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    --ko: "Jua", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    /* 4선: 맨 위 · 가운데(점선) · 빨간 기준선 · 맨 아래 (글자 크기 기준 위치) */
+    --l1: .56em; --l2: .95em; --l3: 1.35em; --l4: 1.58em;
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html { -webkit-text-size-adjust: 100%; }
   body {
-    margin: 0; font-family: var(--font); color: var(--ink); line-height: 1.45;
-    background-color: var(--bg);
-    background-image: radial-gradient(circle at 12px 12px, #ffe3cc 2.5px, transparent 3px);
-    background-size: 28px 28px;
+    margin: 0; font-family: var(--font); color: var(--ink); line-height: 1.45; word-break: keep-all; overflow-wrap: anywhere;
+    background: var(--desk);
     min-height: 100vh; min-height: 100dvh;
     padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 14px 14px 40px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 44px; }
   .hidden { display: none !important; }
   h1, h2, h3 { margin: 0; font-weight: normal; }
   button { font-family: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
 
-  header.top {
-    background: linear-gradient(135deg, #ffc89e, #ffa36a);
-    color: #fff; border-radius: 22px; padding: 16px 18px; margin-bottom: 14px;
-    box-shadow: 0 5px 0 #f5a46c; display: flex; align-items: center; gap: 12px;
+  /* 4선 공책 줄 — 여러 줄로 넘어가도 줄마다 반복돼요 */
+  .four-line {
+    --lh: 1.9em;
+    line-height: var(--lh);
+    background-image: linear-gradient(to bottom,
+      transparent var(--l1), var(--rule) var(--l1), var(--rule) calc(var(--l1) + 2px),
+      transparent calc(var(--l1) + 2px), transparent var(--l2),
+      var(--rule-soft) var(--l2), var(--rule-soft) calc(var(--l2) + 2px),
+      transparent calc(var(--l2) + 2px), transparent var(--l3),
+      var(--red) var(--l3), var(--red) calc(var(--l3) + 2px),
+      transparent calc(var(--l3) + 2px), transparent var(--l4),
+      var(--rule) var(--l4), var(--rule) calc(var(--l4) + 2px),
+      transparent calc(var(--l4) + 2px));
+    background-size: 100% var(--lh);
   }
-  header.top .logo { font-size: 2.2rem; }
-  header.top h1 { font-size: 1.45rem; }
-  header.top p { margin: 0; font-size: .9rem; opacity: .95; }
+
+  /* ---- 머리말: 공책 한 장 ---- */
+  header.top {
+    position: relative;
+    background:
+      linear-gradient(90deg, transparent 40px, #f7a7ab 40px, #f7a7ab 42px, transparent 42px),
+      var(--paper);
+    border-radius: 6px 20px 20px 6px;
+    padding: 12px 18px 16px 58px; margin-bottom: 18px;
+    box-shadow: 0 1px 0 var(--rule), 0 8px 0 -3px var(--rule-soft);
+  }
+  header.top::before {
+    content: ""; position: absolute; left: 12px; top: 16px; bottom: 16px; width: 14px;
+    background: radial-gradient(circle at 7px 7px, var(--desk) 6px, transparent 7px) 0 0 / 14px 32px repeat-y;
+  }
+  header.top .logo { display: none; }
+  header.top .back { font-family: var(--ko); font-size: .95rem; color: var(--ink-soft); text-decoration: none; }
+  header.top .back:hover { color: var(--ink); text-decoration: underline; }
+  header.top h1 { font-weight: 700; font-size: clamp(2rem, 8.4vw, 3rem); letter-spacing: -.01em; margin: 2px 0 2px; }
+  header.top p { margin: 0; font-family: var(--ko); font-size: 1rem; color: var(--ink-soft); }
 
   .card {
-    background: var(--card); border-radius: 20px; padding: 16px;
-    box-shadow: 0 4px 0 var(--line); margin-bottom: 14px; border: 2px solid var(--line);
+    background: var(--paper); border-radius: 18px; padding: 18px;
+    border: 2px solid var(--rule-soft); box-shadow: 0 4px 0 var(--rule-soft); margin-bottom: 16px;
   }
-  .card h2 { font-size: 1.15rem; margin-bottom: 10px; }
+  .card h2 { font-family: var(--ko); font-size: 1.2rem; margin-bottom: 12px; }
 
-  label.lbl { display: block; font-size: .9rem; color: var(--muted); margin-bottom: 4px; }
+  label.lbl { display: block; font-family: var(--ko); font-size: .95rem; color: var(--ink-soft); margin-bottom: 4px; }
   .row { display: flex; gap: 10px; }
   .row > * { min-width: 0; }
   input.txt {
-    width: 100%; font-family: inherit; font-size: 1.15rem; color: var(--ink);
-    padding: 12px 14px; border-radius: 14px; border: 2px solid var(--brand-soft);
-    background: #fffaf5; outline: none;
+    width: 100%; font-family: var(--font); font-size: 1.15rem; color: var(--ink);
+    padding: 12px 14px; border-radius: 12px; border: 2px solid var(--rule);
+    background: var(--paper); outline: none;
   }
-  input.txt:focus { border-color: var(--brand); background: #fff; }
+  input.txt::placeholder { color: #9aa7c6; }
+  input.txt:focus { border-color: var(--ink); box-shadow: 0 0 0 4px var(--hi); }
 
-  .seg { display: flex; gap: 8px; margin-top: 12px; }
+  .seg { display: flex; gap: 6px; margin-top: 14px; padding: 5px; background: var(--desk); border-radius: 14px; }
   .seg button {
-    flex: 1; padding: 12px 8px; font-size: 1.05rem; border-radius: 14px; cursor: pointer;
-    border: 2px solid var(--brand-soft); background: #fffaf5; color: var(--ink);
+    flex: 1; padding: 11px 8px; font-family: var(--ko); font-size: 1.08rem; border-radius: 10px; cursor: pointer;
+    border: 0; background: transparent; color: var(--ink-soft);
   }
-  .seg button.on { background: var(--brand-soft); border-color: var(--brand); }
+  .seg button.on { background: var(--paper); color: var(--ink); box-shadow: 0 2px 0 var(--rule); }
 
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    border: none; border-radius: 16px; padding: 13px 18px; font-size: 1.1rem; cursor: pointer;
-    background: var(--brand); color: #fff; box-shadow: 0 4px 0 var(--brand-dark);
+    border: 2px solid transparent; border-radius: 14px; padding: 12px 18px; min-height: 50px;
+    font-family: var(--ko); font-size: 1.1rem; cursor: pointer; text-decoration: none;
+    background: var(--ink); color: #fff; box-shadow: 0 4px 0 var(--ink-dark);
     transition: transform .08s;
   }
-  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--brand-dark); }
-  .btn.big { width: 100%; font-size: 1.35rem; padding: 16px; margin-top: 14px; }
-  .btn.soft { background: #fff; color: var(--ink); border: 2px solid var(--brand-soft); box-shadow: 0 4px 0 var(--line); }
-  .btn.danger { background: #ff6b6b; box-shadow: 0 4px 0 #d94b4b; }
+  .btn:hover { background: #2d3d74; }
+  .btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink-dark); }
+  .btn.big { width: 100%; font-size: 1.35rem; padding: 16px; margin-top: 6px; }
+  .btn.soft { background: var(--paper); color: var(--ink); border-color: var(--rule); box-shadow: 0 4px 0 var(--rule-soft); }
+  .btn.soft:hover { border-color: var(--ink); }
+  .btn.danger { background: var(--bad); box-shadow: 0 4px 0 #a8222c; }
   .btn:disabled { opacity: .5; cursor: default; }
   .btns { display: flex; gap: 10px; flex-wrap: wrap; }
   .btns .btn { flex: 1; }
-  .err { color: var(--bad); font-size: .9rem; min-height: 1.2em; margin-top: 6px; }
+  .err { color: var(--bad); font-family: var(--ko); font-size: .95rem; min-height: 1.2em; margin-top: 8px; }
 
-  .status { font-size: .85rem; color: var(--muted); text-align: center; margin: 4px 0 12px; }
+  .status { font-family: var(--ko); font-size: .9rem; color: var(--ink-soft); text-align: center; margin: 4px 0 14px; }
   .status b { color: var(--ink); font-weight: normal; }
 
-  /* ---- 랭킹 ---- */
+  /* ---- 랭킹: 공책 줄 위의 이름표 ---- */
   .rank { list-style: none; margin: 0; padding: 0; }
   .rank li {
-    display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px;
-    font-size: 1.02rem; transition: background .4s;
+    display: flex; align-items: center; gap: 10px; padding: 9px 8px;
+    border-bottom: 2px solid var(--rule-soft); font-size: 1.05rem;
   }
-  .rank li:nth-child(odd) { background: #fffaf5; }
-  .rank li.me { background: #fff1c9; outline: 2px solid var(--accent); }
+  .rank li:last-child { border-bottom: 0; }
+  .rank li.me { background: linear-gradient(transparent 12%, var(--hi) 12%, var(--hi) 88%, transparent 88%); }
   .rank li.up { animation: flash 1.6s ease; }
-  @keyframes flash { 0% { background: #c9f2d6; transform: scale(1.03); } 100% { transform: none; } }
-  .rank .no { width: 2em; text-align: center; font-size: 1.1rem; }
-  .rank .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .rank .ch { font-size: 1.2rem; }
-  .rank .sc { font-family: "Fredoka", var(--font); font-weight: 600; color: var(--brand-dark); }
-  .rank .sub { font-size: .75rem; color: var(--muted); margin-left: 4px; }
-  .empty { color: var(--muted); text-align: center; padding: 14px; font-size: .95rem; }
+  @keyframes flash { 0% { background: #c6f1dc; } 100% { background: transparent; } }
+  .rank .no { width: 2em; text-align: center; font-weight: 700; font-size: 1.1rem; color: var(--ink-soft); }
+  .rank .nm { flex: 1; font-family: var(--ko); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rank .ch { font-size: 1.25rem; }
+  .rank .sc { font-weight: 700; font-size: 1.15rem; text-align: right; }
+  .rank .sub { display: block; font-weight: 400; font-size: .75rem; color: var(--ink-soft); }
+  .empty { color: var(--ink-soft); font-family: var(--ko); text-align: center; padding: 16px; font-size: 1rem; }
 
   /* ---- 게임 화면 ---- */
-  #play .wrap { padding-top: 10px; }
-  .hud { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  #play .wrap { padding-top: 12px; }
+  .hud { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
   .timer {
-    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 1.6rem;
-    background: #fff; border-radius: 14px; padding: 4px 14px; border: 2px solid var(--line); min-width: 3.4em; text-align: center;
+    font-weight: 700; font-size: 1.7rem; line-height: 1;
+    width: 3.2rem; height: 3.2rem; display: grid; place-items: center;
+    background: var(--paper); border-radius: 50%; border: 3px solid var(--ink);
   }
   .timer.low { color: #fff; background: var(--bad); border-color: var(--bad); }
-  .bar { flex: 1; height: 12px; background: #f3e2d2; border-radius: 8px; overflow: hidden; }
-  .bar > i { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .2s linear; }
-  .live { display: flex; gap: 8px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
-  .pill { background: #fff; border: 2px solid var(--line); border-radius: 999px; padding: 3px 12px; font-size: .95rem; }
-  .pill b { font-family: "Fredoka", var(--font); font-weight: 600; color: var(--brand-dark); }
+  .bar { flex: 1; height: 14px; background: var(--rule-soft); border-radius: 8px; overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 100%; background: var(--hi); border-right: 3px solid var(--ink); transition: width .2s linear; }
+  .live { display: flex; gap: 18px; justify-content: center; margin-bottom: 12px; flex-wrap: wrap; font-family: var(--ko); color: var(--ink-soft); }
+  .pill b { font-family: var(--font); font-weight: 700; font-size: 1.25rem; color: var(--ink); margin-left: 2px; }
 
   .stage {
-    background: #fff; border-radius: 22px; border: 3px solid var(--brand-soft);
-    padding: 22px 14px; text-align: center; box-shadow: 0 5px 0 var(--line); cursor: text;
+    background: var(--paper); border-radius: 20px; border: 2px solid var(--rule-soft);
+    padding: 18px 18px 16px; text-align: center; box-shadow: 0 4px 0 var(--rule-soft); cursor: text;
   }
   .target {
-    font-family: "Fredoka", "Consolas", monospace; font-weight: 600;
-    font-size: clamp(1.9rem, 9vw, 3.2rem); letter-spacing: .02em; line-height: 1.25;
-    word-break: break-word; min-height: 1.3em;
+    font-family: "Andika", sans-serif; font-weight: 700;
+    font-size: clamp(2.3rem, 11vw, 3.8rem); letter-spacing: .02em;
+    word-break: break-word; min-height: 1.9em;
   }
-  .target.sentence { font-size: clamp(1.4rem, 6.2vw, 2.3rem); }
-  .target span { border-radius: 4px; }
+  .target.sentence { font-size: clamp(1.6rem, 7vw, 2.5rem); }
+  .target span { border-radius: 3px; }
   .target .ok { color: var(--ok); }
-  .target .bad { color: #fff; background: var(--bad); }
-  .target .cur { border-bottom: 4px solid var(--brand); animation: blink 1s steps(2) infinite; }
-  .target .rest { color: #b9a596; }
-  @keyframes blink { 50% { border-bottom-color: transparent; } }
-  .nexts { margin-top: 8px; color: #c8b5a6; font-size: 1.05rem; min-height: 1.4em; }
+  .target .bad { color: var(--bad); background: linear-gradient(transparent 18%, #ffdfe2 18%, #ffdfe2 96%, transparent 96%); }
+  .target .cur { background: linear-gradient(transparent 52%, var(--hi) 52%, var(--hi) 92%, transparent 92%); }
+  .target .rest { color: #9aa7c6; }
+  .nexts { margin-top: 6px; color: #8d9abb; font-size: 1.05rem; min-height: 1.4em; }
   .typebox { margin-top: 14px; }
-  .typebox input { text-align: center; font-family: "Fredoka", var(--font); font-size: 1.4rem; }
+  .typebox input { text-align: center; font-size: 1.45rem; border-width: 3px; }
   .typebox input.shake { animation: shake .25s; border-color: var(--bad); }
   @keyframes shake { 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
-  .hint { text-align: center; color: var(--muted); font-size: .85rem; margin-top: 8px; }
+  .hint { text-align: center; font-family: var(--ko); color: var(--ink-soft); font-size: .92rem; margin-top: 10px; }
 
   .countdown {
     position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
-    background: rgba(255, 246, 236, .85); z-index: 30; pointer-events: none;
-    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 7rem; color: var(--brand);
+    background: rgba(242, 247, 255, .9); z-index: 30; pointer-events: none;
+    font-weight: 700; font-size: 8rem; color: var(--ink);
   }
   .countdown span { animation: pop .8s ease; }
   @keyframes pop { 0% { transform: scale(.3); opacity: 0; } 40% { transform: scale(1.15); opacity: 1; } 100% { transform: scale(1); } }
 
   /* ---- 결과 ---- */
-  .result-score { text-align: center; }
-  .result-score .big {
-    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 4rem; color: var(--brand-dark); line-height: 1.1;
+  .result-score { text-align: center; position: relative; padding-top: 22px; }
+  .result-score .head { font-family: var(--ko); font-size: 1.15rem; color: var(--ink-soft); }
+  .result-score .big { font-weight: 700; font-size: 5rem; line-height: 1; margin-top: 6px; }
+  .result-score .unit { font-family: var(--ko); font-size: 1.1rem; }
+  .result-score .best { font-family: var(--ko); color: var(--ink-soft); margin-top: 4px; }
+  /* 선생님 도장: 최고 기록일 때 쾅! */
+  .stamp {
+    position: absolute; top: 14px; right: 14px;
+    width: 92px; height: 92px; border-radius: 50%;
+    border: 4px solid var(--red); box-shadow: inset 0 0 0 3px #fff, inset 0 0 0 5px var(--red);
+    color: var(--red); font-family: var(--ko); line-height: 1.1;
+    display: grid; place-content: center; text-align: center; font-size: 1.05rem;
+    transform: rotate(-14deg); opacity: .92;
+    animation: stamp .45s cubic-bezier(.3,1.5,.6,1) both;
   }
-  .result-score .best { color: var(--muted); }
-  .newbest { display: inline-block; background: var(--accent); color: #fff; border-radius: 999px; padding: 2px 12px; margin-top: 4px; animation: pop .6s; }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
-  .stat { background: #fffaf5; border-radius: 14px; padding: 10px 4px; text-align: center; border: 2px solid var(--line); }
-  .stat b { display: block; font-family: "Fredoka", var(--font); font-weight: 600; font-size: 1.5rem; }
-  .stat small { color: var(--muted); }
-  .nextgoal { margin-top: 12px; text-align: center; font-size: .95rem; }
-  .goalbar { height: 10px; background: #f3e2d2; border-radius: 8px; overflow: hidden; margin-top: 6px; }
-  .goalbar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--accent), var(--brand)); }
+  .stamp small { font-size: .7rem; }
+  @keyframes stamp { 0% { transform: rotate(-14deg) scale(2.2); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .92; } }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 16px; border-top: 2px solid var(--rule-soft); border-bottom: 2px solid var(--rule-soft); }
+  .stat { padding: 10px 4px; text-align: center; }
+  .stat + .stat { border-left: 2px solid var(--rule-soft); }
+  .stat b { display: block; font-weight: 700; font-size: 1.6rem; }
+  .stat small { font-family: var(--ko); color: var(--ink-soft); font-size: .9rem; }
+  .nextgoal { margin-top: 14px; text-align: center; font-family: var(--ko); font-size: 1rem; }
+  .goalbar { height: 10px; background: var(--rule-soft); border-radius: 8px; overflow: hidden; margin-top: 6px; }
+  .goalbar > i { display: block; height: 100%; background: #ffd400; border-radius: 8px; }
 
   /* ---- 도감 ---- */
-  .dex-sum { text-align: center; }
-  .dex-sum .rate { font-family: "Fredoka", var(--font); font-weight: 600; font-size: 2.2rem; color: var(--brand-dark); }
-  .dex-sum .rate small { font-size: 1.1rem; color: var(--muted); }
-  .dex-group { margin: 18px 0 8px; font-size: 1.1rem; display: flex; align-items: center; gap: 8px; }
-  .dex-group .cnt { font-size: .85rem; color: var(--muted); }
+  .dex-sum { text-align: center; font-family: var(--ko); }
+  .dex-sum .rate { font-family: var(--font); font-weight: 700; font-size: 2.6rem; line-height: 1.2; }
+  .dex-sum .rate small { font-size: 1.2rem; color: var(--ink-soft); }
+  .dex-group { margin: 22px 0 10px; font-size: 1.15rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+  .dex-group .cnt { font-weight: 400; font-size: .9rem; color: var(--ink-soft); }
   .dex { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
   .mon {
-    border-radius: 18px; padding: 12px 8px 10px; text-align: center; border: 3px solid var(--rc, #ddd);
-    box-shadow: 0 4px 0 rgba(0,0,0,.06); position: relative; background: var(--rb, #fff);
+    border-radius: 14px; padding: 14px 8px 10px; text-align: center;
+    border: 2px solid var(--rule-soft); border-top: 6px solid var(--rc, #ddd);
+    position: relative; background: var(--paper);
   }
   .mon .em { font-size: 3.2rem; line-height: 1.2; display: block; position: relative; }
-  .mon .rb { position: absolute; top: 6px; left: 8px; font-size: .7rem; color: #fff; background: var(--rc); border-radius: 999px; padding: 0 7px; }
-  .mon .cnt { position: absolute; top: 6px; right: 8px; font-size: .75rem; color: var(--muted); }
-  .mon .n1 { font-family: "Fredoka", var(--font); font-weight: 600; font-size: 1.05rem; }
-  .mon .d { font-family: "Fredoka", var(--font); font-size: .78rem; margin-top: 4px; color: #6b5444; line-height: 1.3; }
+  .mon .rb { position: absolute; top: 6px; left: 8px; font-family: var(--ko); font-size: .72rem; color: #fff; background: var(--rc); border-radius: 999px; padding: 0 7px; }
+  .mon .cnt { position: absolute; top: 6px; right: 8px; font-size: .8rem; color: var(--ink-soft); }
+  .mon .n1 { font-weight: 700; font-size: 1.05rem; }
+  .mon .d { font-size: .8rem; margin-top: 4px; color: var(--ink-soft); line-height: 1.35; }
   .mon .dots { margin-top: 6px; font-size: .8rem; letter-spacing: 2px; color: var(--rc); }
-  .mon .evo-from { font-size: .75rem; color: var(--muted); }
-  .mon.locked { --rc: #e0d5ca; background: #f4ede6; }
-  .mon.locked .sil { filter: brightness(0); opacity: .16; }
-  .mon.locked .q {
-    position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
-    font-family: "Fredoka", var(--font); font-weight: 600; font-size: 2rem; color: #a8968a;
-  }
-  .mon.locked .n1 { color: #b9a596; }
-  .mon.got .em { animation: bob 2.4s ease-in-out infinite; }
-  .mon.evolved { box-shadow: 0 0 0 3px #fff, 0 0 16px var(--rc); }
+  .mon .evo-from { font-size: .75rem; color: var(--ink-soft); }
+  .mon.locked { --rc: var(--rule); background: var(--desk); border-style: dashed; border-top-style: solid; }
+  .mon.locked .sil { filter: brightness(0); opacity: .12; }
+  .mon.locked .q { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 2rem; color: #9aa7c6; }
+  .mon.locked .n1, .mon.locked .d { color: #9aa7c6; }
+  .mon.got { background: var(--rb, #fff); }
+  .mon.evolved { box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--rc); }
   .mon.evolved .em::after { content: "✨"; position: absolute; font-size: 1.2rem; right: 18%; top: 0; }
   @keyframes bob { 50% { transform: translateY(-5px); } }
-  .mini-dex { text-align: center; margin: 10px 0 2px; font-size: .95rem; }
-  .mini-dex .goalbar { max-width: 260px; margin: 4px auto 0; }
-  .rbadge { display: inline-block; color: #fff; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
-  .prob { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 6px; font-size: .8rem; }
+  .mini-dex { text-align: center; margin: 14px 0 2px; font-family: var(--ko); font-size: 1rem; }
+  .mini-dex b { font-family: var(--font); }
+  .mini-dex .goalbar { max-width: 260px; margin: 6px auto 0; }
+  .rbadge { display: inline-block; color: #fff; font-family: var(--ko); font-weight: 400; border-radius: 999px; padding: 2px 12px; font-size: 1rem; }
+  .prob { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-top: 8px; font-size: .82rem; }
   .prob span { border-radius: 999px; padding: 1px 8px; color: #fff; }
 
-  /* ---- 축하 ---- */
+  /* ---- 뽑기 연출 ---- */
   .celebrate {
     position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-    background: radial-gradient(circle, rgba(255,230,180,.97), rgba(255,170,110,.97)); overflow: hidden;
-    padding: 20px;
+    background: radial-gradient(circle, #ffffff, #bfe0ff); overflow: hidden; padding: 20px;
   }
   .celebrate .box { text-align: center; position: relative; z-index: 2; }
-  .celebrate .tag { font-size: 1.4rem; color: #fff; background: var(--bad); border-radius: 999px; padding: 4px 18px; display: inline-block; animation: pop .6s .2s both; }
+  .celebrate .tag { font-family: var(--ko); font-size: 1.35rem; color: #fff; background: var(--bad); border-radius: 999px; padding: 4px 18px; display: inline-block; animation: pop .6s .2s both; }
   .celebrate .em {
     font-size: 9rem; line-height: 1.15; display: block; margin: 10px 0;
     animation: hatch 1.2s cubic-bezier(.2,1.6,.4,1) both, bob 2.4s 1.2s ease-in-out infinite;
-    filter: drop-shadow(0 10px 0 rgba(0,0,0,.08));
+    filter: drop-shadow(0 10px 0 rgba(34,48,94,.1));
   }
   @keyframes hatch { 0% { transform: scale(0) rotate(-200deg); } 100% { transform: scale(1) rotate(0); } }
   .celebrate .rays {
     position: absolute; width: 900px; height: 900px; left: 50%; top: 50%; margin: -450px 0 0 -450px; z-index: 1;
-    background: repeating-conic-gradient(rgba(255,255,255,.35) 0 10deg, transparent 10deg 20deg);
+    background: repeating-conic-gradient(rgba(255,255,255,.5) 0 10deg, transparent 10deg 20deg);
     animation: spin 14s linear infinite; border-radius: 50%;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .celebrate h2 { font-family: "Fredoka", var(--font); font-weight: 600; font-size: 2.4rem; color: var(--ink); }
-  .celebrate p { margin: 4px 0 18px; color: var(--ink); }
-  .celebrate .desc { font-family: "Fredoka", var(--font); font-size: 1.1rem; max-width: 340px; margin: 6px auto 4px; }
-  .celebrate .info { font-size: 1rem; margin-bottom: 16px; color: var(--ink); }
-  .celebrate .gift { font-size: 9rem; line-height: 1.15; display: block; margin: 10px 0; cursor: pointer; animation: wobble .9s ease-in-out infinite; background: none; border: none; padding: 0; }
-  .celebrate .gift:focus-visible { outline: 4px solid #fff; border-radius: 20px; }
+  .celebrate h2 { font-weight: 700; font-size: 2.6rem; color: var(--ink); margin-top: 6px; }
+  .celebrate p { margin: 4px 0 18px; font-family: var(--ko); color: var(--ink); }
+  .celebrate .desc { font-size: 1.15rem; max-width: 340px; margin: 6px auto 4px; }
+  .celebrate .info { font-family: var(--ko); font-size: 1rem; margin-bottom: 18px; color: var(--ink); }
+  .celebrate .gift { font-size: 9rem; line-height: 1.15; display: block; margin: 10px auto; cursor: pointer; animation: wobble .9s ease-in-out infinite; background: none; border: none; padding: 0; }
+  .celebrate .gift:focus-visible { outline: 4px solid var(--ink); border-radius: 20px; }
   @keyframes wobble { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-12deg) scale(1.05); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg) scale(1.08); } 80% { transform: rotate(4deg); } }
   .celebrate .em.morph { animation: morph 1.4s ease both; }
   @keyframes morph { 0% { transform: scale(1); filter: brightness(1); } 45% { transform: scale(1.3); filter: brightness(6); } 55% { transform: scale(.6); filter: brightness(6); } 100% { transform: scale(1); filter: brightness(1); } }
-  .celebrate.legend { background: radial-gradient(circle, rgba(255,245,190,.97), rgba(242,169,0,.97)); }
-  .celebrate.epic { background: radial-gradient(circle, rgba(240,225,255,.97), rgba(155,81,224,.95)); }
-  .celebrate.rare { background: radial-gradient(circle, rgba(225,240,255,.97), rgba(59,139,235,.95)); }
+  .celebrate.legend { background: radial-gradient(circle, #fffbe0, #ffc93d); }
+  .celebrate.epic { background: radial-gradient(circle, #f7efff, #b98bf0); }
+  .celebrate.rare { background: radial-gradient(circle, #eef6ff, #6aa9f2); }
   .confetti { position: absolute; top: -20px; width: 10px; height: 16px; z-index: 1; animation: fall linear forwards; }
   @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
 
   /* ---- 모달 ---- */
-  .modal { position: fixed; inset: 0; z-index: 60; background: rgba(40,25,15,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .modal { position: fixed; inset: 0; z-index: 60; background: rgba(34,48,94,.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
   .modal .card { width: 100%; max-width: 380px; margin: 0; color: var(--ink); }
   .modal input.txt { margin-bottom: 8px; font-size: 1rem; }
 
-  /* ---- 교사용 TV 화면 ---- */
-  body.tv { background: #2b1d14; background-image: radial-gradient(circle at 20px 20px, #3a281c 3px, transparent 4px); background-size: 40px 40px; color: #fff; }
-  #teacher { padding: 2.2vh 3vw; min-height: 100vh; display: flex; flex-direction: column; }
-  .tv-head { display: flex; align-items: center; gap: 2vw; margin-bottom: 2vh; }
-  .tv-head h1 { font-size: clamp(1.8rem, 4.2vw, 4rem); color: #ffc89e; }
-  .tv-head .live-dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: #4cd97b; margin-right: .3em; animation: pulse 1.4s infinite; }
+  /* ---- 교사용 TV 화면: 교실 칠판 ---- */
+  body.tv {
+    --chalk: #f4f6ee; --chalk-soft: #b9cfc2; --chalk-yellow: #ffe27a;
+    background: #1f4a3b radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.06), transparent 60%);
+    color: var(--chalk);
+  }
+  #teacher { padding: 2.4vh 3vw; min-height: 100vh; display: flex; flex-direction: column; border-bottom: 2.2vh solid #b98a57; }
+  .tv-head { display: flex; align-items: center; gap: 2vw; margin-bottom: 2.4vh; }
+  .tv-head h1 { font-weight: 700; font-size: clamp(1.8rem, 4.4vw, 4.2rem); color: var(--chalk); border-bottom: .12em solid var(--chalk-yellow); line-height: 1.15; }
+  .tv-head .live-dot { display: inline-block; width: .6em; height: .6em; border-radius: 50%; background: var(--chalk-soft); margin-right: .3em; }
+  .tv-head .live-dot.ok { background: #6ff0a4; animation: pulse 1.4s infinite; }
+  .tv-head .live-dot.err { background: #ff5a63; box-shadow: 0 0 0 .15em rgba(255,90,99,.35); }
   @keyframes pulse { 50% { opacity: .3; } }
-  .tv-head .meta { margin-left: auto; text-align: right; font-size: clamp(1rem, 1.8vw, 1.7rem); color: #e9cdb7; }
-  .tv-rank { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: 1.2vh 2vw; grid-template-columns: 1fr; }
+  .tv-head .meta { margin-left: auto; text-align: right; font-family: var(--ko); font-size: clamp(1rem, 1.8vw, 1.7rem); color: var(--chalk-soft); }
+  .tv-rank { list-style: none; margin: 0; padding: 0; flex: 1; display: grid; gap: 1.2vh 3vw; grid-template-columns: 1fr; }
   @media (min-aspect-ratio: 4/3) { .tv-rank { grid-template-columns: 1fr 1fr; grid-template-rows: repeat(5, 1fr); grid-auto-flow: column; } }
   .tv-rank li {
-    display: flex; align-items: center; gap: 1.5vw; background: rgba(255,255,255,.08); border-radius: 2vh;
-    padding: 1vh 1.6vw; font-size: clamp(1.3rem, 3vw, 3.2rem); min-height: 7vh; transition: background .5s;
+    display: flex; align-items: center; gap: 1.5vw;
+    border-bottom: .3vh dashed rgba(244,246,238,.35); border-radius: 1.4vh;
+    padding: .8vh 1.4vw; font-size: clamp(1.3rem, 3vw, 3.2rem); min-height: 7vh;
   }
   .tv-rank li.up { animation: tvflash 2s ease; }
-  @keyframes tvflash { 0% { background: rgba(76,217,123,.55); transform: scale(1.04); } 100% { transform: none; } }
-  .tv-rank li.r1 { background: linear-gradient(90deg, rgba(255,201,77,.45), rgba(255,201,77,.12)); }
-  .tv-rank li.r2 { background: linear-gradient(90deg, rgba(220,220,230,.35), rgba(220,220,230,.08)); }
-  .tv-rank li.r3 { background: linear-gradient(90deg, rgba(222,150,100,.4), rgba(222,150,100,.1)); }
-  .tv-rank .no { width: 2.2em; text-align: center; }
-  .tv-rank .nm { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .tv-rank .sc { font-family: "Fredoka", var(--font); font-weight: 600; color: #ffc94d; }
-  .tv-rank .sub { font-size: .45em; color: #e9cdb7; display: block; text-align: right; }
-  .tv-rank .empty { grid-column: 1 / -1; color: #e9cdb7; font-size: 2rem; text-align: center; align-self: center; }
-  .tv-legend { display: flex; justify-content: center; gap: 2.5vw; margin: 2vh 0 1vh; font-size: clamp(.9rem, 1.6vw, 1.5rem); color: #e9cdb7; flex-wrap: wrap; }
-  .tv-legend span b { font-size: 1.6em; vertical-align: middle; }
-  .tv-tools { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; opacity: .35; transition: opacity .3s; }
+  @keyframes tvflash { 0% { background: rgba(111,240,164,.4); transform: scale(1.03); } 100% { transform: none; } }
+  .tv-rank li.r1 { background: rgba(255,226,122,.2); }
+  .tv-rank li.r2 { background: rgba(244,246,238,.12); }
+  .tv-rank li.r3 { background: rgba(255,176,120,.15); }
+  .tv-rank .no { width: 2.2em; text-align: center; font-weight: 700; }
+  .tv-rank .nm { flex: 1; font-family: var(--ko); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tv-rank .sc { font-weight: 700; color: var(--chalk-yellow); text-align: right; }
+  .tv-rank .sub { font-size: .42em; font-weight: 400; color: var(--chalk-soft); display: block; }
+  .tv-rank .empty { grid-column: 1 / -1; grid-row: 1 / -1; border: 0; justify-content: center; color: var(--chalk-soft); font-size: clamp(1.4rem, 3vw, 2.6rem); align-self: center; }
+  .tv-legend { display: flex; justify-content: center; gap: 2.5vw; margin: 2vh 0 1vh; font-family: var(--ko); font-size: clamp(.9rem, 1.6vw, 1.5rem); color: var(--chalk-soft); flex-wrap: wrap; }
+  .tv-tools { display: flex; gap: 10px; justify-content: flex-end; flex-wrap: wrap; opacity: .4; transition: opacity .3s; }
   .tv-tools:hover, .tv-tools:focus-within { opacity: 1; }
-  .tv-tools .btn { font-size: .95rem; padding: 8px 14px; }
-  .tv-tools .who { align-self: center; font-size: .85rem; color: #e9cdb7; margin-right: auto; }
+  .tv-tools .btn { font-size: .95rem; padding: 8px 14px; min-height: 40px; }
+  .tv-tools .btn.soft { background: transparent; color: var(--chalk); border-color: rgba(244,246,238,.5); box-shadow: none; }
+  .tv-tools .who { align-self: center; font-size: .85rem; color: var(--chalk-soft); margin-right: auto; }
+
+  @media (max-width: 420px) {
+    header.top { padding-left: 48px; background: linear-gradient(90deg, transparent 32px, #f7a7ab 32px, #f7a7ab 34px, transparent 34px), var(--paper); }
+    header.top::before { left: 8px; }
+    .stamp { width: 78px; height: 78px; font-size: .9rem; top: 10px; right: 10px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
+  }
 </style>
 </head>
 <body>
@@ -427,15 +487,13 @@ const CHARACTERS = [
 <section id="home" class="hidden">
   <div class="wrap">
     <header class="top">
-      <div class="logo">⌨️</div>
-      <div>
-        <h1>English Typing Game</h1>
-        <p><span id="secLabel">60</span>초 동안 영어를 따라 쳐 보세요! 한 판마다 캐릭터 뽑기 🎁</p>
-      </div>
+      <a class="back" href="../index.html">English Class 목록으로</a>
+      <h1 class="four-line">Typing Game</h1>
+      <p><span id="secLabel">60</span>초 동안 화면의 영어를 따라 쳐요. 정확하게 치면 한 판마다 캐릭터를 1마리 뽑아요.</p>
     </header>
 
     <div class="card">
-      <h2>👤 내 이름 정하기</h2>
+      <h2>내 이름 정하기</h2>
       <div class="row">
         <div style="flex:0 0 90px">
           <label class="lbl" for="num">번호</label>
@@ -447,25 +505,25 @@ const CHARACTERS = [
         </div>
       </div>
       <div class="seg" role="radiogroup" aria-label="모드">
-        <button type="button" data-mode="words" class="on" role="radio" aria-checked="true">🔤 단어</button>
-        <button type="button" data-mode="sentences" role="radio" aria-checked="false">📝 문장</button>
+        <button type="button" data-mode="words" class="on" role="radio" aria-checked="true">단어 Words</button>
+        <button type="button" data-mode="sentences" role="radio" aria-checked="false">문장 Sentences</button>
       </div>
       <div class="err" id="homeErr"></div>
-      <button class="btn big" id="startBtn">▶ 게임 시작</button>
+      <button class="btn big" id="startBtn">게임 시작</button>
       <div class="mini-dex" id="homeMiniDex" aria-label="수집률"></div>
       <div class="btns" style="margin-top:8px">
-        <button class="btn soft" id="dexBtn">📖 캐릭터 도감</button>
+        <button class="btn soft" id="dexBtn">📖 내 캐릭터 도감</button>
       </div>
     </div>
 
     <div class="status" id="netStatus">연결 중…</div>
 
     <div class="card">
-      <h2>🏆 우리 반 TOP 10 <small style="color:var(--muted);font-size:.8rem">(실시간)</small></h2>
+      <h2>🏆 우리 반 TOP 10 <small style="color:var(--ink-soft);font-size:.85rem">실시간</small></h2>
       <ol class="rank" id="homeRank"><li class="empty">불러오는 중…</li></ol>
     </div>
 
-    <p style="text-align:center"><a href="?teacher" style="color:var(--muted);font-size:.85rem">👩‍🏫 교사용 랭킹 화면</a></p>
+    <p style="text-align:center;font-family:var(--ko)"><a href="?teacher" style="color:var(--ink-soft);font-size:.9rem">교사용 TV 랭킹 화면 열기</a></p>
   </div>
 </section>
 
@@ -483,14 +541,14 @@ const CHARACTERS = [
       <span class="pill">완료 <b id="liveDone">0</b></span>
     </div>
     <div class="stage" id="stage">
-      <div class="target" id="target"></div>
+      <div class="target four-line" id="target"></div>
       <div class="nexts" id="nexts"></div>
     </div>
     <div class="typebox">
       <input id="typeInput" class="txt" type="text" autocomplete="off" autocorrect="off" autocapitalize="none"
              spellcheck="false" enterkeyhint="next" aria-label="여기에 입력하세요" placeholder="여기에 입력!">
     </div>
-    <div class="hint">글자를 모두 맞게 치면 자동으로 다음 문제로 넘어가요. 틀린 글자는 지우고 다시 쳐요.</div>
+    <div class="hint">다 맞게 치면 저절로 다음 문제로 넘어가요. 틀린 글자는 지우고 다시 쳐요.</div>
   </div>
   <div class="countdown hidden" id="countdown"></div>
 </section>
@@ -499,9 +557,9 @@ const CHARACTERS = [
 <section id="result" class="hidden">
   <div class="wrap">
     <div class="card result-score">
-      <div style="font-size:1.1rem">⏰ 시간 끝!</div>
+      <div class="head">시간 끝! 이번 점수는</div>
       <div class="big" id="rScore">0</div>
-      <div>점</div>
+      <div class="unit">점</div>
       <div id="rNewBest"></div>
       <div class="best" id="rBest"></div>
       <div class="stats">
@@ -512,9 +570,9 @@ const CHARACTERS = [
       <div class="nextgoal" id="rGoal"></div>
       <div class="err" id="rSaveMsg" style="color:var(--muted)"></div>
       <div class="btns" style="margin-top:12px">
-        <button class="btn" id="againBtn">🔁 다시 하기</button>
+        <button class="btn" id="againBtn">다시 하기</button>
         <button class="btn soft" id="rDexBtn">📖 도감</button>
-        <button class="btn soft" id="homeBtn">🏠 처음으로</button>
+        <button class="btn soft" id="homeBtn">처음으로</button>
       </div>
     </div>
     <div class="card">
@@ -528,12 +586,12 @@ const CHARACTERS = [
 <section id="dexView" class="hidden">
   <div class="wrap">
     <header class="top">
-      <div class="logo">📖</div>
-      <div><h1>캐릭터 도감</h1><p id="dexSub">한 판마다 1마리 뽑기!</p></div>
+      <h1 class="four-line" style="font-family:var(--ko);font-weight:400">캐릭터 도감</h1>
+      <p id="dexSub">한 판마다 1마리 뽑기!</p>
     </header>
     <div class="card dex-sum" id="dexSum"></div>
     <div id="dexGrid"></div>
-    <button class="btn big soft" id="dexBack">← 돌아가기</button>
+    <button class="btn big soft" id="dexBack">돌아가기</button>
   </div>
 </section>
 
@@ -541,8 +599,8 @@ const CHARACTERS = [
 <section id="teacher" class="hidden">
   <div class="tv-head">
     <div style="font-size:clamp(2rem,5vw,5rem)">🏆</div>
-    <h1>TYPING TOP 10</h1>
-    <div class="meta"><span class="live-dot"></span><span id="tvStatus">연결 중…</span><br><span id="tvCount"></span></div>
+    <h1>Typing Top 10</h1>
+    <div class="meta"><span class="live-dot" id="tvDot" aria-hidden="true"></span><span id="tvStatus">연결 중…</span><br><span id="tvCount"></span></div>
   </div>
   <ol class="tv-rank" id="tvRank"></ol>
   <div class="tv-legend" id="tvLegend"></div>
@@ -704,7 +762,7 @@ function renderRank(el, top, ups, meKey) {
       <span class="no">${MEDAL[i] || i + 1}</span>
       <span class="ch">${topCharEmoji(p.dex)}</span>
       <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
-      <span class="sc">${p.best}<span class="sub">${p.wpm}wpm·${p.acc}%·📖${dexStats(p.dex).got}</span></span>
+      <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}%</span></span>
     </li>`).join('');
 }
 
@@ -727,10 +785,12 @@ function initTeacher() {
     $('logoutBtn').classList.toggle('hidden', !t);
   };
 
+  // 연결 표시: 초록(실시간) · 회색(연결 중) · 빨강(연결 실패)
+  const setDot = state => { $('tvDot').className = 'live-dot ' + state; };
   window.updateStatus = () => {
-    if (fb.error === 'offline') st.textContent = 'Firebase 설정이 필요해요';
-    else if (fb.error) st.textContent = fb.error;
-    else st.textContent = fb.ready ? `실시간 · ${CLASS_ID}` : '연결 중…';
+    if (fb.error === 'offline') { st.textContent = 'Firebase 설정이 필요해요'; setDot('err'); }
+    else if (fb.error) { st.textContent = fb.error; setDot('err'); }
+    else { st.textContent = fb.ready ? `실시간 · ${CLASS_ID}` : '연결 중…'; setDot(fb.ready ? 'ok' : ''); }
   };
   updateStatus();
 
@@ -756,7 +816,7 @@ function initTeacher() {
           <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
           <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}% · 📖${dexStats(p.dex).got}</span></span>
         </li>`).join('');
-    }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; console.error(err); });
+    }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; setDot('err'); console.error(err); });
   });
 
   $('fsBtn').onclick = () => {
@@ -963,7 +1023,7 @@ function initStudent() {
     $('target').innerHTML = h;
     $('target').classList.toggle('sentence', mode === 'sentences');
     const list = mode === 'words' ? items.slice(idx, idx + 3) : items.slice(idx, idx + 1);
-    $('nexts').textContent = list.length ? 'next: ' + list.join('  ·  ') : '';
+    $('nexts').textContent = list.length ? 'next  ' + list.join('   ') : '';
   }
   function correctPrefix(v) { let i = 0; while (i < v.length && i < target.length && eq(v[i], target[i])) i++; return i; }
   function calc() {
@@ -1055,7 +1115,7 @@ function initStudent() {
     const drawn = canDraw ? drawCharacter(r.score) : null;
     $('rScore').textContent = r.score;
     $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount;
-    $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="newbest">🎉 최고 기록!</span>' : '';
+    $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="stamp" role="img" aria-label="최고 기록! 참 잘했어요">참<br>잘했어요<small>최고 기록</small></span>' : '';
     $('rBest').textContent = `내 최고 점수: ${best}점`;
     $('rGoal').innerHTML = canDraw
       ? '🎁 캐릭터 뽑기 중…'
