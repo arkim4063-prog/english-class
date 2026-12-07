@@ -21,7 +21,7 @@
             "updated": { ".validate": "newData.isNumber()" },
             "dex": {
               "$charId": {
-                ".validate": "$charId.matches(/^[a-z0-9_-]{1,20}$/) && newData.isNumber() && ((!data.exists() && newData.val() >= 1 && newData.val() <= 4) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 4))"
+                ".validate": "$charId.matches(/^[a-z0-9_-]{1,20}$/) && newData.isNumber() && ((!data.exists() && newData.val() >= 1 && newData.val() <= 15) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 15))"
               }
             },
             "xp":      { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() && newData.val() <= 200) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 200))" },
@@ -36,6 +36,11 @@
                 "$other": { ".validate": false }
               }
             },
+            "stage":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10 && ((!data.exists() && newData.val() <= 1) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 1))" },
+            "badges": {
+              "$badge": { ".validate": "$badge.matches(/^[a-z0-9_]{1,20}$/) && newData.val() === true" }
+            },
+            "title":   { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{1,20}$/) && newData.parent().child('badges').child(newData.val()).exists()" },
             "$other":  { ".validate": false }
           }
         },

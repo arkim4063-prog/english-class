@@ -38,33 +38,61 @@ const GAME_SECONDS = 60;
 // 4) 대소문자 구분 여부 (false 추천: 휴대폰에서 치기 쉬워요)
 const CASE_SENSITIVE = false;
 
-// 5) 단어 목록 — 쉼표로 구분해서 자유롭게 바꾸세요
-const WORDS = [
-  "apple", "school", "friend", "pencil", "teacher", "student", "book", "library",
-  "word", "dictionary", "class", "happy", "write", "read", "listen", "speak",
-  "family", "morning", "water", "orange", "music", "rabbit", "garden", "window",
-  "yellow", "summer", "winter", "rainbow", "kitchen", "doctor", "pizza", "soccer",
-  "frindle", "idea", "question", "answer", "because", "together", "beautiful", "wonderful"
-];
+// 5) 난이도 스테이지 — 1단계부터 차례로 열려요 (열린 단계는 Firebase에 저장돼서 다른 기기에서도 이어져요)
+//    name: 단계 이름 · kind: "words"(단어) 또는 "sentences"(문장)
+//    pass: 이 단계를 이 점수 이상으로 끝내면 '통과' → 다음 단계가 열리고, 처음 통과하면 캐릭터 뽑기 +1
+//    items: 게임에 나오는 단어·문장 (쉼표로 구분해서 자유롭게 바꾸세요)
+//    boss: 남은 시간이 BOSS_AT초가 되면 나오는 보스 문장 (이 중 하나) · bossBonus: 다 맞히면 받는 보너스 점수
+//    ※ 보안 규칙이 10단계까지 허락해요
+const STAGES = [
+  { name: "짧은 단어", kind: "words", pass: 100,
+    items: [
+      "cat", "dog", "sun", "pen", "cup", "red", "run", "big", "map", "hat", "egg", "box",
+      "bag", "sky", "fish", "milk", "tree", "bird", "cake", "desk", "door", "blue", "jump", "sing",
+      "swim", "star", "ball", "rain", "home", "game", "book", "word"
+    ],
+    bossBonus: 30, boss: ["I see a big red ball.", "My cat can jump high.", "The sun is hot today."] },
 
-// 6) 문장 목록
-const SENTENCES = [
-  "I like apples.",
-  "How are you today?",
-  "This is my best friend.",
-  "Can you help me, please?",
-  "I go to school by bus.",
-  "My favorite color is blue.",
-  "Let's play soccer after school.",
-  "What time is it now?",
-  "She is reading a book.",
-  "We have English class today.",
-  "Nick had a great idea.",
-  "Who says a pen is a pen?",
-  "Words have power.",
-  "Practice makes perfect.",
-  "Thank you very much."
+  { name: "긴 단어", kind: "words", pass: 120,
+    items: [
+      "apple", "school", "friend", "pencil", "teacher", "student", "library", "dictionary",
+      "class", "happy", "write", "listen", "speak", "family", "morning", "water", "orange", "music",
+      "rabbit", "garden", "window", "yellow", "summer", "winter", "rainbow", "kitchen", "doctor",
+      "pizza", "soccer", "frindle", "question", "answer", "because", "together", "beautiful", "wonderful"
+    ],
+    bossBonus: 40, boss: ["My best friend likes pizza.", "I read a book in the library.", "We play soccer in the summer."] },
+
+  { name: "짧은 문장", kind: "sentences", pass: 140,
+    items: [
+      "I like apples.", "Words have power.", "Thank you very much.", "How are you today?",
+      "What time is it now?", "I go to school by bus.", "She is reading a book.", "Practice makes perfect.",
+      "Nick had a great idea.", "Who says a pen is a pen?", "It is a sunny day.", "I can do it!"
+    ],
+    bossBonus: 50, boss: ["Let's play soccer after school.", "We have English class today.", "Nick wrote a new word on the board."] },
+
+  { name: "문장", kind: "sentences", pass: 160,
+    items: [
+      "This is my best friend.", "Can you help me, please?", "My favorite color is blue.",
+      "Let's play soccer after school.", "We have English class today.", "I want to be a doctor someday.",
+      "My mom makes the best pizza.", "Please open the window, Nick.", "Every word in the dictionary has a story.",
+      "Do you know what frindle means?"
+    ],
+    bossBonus: 60, boss: ["Mrs. Granger loved her big dictionary.", "Nick asked his friends to say frindle.", "Practice every day and you will get faster."] },
+
+  { name: "긴 문장", kind: "sentences", pass: 180,
+    items: [
+      "Nick Allen had a plan to change the word pen.",
+      "Mrs. Granger said that a dictionary is a real treasure.",
+      "Who says a pen has to be called a pen?",
+      "All the students at school started to say frindle.",
+      "A small idea can grow into something very big.",
+      "I practice typing every day to get faster and better.",
+      "Reading books helps us learn many new English words.",
+      "My friends and I went to the library after school."
+    ],
+    bossBonus: 80, boss: ["Words have power when people use them together.", "One small word changed the whole school.", "Nick said frindle, and everyone said it too."] }
 ];
+const BOSS_AT = 10;   // 남은 시간이 몇 초일 때 보스 문장이 나올지
 
 // 7) 캐릭터 뽑기 규칙
 //    점수 = WPM × 정확도 × 10   (예: 20 WPM, 정확도 90% → 180점)
@@ -186,11 +214,31 @@ const MISSIONS = [
   { id: "combo10",  text: "콤보 10 만들기",                    game: s => s.maxCombo >= 10 },
   { id: "score150", text: "한 판에 150점 넘기기",               game: s => s.score >= 150 },
   { id: "wpm25",    text: "WPM 25 넘기기",                    game: s => s.wpm >= 25 },
-  { id: "sentence", text: "문장 모드로 3문장 끝내기",           game: s => s.mode === "sentences" && s.done >= 3 },
+  { id: "sentence", text: "문장 단계에서 3문장 끝내기",          game: s => s.kind === "sentences" && s.done >= 3 },
+  { id: "boss",     text: "보스 문장 깨기",                    game: s => s.boss },
   { id: "plays3",   text: "오늘 3판 하기",                     day: "plays", goal: 3 },
   { id: "words40",  text: "오늘 모두 40개 끝내기",              day: "words", goal: 40 }
 ];
-const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 + 미션 3)까지만 허락해요
+const DAILY_MISSIONS = 3;
+
+// 14) 배지 · 칭호 — 조건을 처음 채우면 배지를 받고 캐릭터 뽑기 +1
+//     배지 화면에서 하나를 대표 칭호로 고르면 랭킹에서 이름 옆에 보여요
+//     id: 영문 소문자·숫자·_ (한 번 정하면 바꾸지 마세요)
+//     check(g): g.s = 이번 판 기록(score, wpm, acc, done, maxCombo, boss), g.plays = 지금까지 한 판 수,
+//               g.lv = 레벨, g.stage = 통과한 단계 수, g.missions = 오늘 끝낸 미션 수, g.got = 모은 캐릭터 종류 수
+const BADGES = [
+  { id: "speed_star",    icon: "⭐", title: "Speed Star",     text: "WPM 40 넘기기",                  check: g => g.s.wpm >= 40 },
+  { id: "perfect",       icon: "🎯", title: "Perfect Typist", text: "정확도 100% (10개 이상 끝내고)",  check: g => g.s.acc === 100 && g.s.done >= 10 },
+  { id: "never_give_up", icon: "💪", title: "Never Give Up",  text: "20판 도전하기",                  check: g => g.plays >= 20 },
+  { id: "combo_master",  icon: "🔥", title: "Combo Master",   text: "콤보 25 만들기",                 check: g => g.s.maxCombo >= 25 },
+  { id: "boss_hunter",   icon: "⚔️", title: "Boss Hunter",    text: "보스 문장 처음 깨기",             check: g => g.s.boss },
+  { id: "score_hunter",  icon: "🏆", title: "Score Hunter",   text: "한 판에 300점 넘기기",            check: g => g.s.score >= 300 },
+  { id: "stage_master",  icon: "🏔️", title: "Stage Master",   text: "모든 단계 통과하기",              check: g => g.stage >= STAGES.length },
+  { id: "mission_hero",  icon: "🦸", title: "Mission Hero",   text: "하루 미션 3개 모두 끝내기",        check: g => g.missions >= DAILY_MISSIONS },
+  { id: "rising_star",   icon: "🚀", title: "Rising Star",    text: "레벨 5 되기",                    check: g => g.lv >= 5 },
+  { id: "collector",     icon: "📖", title: "Collector",      text: "캐릭터 15종 모으기",              check: g => g.got >= 15 }
+];
+const MAX_DRAWS = 15;   // 한 판에 뽑을 수 있는 최대 횟수 (보안 규칙도 같은 캐릭터 +15까지만 허락해요)
 /* ====================================================================== */
 </script>
 
@@ -341,7 +389,7 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
   .target {
     font-family: "Andika", sans-serif; font-weight: 700;
     font-size: clamp(2.3rem, 11vw, 3.8rem); letter-spacing: .02em;
-    word-break: break-word; min-height: 1.9em;
+    white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1.9em;   /* 문장은 띄어쓰기에서만 줄바꿈 */
   }
   .target.sentence { font-size: clamp(1.6rem, 7vw, 2.5rem); }
   .target span { border-radius: 3px; }
@@ -613,7 +661,97 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
   .sound-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--rule-soft); }
   body.tv .sound-btn { display: none; }
 
+  /* ---- 난이도 스테이지 (계단처럼 점점 높아지는 칸) ---- */
+  .stages { display: grid; gap: 6px; margin-top: 16px; align-items: end; }
+  .stg {
+    position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px;
+    min-height: calc(58px + var(--i) * 9px); padding: 6px 2px 7px; cursor: pointer;
+    font-family: var(--ko); color: var(--ink); background: var(--paper);
+    border: 2px solid var(--rule); border-radius: 12px; box-shadow: 0 3px 0 var(--rule-soft);
+  }
+  .stg .no { font-family: var(--font); font-weight: 700; font-size: 1.35rem; line-height: 1; }
+  .stg .nm { font-size: .78rem; line-height: 1.15; word-break: keep-all; text-align: center; }
+  .stg .ps { font-family: var(--font); font-size: .72rem; color: var(--ink-soft); }
+  .stg.on { background: var(--hi); border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+  .stg.clear::after {
+    content: "✓"; position: absolute; top: -9px; right: -5px; width: 22px; height: 22px; border-radius: 50%;
+    display: grid; place-items: center; font-family: var(--font); font-weight: 700; font-size: .85rem;
+    color: var(--red); background: var(--paper); border: 2.5px solid var(--red); transform: rotate(-8deg);
+  }
+  .stg:disabled { cursor: not-allowed; color: #9aa7c6; background: var(--desk); border-style: dashed; box-shadow: none; }
+  .stg:disabled .ps { color: #9aa7c6; }
+  .stg:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .stage-info { margin: 10px 0 0; text-align: center; font-family: var(--ko); font-size: .95rem; color: var(--ink-soft); }
+  .stage-info b { color: var(--ink); font-family: var(--font); }
+
+  /* ---- 보스 문장 ---- */
+  .stage.boss { border-color: var(--red); background: #fff7f7; box-shadow: 0 4px 0 #f6c2c6; }
+  .stage.boss .target .rest { color: #c69aa0; }
+  .stage.boss-in { animation: bossIn .7s ease; }
+  .stage.boss-win { animation: bossWin 1s ease; }
+  @keyframes bossIn { 0% { transform: scale(.94); } 20% { transform: translateX(-8px) rotate(-1deg); } 40% { transform: translateX(8px) rotate(1deg); } 60% { transform: translateX(-4px); } 100% { transform: none; } }
+  @keyframes bossWin { 0% { box-shadow: 0 0 0 0 rgba(22,160,106,.7); border-color: var(--ok); } 100% { box-shadow: 0 0 0 26px rgba(22,160,106,0); } }
+  .boss-tag {
+    display: none; position: absolute; top: -15px; left: 50%; transform: translateX(-50%); z-index: 2; white-space: nowrap;
+    padding: 2px 14px; border-radius: 999px; background: var(--red); color: #fff; font-family: var(--ko); font-size: .95rem;
+  }
+  .stage.boss .boss-tag { display: block; }
+  .stage.boss .nexts { visibility: hidden; }
+  .boss-flash {
+    position: fixed; inset: 0; z-index: 35; pointer-events: none; display: grid; place-items: center; opacity: 0;
+    background: radial-gradient(circle, rgba(238,75,85,0) 30%, rgba(238,75,85,.35) 100%);
+  }
+  .boss-flash span {
+    font-family: var(--font); font-weight: 700; font-size: clamp(3.5rem, 16vw, 7rem); color: var(--red);
+    -webkit-text-stroke: 3px #fff; paint-order: stroke; letter-spacing: .04em;
+  }
+  .boss-flash.show { animation: bossFlash 1.3s ease forwards; }
+  .boss-flash.show span { animation: bossWord 1.3s ease forwards; }
+  @keyframes bossFlash { 0% { opacity: 0; } 12% { opacity: 1; } 70% { opacity: 1; } 100% { opacity: 0; } }
+  @keyframes bossWord { 0% { transform: scale(2.4) rotate(-6deg); } 25% { transform: scale(1) rotate(-6deg); } 100% { transform: scale(.9) rotate(-6deg); } }
+  .combo-pop.win { background: var(--ok); color: #fff; }
+
+  /* ---- 배지 · 칭호 ---- */
+  .ttl {
+    display: inline-block; margin-left: 6px; padding: 0 8px; vertical-align: 2px; white-space: nowrap;
+    font-family: var(--font); font-weight: 700; font-size: .74rem; line-height: 1.6; color: var(--ink);
+    background: var(--paper); border: 1.5px solid var(--rule); border-radius: 999px;
+  }
+  .tv-rank .nm .ttl { display: table; margin: .15em 0 0; }
+  .tv-rank .ttl { font-size: .45em; color: var(--chalk-yellow); background: transparent; border-color: rgba(244,246,238,.45); vertical-align: .3em; }
+  .badge-now { text-align: center; font-family: var(--ko); color: var(--ink-soft); margin-bottom: 14px; }
+  .badge-now .ttl { font-size: 1rem; margin: 0 4px; vertical-align: 0; }
+  .linkbtn { background: none; border: 0; padding: 4px; color: var(--ink-soft); font: inherit; font-size: .9rem; text-decoration: underline; cursor: pointer; }
+  .badges { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+  .bdg {
+    display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 14px 8px 12px; cursor: pointer;
+    background: var(--paper); border: 2px solid var(--rule-soft); border-radius: 16px; color: var(--ink); font-family: var(--ko);
+  }
+  .bdg .ic {
+    position: relative; width: 66px; height: 66px; border-radius: 50%; display: grid; place-items: center; font-size: 2.1rem;
+    background: #fff8cc; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--rule);
+  }
+  .bdg .bt { font-family: var(--font); font-weight: 700; font-size: 1rem; margin-top: 6px; }
+  .bdg .bx { font-size: .8rem; color: var(--ink-soft); line-height: 1.35; text-align: center; word-break: keep-all; }
+  .bdg .bs { font-size: .8rem; color: var(--ink-soft); margin-top: 2px; }
+  .bdg.got:hover { border-color: var(--rule); }
+  .bdg.pick { border-color: var(--red); }
+  .bdg.pick .ic::after { content: ""; position: absolute; inset: -9px; border-radius: 50%; border: 3px solid var(--red); transform: rotate(-8deg) scaleX(1.07); }
+  .bdg.pick .bs { color: var(--red); }
+  .bdg.locked { cursor: default; background: var(--desk); border-style: dashed; }
+  .bdg.locked .ic { background: var(--paper); border: 2px dashed var(--rule); box-shadow: none; }
+  .bdg.locked .ic span { filter: grayscale(1); opacity: .3; }
+  .bdg.locked .bt { color: #9aa7c6; }
+  .bdg:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .mdone .ico { flex: 0 0 24px; text-align: center; font-size: 1.2rem; }
+  .rinfo { list-style: none; margin: 14px 0 0; padding: 0; font-family: var(--ko); color: var(--ink-soft); }
+  .rinfo li { padding: 3px 0; }
+  .rinfo b { font-family: var(--font); color: var(--ink); }
+
   @media (max-width: 420px) {
+    .rank .nm { white-space: normal; }
+    .rank .nm .ttl { display: table; margin: 2px 0 0; }
+    .stg .nm { font-size: .72rem; }
     header.top { padding-left: 48px; background: linear-gradient(90deg, transparent 32px, #f7a7ab 32px, #f7a7ab 34px, transparent 34px), var(--paper); }
     header.top::before { left: 8px; }
     .stamp { width: 78px; height: 78px; font-size: .9rem; top: 10px; right: 10px; }
@@ -634,7 +772,7 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
     <header class="top">
       <a class="back" href="../index.html">English Class 목록으로</a>
       <h1 class="four-line">Typing Game</h1>
-      <p><span id="secLabel">60</span>초 동안 화면의 영어를 따라 쳐요. 틀리지 않고 이어서 치면 콤보 점수가 올라가요.</p>
+      <p><span id="secLabel">60</span>초 동안 화면의 영어를 따라 쳐요. 틀리지 않고 이어서 치면 콤보 점수가 올라가고, 마지막 <span id="bossLabel">10</span>초에는 보스 문장이 나와요.</p>
     </header>
 
     <div class="card">
@@ -649,16 +787,15 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
           <input id="nick" class="txt" type="text" maxlength="10" placeholder="예: 번개토끼" autocomplete="off">
         </div>
       </div>
-      <div class="seg" role="radiogroup" aria-label="모드">
-        <button type="button" data-mode="words" class="on" role="radio" aria-checked="true">단어 Words</button>
-        <button type="button" data-mode="sentences" role="radio" aria-checked="false">문장 Sentences</button>
-      </div>
+      <div class="stages" id="stagePick" role="radiogroup" aria-label="난이도 단계"></div>
+      <p class="stage-info" id="stageInfo"></p>
       <div class="err" id="homeErr"></div>
       <button class="btn big" id="startBtn">게임 시작</button>
       <div class="level" id="homeLevel"></div>
       <div class="mini-dex" id="homeMiniDex" aria-label="수집률"></div>
       <div class="btns" style="margin-top:8px">
         <button class="btn soft" id="dexBtn">📖 내 캐릭터 도감</button>
+        <button class="btn soft" id="badgeBtn">🏅 배지 <span id="badgeCount"></span></button>
       </div>
     </div>
 
@@ -690,6 +827,7 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
       <button class="btn soft" id="quitBtn" style="padding:8px 12px;font-size:.9rem">그만</button>
     </div>
     <div class="live">
+      <span class="pill" id="liveStage"></span>
       <span class="pill">WPM <b id="liveWpm">0</b></span>
       <span class="pill">정확도 <b id="liveAcc">100</b>%</span>
       <span class="pill">완료 <b id="liveDone">0</b></span>
@@ -699,6 +837,7 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
       <span class="vsbest" id="vsBest"></span>
     </div>
     <div class="stage" id="stage">
+      <div class="boss-tag" id="bossTag"></div>
       <div class="combo-pop" id="comboPop" aria-hidden="true"></div>
       <div class="target four-line" id="target"></div>
       <div class="nexts" id="nexts"></div>
@@ -716,6 +855,8 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
     </aside>
   </div>
   <div class="countdown hidden" id="countdown"></div>
+  <div class="boss-flash" id="bossFlash" aria-hidden="true"><span>BOSS!</span></div>
+  <div class="sr" id="bossSr" aria-live="assertive"></div>
 </section>
 
 <!-- ================= 결과 화면 ================= -->
@@ -733,6 +874,7 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
         <div class="stat"><b id="rDone">0</b><small>완료</small></div>
         <div class="stat"><b id="rCombo">0</b><small>최고 콤보</small></div>
       </div>
+      <ul class="rinfo" id="rInfo"></ul>
       <div class="xp" id="rXp"></div>
       <ul class="mdone" id="rMissions"></ul>
       <div class="nextgoal" id="rGoal"></div>
@@ -760,6 +902,22 @@ const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 
     <div class="card dex-sum" id="dexSum"></div>
     <div id="dexGrid"></div>
     <button class="btn big soft" id="dexBack">돌아가기</button>
+  </div>
+</section>
+
+<!-- ================= 배지 모음 ================= -->
+<section id="badgeView" class="hidden">
+  <div class="wrap">
+    <header class="top">
+      <h1 class="four-line" style="font-family:var(--ko);font-weight:400">배지 모음</h1>
+      <p id="badgeSub">배지를 하나 골라 대표 칭호로 정하면 랭킹에서 이름 옆에 보여요.</p>
+    </header>
+    <div class="card">
+      <div class="badge-now" id="badgeNow"></div>
+      <div class="badges" id="badgeGrid"></div>
+      <div class="err" id="badgeMsg"></div>
+    </div>
+    <button class="btn big soft" id="badgeBack">돌아가기</button>
   </div>
 </section>
 
@@ -893,7 +1051,14 @@ function todaysMissions(day = todayKey()) {
   }
   return out;
 }
-// 한 판 결과를 내 기록(cur)에 반영: XP, 오늘의 미션, 캐릭터 뽑기 (pool에서 순서대로)
+/* ---------- 배지 · 칭호 ---------- */
+const BADGE_BY_ID = Object.fromEntries(BADGES.map(b => [b.id, b]));
+function titleHTML(id) {
+  const b = BADGE_BY_ID[id];
+  return b ? ` <span class="ttl" title="대표 칭호">${b.icon} ${esc(b.title)}</span>` : '';
+}
+// 한 판 결과를 내 기록(cur)에 반영: 스테이지, XP, 오늘의 미션, 배지, 캐릭터 뽑기 (pool에서 순서대로)
+// cur.plays에는 이번 판이 이미 더해져 있어야 해요
 function applyGame(cur, s, pool, baseDraw) {
   const day = todayKey();
   const old = (cur.missions && cur.missions[day]) || {};
@@ -901,14 +1066,30 @@ function applyGame(cur, s, pool, baseDraw) {
   const newly = todaysMissions(day).filter(m => !today.done[m.id] && (m.game ? m.game(s) : today[m.day] >= m.goal));
   newly.forEach(m => { today.done[m.id] = true; });
   cur.missions = { [day]: today };              // 지난 날짜 미션 기록은 지워요
+  // 스테이지: 아직 못 깬 첫 단계를 기준 점수 이상으로 끝내면 통과
+  const cleared = cur.stage || 0;
+  const stageUp = s.stage === cleared + 1 && s.stage <= STAGES.length && s.score >= STAGES[s.stage - 1].pass;
+  if (stageUp) cur.stage = s.stage;
   const xpBefore = cur.xp || 0, gain = xpFor(s);
   cur.xp = xpBefore + gain;
   cur.dex = cur.dex || {};
-  const drawn = pool.slice(0, (baseDraw ? 1 : 0) + newly.length).map((c, i) => {
+  const drawn = [];
+  const draw = kind => {
+    if (drawn.length >= Math.min(MAX_DRAWS, pool.length)) return;
+    const c = pool[drawn.length];
     cur.dex[c.id] = (cur.dex[c.id] || 0) + 1;
-    return { c, count: cur.dex[c.id], mission: !baseDraw || i > 0 };
-  });
-  return { newly, drawn, gain, xpBefore, xpAfter: cur.xp };
+    drawn.push({ c, count: cur.dex[c.id], kind });
+  };
+  if (baseDraw) draw('base');
+  if (stageUp) draw('stage');
+  newly.forEach(() => draw('mission'));
+  // 배지 (위에서 뽑은 캐릭터까지 센 다음 확인해요)
+  cur.badges = { ...(cur.badges || {}) };
+  const g = { s, plays: cur.plays || 0, lv: levelOf(cur.xp).lv, stage: cur.stage || 0,
+              missions: Object.keys(today.done).length, got: dexStats(cur.dex).got };
+  const badges = BADGES.filter(b => { try { return !cur.badges[b.id] && b.check(g); } catch (e) { return false; } });
+  badges.forEach(b => { cur.badges[b.id] = true; draw('badge'); });
+  return { newly, drawn, gain, xpBefore, xpAfter: cur.xp, stageUp, badges };
 }
 function playerKey(num, nick) { return `${num}_${nick}`.replace(/[.#$\[\]\/\s]/g, '-'); }
 
@@ -1029,6 +1210,26 @@ const Sound = (() => {
       const t = ctx.currentTime + .005;
       [79, 84, 88, 91].forEach((m, i) => tone(t + i * .055, hz(m), .14, 'square', .09));
     },
+    // 보스 등장: 낮은 경고음 두 번 + 쿵
+    boss() {
+      if (!ctx) return;
+      const t = ctx.currentTime + .01;
+      [0, .3].forEach(d => {
+        tone(t + d, hz(40), .26, 'sawtooth', .2); tone(t + d, hz(46), .26, 'sawtooth', .12);
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.frequency.setValueAtTime(120, t + d); o.frequency.exponentialRampToValueAtTime(40, t + d + .2);
+        g.gain.setValueAtTime(.6, t + d); g.gain.exponentialRampToValueAtTime(.0001, t + d + .25);
+        o.connect(g); g.connect(master); o.start(t + d); o.stop(t + d + .27);
+      });
+      noise(t, .35, .14, 400);
+    },
+    // 보스 클리어: 빠르게 올라가는 팡파르
+    bossWin() {
+      if (!ctx) return;
+      const t = ctx.currentTime + .01;
+      [72, 76, 79, 84, 88].forEach((m, i) => tone(t + i * .07, hz(m), .18, 'triangle', .26));
+      tone(t + .38, hz(96), .55, 'triangle', .22); tone(t + .38, hz(91), .55, 'triangle', .14);
+    },
     timeUp() {
       if (!ctx) return;
       const t = ctx.currentTime + .02;
@@ -1056,7 +1257,7 @@ paintSoundBtn();
 $('soundBtn').onclick = () => { Sound.unlock(); Sound.toggle(); paintSoundBtn(); };
 
 function show(id) {
-  ['home', 'play', 'result', 'dexView', 'teacher'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['home', 'play', 'result', 'dexView', 'badgeView', 'teacher'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   window.scrollTo(0, 0);
 }
 
@@ -1118,7 +1319,7 @@ function renderRank(el, top, ups, meKey) {
     <li class="${p.key === meKey ? 'me' : ''} ${ups.has(p.key) ? 'up' : ''}">
       <span class="no">${MEDAL[i] || i + 1}</span>
       <span class="ch">${topCharEmoji(p.dex)}</span>
-      <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
+      <span class="nm">${esc(p.num)}번 ${esc(p.name)}${titleHTML(p.title)}</span>
       <span class="sc">${p.best}<span class="sub">Lv ${levelOf(p.xp).lv} · ${p.wpm} WPM · ${p.acc}%</span></span>
     </li>`).join('');
 }
@@ -1170,7 +1371,7 @@ function initTeacher() {
         <li class="${i < 3 ? 'r' + (i + 1) : ''} ${ups.has(p.key) ? 'up' : ''}">
           <span class="no">${MEDAL[i] || i + 1}</span>
           <span>${topCharEmoji(p.dex)}</span>
-          <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
+          <span class="nm">${esc(p.num)}번 ${esc(p.name)}${titleHTML(p.title)}</span>
           <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}% · 📖${dexStats(p.dex).got}</span></span>
         </li>`).join('');
     }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; setDot('err'); console.error(err); });
@@ -1219,26 +1420,22 @@ function initTeacher() {
  * ===================================================================== */
 function initStudent() {
   $('secLabel').textContent = GAME_SECONDS;
+  $('bossLabel').textContent = BOSS_AT;
   const saved = JSON.parse(localStorage.getItem(LS_KEY) || '{}');
   if (saved.num) $('num').value = saved.num;
   if (saved.nick) $('nick').value = saved.nick;
-  let mode = saved.mode === 'sentences' ? 'sentences' : 'words';
-  const setMode = m => {
-    mode = m;
-    document.querySelectorAll('.seg button').forEach(b => {
-      const on = b.dataset.mode === m; b.classList.toggle('on', on); b.setAttribute('aria-checked', on);
-    });
-  };
-  setMode(mode);
-  document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+  let wantStage = Math.min(STAGES.length, Math.max(0, saved.stage | 0));   // 고른 단계 (0 = 열린 단계 중 가장 높은 단계)
 
   let me = null;                        // { num, name, key }
-  let remote = { best: 0, dex: {}, xp: 0, missions: {} };    // Firebase에 저장된 내 기록
-  const fromVal = v => ({ best: v.best || 0, dex: v.dex || {}, xp: v.xp || 0, missions: v.missions || {} });
+  const fromVal = v => ({ best: v.best || 0, dex: v.dex || {}, xp: v.xp || 0, missions: v.missions || {},
+                         plays: v.plays || 0, stage: v.stage || 0, badges: v.badges || {}, title: v.title || '' });
+  let remote = fromVal({});             // Firebase에 저장된 내 기록
   let local = saved.local || {};        // 연습 모드(오프라인)용: { key: { best, dex } }
   let lastTop = [];
   let meUnsub = null, rankUnsub = null;
-  const mine = () => fb.ready ? remote : (me && local[me.key]) || { best: 0, dex: {} };
+  const mine = () => fb.ready ? remote : fromVal((me && local[me.key]) || {});
+  const unlocked = () => Math.min(STAGES.length, (mine().stage || 0) + 1);
+  const playStage = () => wantStage ? Math.min(wantStage, unlocked()) : unlocked();     // 실제로 할 단계
 
   window.updateStatus = () => {
     const s = $('netStatus');
@@ -1249,8 +1446,33 @@ function initStudent() {
   };
   updateStatus();
 
+  function renderStages() {
+    const cleared = mine().stage || 0, open = unlocked(), cur = playStage();
+    const el = $('stagePick');
+    el.style.gridTemplateColumns = `repeat(${STAGES.length}, 1fr)`;
+    el.innerHTML = STAGES.map((st, i) => {
+      const n = i + 1, lock = n > open, clear = n <= cleared;
+      const label = lock ? `${n}단계 ${st.name}, 잠김` : `${n}단계 ${st.name}${clear ? ', 통과' : ''}`;
+      return `<button type="button" class="stg ${n === cur ? 'on' : ''} ${clear ? 'clear' : ''}" style="--i:${i}" data-n="${n}"
+          role="radio" aria-checked="${n === cur}" aria-label="${label}" ${lock ? 'disabled' : ''}>
+        <span class="no">${lock ? '🔒' : n}</span><span class="nm">${esc(st.name)}</span><span class="ps">${st.pass}점</span></button>`;
+    }).join('');
+    const st = STAGES[cur - 1];
+    $('stageInfo').innerHTML = cur <= cleared
+      ? `${cur}단계 <b>${esc(st.name)}</b> · 통과한 단계예요. 다시 연습해도 좋아요!`
+      : `${cur}단계 <b>${esc(st.name)}</b> · <b>${st.pass}</b>점을 넘기면 ` +
+        (cur < STAGES.length ? `${cur + 1}단계가 열려요` : '모든 단계 통과!') + ' (처음 통과하면 뽑기 +1)';
+  }
+  $('stagePick').onclick = e => {
+    const b = e.target.closest('.stg'); if (!b || b.disabled) return;
+    wantStage = +b.dataset.n; persist(); renderStages();
+  };
+
   function renderMini() {
     const my = mine();
+    renderStages();
+    const nb = BADGES.filter(b => my.badges && my.badges[b.id]).length;
+    $('badgeCount').textContent = `${nb}/${BADGES.length}`;
     const st = dexStats(my.dex);
     $('homeMiniDex').innerHTML = `📖 수집 <b>${st.got}/${st.total}</b> · 진화 <b>${st.evo}</b>
       <div class="goalbar"><i style="width:${st.got / st.total * 100}%"></i></div>`;
@@ -1298,11 +1520,12 @@ function initStudent() {
       remote = fromVal(s.val() || {});
       renderMini();
       if (!$('dexView').classList.contains('hidden')) renderDex();
+      if (!$('badgeView').classList.contains('hidden')) renderBadges();
     });
   }
 
   function persist() {
-    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, mode, local }));
+    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, stage: wantStage, local }));
   }
 
   function setMe() {
@@ -1312,7 +1535,7 @@ function initStudent() {
     if (!nick) return '별명을 입력하세요.';
     if (nick.length > 10) return '별명은 10자까지예요.';
     const key = playerKey(num, nick);
-    if (!me || me.key !== key) { me = { num, name: nick, key }; remote = { best: 0, dex: {} }; watchMe(); renderRanks(); }
+    if (!me || me.key !== key) { me = { num, name: nick, key }; remote = fromVal({}); watchMe(); renderRanks(); }
     persist(); renderMini();
     return '';
   }
@@ -1367,11 +1590,63 @@ function initStudent() {
   $('rDexBtn').onclick = () => openDex('result');
   $('dexBack').onclick = () => show(dexReturn);
 
+  /* ---------- 배지 모음 · 대표 칭호 ---------- */
+  let badgeReturn = 'home', badgeHasMe = false;
+  function renderBadges() {
+    const my = badgeHasMe ? mine() : fromVal({}), has = my.badges || {};
+    const n = BADGES.filter(b => has[b.id]).length, t = BADGE_BY_ID[my.title];
+    $('badgeSub').textContent = badgeHasMe ? `${me.num}번 ${me.name} · 배지 ${n}/${BADGES.length}` : '이름을 입력하면 내 배지를 볼 수 있어요';
+    $('badgeNow').innerHTML = t
+      ? `대표 칭호 <span class="ttl">${t.icon} ${esc(t.title)}</span><button type="button" class="linkbtn" id="titleOff">칭호 빼기</button>`
+      : n ? '받은 배지를 누르면 대표 칭호가 돼요. 랭킹에서 이름 옆에 보여요!'
+          : '아직 배지가 없어요. 조건을 채우면 배지와 캐릭터 뽑기 1번을 받아요!';
+    $('badgeGrid').innerHTML = BADGES.map(b => {
+      const got = !!has[b.id], pick = got && my.title === b.id;
+      return `<button type="button" class="bdg ${got ? 'got' : 'locked'} ${pick ? 'pick' : ''}" data-id="${b.id}"
+          ${got ? `aria-pressed="${pick}"` : 'disabled'} aria-label="${esc(b.title)}: ${esc(b.text)}${got ? (pick ? ', 대표 칭호' : '') : ', 아직 없음'}">
+        <span class="ic"><span>${b.icon}</span></span><span class="bt">${esc(b.title)}</span>
+        <span class="bx">${esc(b.text)}</span><span class="bs">${pick ? '대표 칭호' : got ? '눌러서 대표로' : '아직 없음'}</span></button>`;
+    }).join('');
+    const off = $('titleOff'); if (off) off.onclick = () => setTitle('');
+  }
+  async function setTitle(id) {
+    if (!badgeHasMe) return;
+    $('badgeMsg').textContent = '';
+    if (!fb.ready) {
+      const L = local[me.key] || (local[me.key] = { best: 0, dex: {} });
+      L.title = id; persist(); renderBadges(); return;
+    }
+    const before = remote.title;
+    remote.title = id; renderBadges();
+    try {
+      await fb.api.set(fb.api.ref(fb.db, `${BASE}/players/${me.key}/title`), id || null);
+    } catch (e) {
+      console.error(e);
+      remote.title = before; renderBadges();
+      $('badgeMsg').textContent = '칭호를 저장하지 못했어요 (인터넷 또는 보안 규칙 확인)';
+    }
+  }
+  $('badgeGrid').onclick = e => {
+    const b = e.target.closest('.bdg'); if (!b || b.disabled) return;
+    setTitle(mine().title === b.dataset.id ? '' : b.dataset.id);
+  };
+  function openBadges(from) {
+    badgeHasMe = !setMe();
+    badgeReturn = from;
+    $('badgeMsg').textContent = '';
+    renderBadges();
+    show('badgeView');
+  }
+  $('badgeBtn').onclick = () => openBadges('home');
+  $('badgeBack').onclick = () => { show(badgeReturn); if (badgeReturn === 'home') renderMini(); };
+
   /* ---------- 게임 ---------- */
   const input = $('typeInput');
   let items = [], idx = 0, target = '', prevVal = '', lastDone = '';
   let typed = 0, correct = 0, doneChars = 0, doneCount = 0;
   let combo = 0, maxCombo = 0, itemClean = true, scoreChars = 0;   // 콤보 · 배율이 들어간 점수용 글자 수
+  let S = STAGES[0], sNo = 1;                                      // 이번 판 단계
+  let bossOn = false, bossTried = false, bossDone = false, bonus = 0;
   const mult = () => COMBO_TIERS.reduce((m, t) => combo >= t.combo ? t.mult : m, 1);
   let playing = false, counting = false, endAt = 0, tick = null, cdTimer = null;
 
@@ -1380,22 +1655,22 @@ function initStudent() {
   const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
   function nextItem() {
-    if (idx >= items.length) { items = shuffle(mode === 'words' ? WORDS : SENTENCES); idx = 0; }
+    if (idx >= items.length) { items = shuffle(S.items); idx = 0; }
     target = norm(items[idx++]);
     renderTarget('');
   }
   function renderTarget(v) {
     let h = '';
     for (let i = 0; i < target.length; i++) {
-      const ch = target[i] === ' ' ? '&nbsp;' : esc(target[i]);
+      const ch = esc(target[i]);
       let cls = 'rest';
       if (i < v.length) cls = eq(v[i], target[i]) ? 'ok' : 'bad';
       else if (i === v.length) cls = 'cur';
       h += `<span class="${cls}">${ch}</span>`;
     }
     $('target').innerHTML = h;
-    $('target').classList.toggle('sentence', mode === 'sentences');
-    const list = mode === 'words' ? items.slice(idx, idx + 3) : items.slice(idx, idx + 1);
+    $('target').classList.toggle('sentence', S.kind === 'sentences' || bossOn);
+    const list = S.kind === 'words' ? items.slice(idx, idx + 3) : items.slice(idx, idx + 1);
     $('nexts').textContent = list.length ? 'next  ' + list.join('   ') : '';
   }
   function correctPrefix(v) { let i = 0; while (i < v.length && i < target.length && eq(v[i], target[i])) i++; return i; }
@@ -1407,7 +1682,7 @@ function initStudent() {
     const acc = typed ? Math.round(correct / typed * 100) : 0;
     // 점수 = 콤보 배율이 들어간 분당 타수 × 정확도 × 10
     const rate = (scoreChars + correctPrefix(prevVal) * mult()) / 5 / mins;
-    return { wpm, acc, score: Math.round(rate * acc / 100 * 10) };
+    return { wpm, acc, score: Math.round(rate * acc / 100 * 10) + bonus };   // + 보스 보너스
   }
 
   input.addEventListener('input', () => {
@@ -1436,6 +1711,7 @@ function initStudent() {
       itemClean = true;
       Sound.correct();
       if (combo) bumpCombo(mult() > before);
+      if (bossOn) winBoss();
       prevVal = ''; input.value = '';
       setTimeout(() => { if (input.value && eq(input.value, lastDone)) input.value = ''; }, 0);
       nextItem();
@@ -1464,6 +1740,41 @@ function initStudent() {
       Sound.comboUp();
     }
   }
+  /* ---------- 보스 문장 ---------- */
+  function startBoss() {
+    bossTried = bossOn = true;
+    $('comboPop').classList.remove('show');
+    const pre = correctPrefix(prevVal);               // 치던 글자까지는 점수에 넣어 줘요
+    if (pre) { doneChars += pre; scoreChars += pre * mult(); }
+    prevVal = ''; input.value = ''; lastDone = '';
+    target = norm(S.boss[Math.random() * S.boss.length | 0]);
+    const st = $('stage');
+    st.classList.remove('boss-win'); st.classList.add('boss'); restartAnim(st, 'boss-in');
+    $('bossTag').textContent = `BOSS 문장 · 다 치면 +${S.bossBonus}점`;
+    $('bossSr').textContent = `보스 문장 등장! 다 치면 ${S.bossBonus}점 보너스`;
+    restartAnim($('bossFlash'), 'show');
+    Sound.boss();
+    renderTarget('');
+  }
+  function winBoss() {
+    bossOn = false; bossDone = true; bonus += S.bossBonus;
+    const st = $('stage');
+    st.classList.remove('boss', 'boss-in'); restartAnim(st, 'boss-win');
+    $('bossFlash').classList.remove('show');
+    const pop = $('comboPop');
+    pop.textContent = `BOSS CLEAR! +${S.bossBonus}`;
+    pop.classList.add('win'); restartAnim(pop, 'show');
+    setTimeout(() => pop.classList.remove('win'), 1400);
+    $('bossSr').textContent = `보스 클리어! 보너스 ${S.bossBonus}점`;
+    Sound.bossWin();
+  }
+  function resetBoss() {
+    bossOn = bossTried = bossDone = false; bonus = 0;
+    $('stage').classList.remove('boss', 'boss-in', 'boss-win');
+    $('bossFlash').classList.remove('show'); $('bossSr').textContent = '';
+    $('comboPop').classList.remove('win');
+  }
+
   function breakCombo() {
     itemClean = false;
     if (!combo) return;
@@ -1598,7 +1909,10 @@ function initStudent() {
     $('homeErr').textContent = err;
     if (err) return;
     Sound.unlock();              // 버튼을 누른 순간에 소리를 켜야 브라우저가 허락해요
-    items = shuffle(mode === 'words' ? WORDS : SENTENCES); idx = 0;
+    sNo = playStage(); S = STAGES[sNo - 1];
+    $('liveStage').innerHTML = `<b>${sNo}</b>단계`;
+    resetBoss();
+    items = shuffle(S.items); idx = 0;
     typed = correct = doneChars = doneCount = 0; prevVal = ''; lastDone = '';
     combo = maxCombo = scoreChars = 0; itemClean = true;
     input.value = ''; input.classList.remove('shake');
@@ -1633,6 +1947,7 @@ function initStudent() {
     const sec = Math.ceil(left);
     // 마지막 10초: 음악이 빨라지고 1초마다 째깍
     if (left <= 10 && !hurried) { hurried = true; Sound.hurry(); }
+    if (left <= BOSS_AT && left > 0 && !bossTried && S.boss && S.boss.length) startBoss();
     if (sec <= 10 && sec > 0 && sec !== lastSec) Sound.tick(sec);
     lastSec = sec;
     $('timer').textContent = sec;
@@ -1642,19 +1957,22 @@ function initStudent() {
     else if ((left * 10 | 0) % 5 === 0) updateLive();
   }
   function stopTimers() { clearInterval(tick); clearTimeout(cdTimer); $('countdown').classList.add('hidden'); playing = counting = false; Sound.stopMusic(); }
-  $('quitBtn').onclick = () => { stopTimers(); stopRace(false); input.blur(); show('home'); };
+  $('quitBtn').onclick = () => { stopTimers(); stopRace(false); resetBoss(); input.blur(); show('home'); };
 
   async function endGame() {
     const r = calc();
     stopTimers(); input.blur();
     Sound.timeUp();
     stopRace(true);
-    const stats = { score: r.score, wpm: r.wpm, acc: r.acc, done: doneCount, maxCombo, mode };
+    const stats = { score: r.score, wpm: r.wpm, acc: r.acc, done: doneCount, maxCombo, stage: sNo, kind: S.kind, boss: bossDone };
+    const bossLeft = bossOn ? `${correctPrefix(prevVal)}/${target.length}` : '';
+    const clearedBefore = mine().stage || 0;
+    $('stage').classList.remove('boss', 'boss-in');
     const before = mine().best;
     const best = Math.max(before, r.score);
     const baseDraw = r.acc >= DRAW_MIN_ACCURACY && doneCount > 0;
     // 뽑을 캐릭터를 미리 정해 둬요 (기본 1 + 미션 보상 최대 DAILY_MISSIONS)
-    const pool = Array.from({ length: 1 + DAILY_MISSIONS }, () => drawCharacter(r.score));
+    const pool = Array.from({ length: MAX_DRAWS }, () => drawCharacter(r.score));
     $('rScore').textContent = r.score;
     $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount; $('rCombo').textContent = maxCombo;
     $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="stamp" role="img" aria-label="최고 기록! 참 잘했어요">참<br>잘했어요<small>최고 기록</small></span>' : '';
@@ -1662,6 +1980,13 @@ function initStudent() {
     const sad = baseDraw ? '' : `😢 정확도가 <b>${DRAW_MIN_ACCURACY}%</b> 이상이어야 기본 뽑기를 할 수 있어요. (이번 판 ${r.acc}%)<br>천천히, 정확하게 쳐 보세요!`;
     $('rGoal').innerHTML = sad || '🎁 캐릭터 뽑기 준비 중…';
     $('rXp').innerHTML = ''; $('rMissions').innerHTML = '';
+    // 단계 · 보스 결과
+    const info = [`<li>🚩 ${sNo}단계 ${esc(S.name)}` + (sNo <= clearedBefore ? ' · 통과한 단계'
+      : r.score >= S.pass ? ` · <b>${S.pass}</b>점 넘기기 성공!` : ` · 통과까지 <b>${S.pass - r.score}</b>점 더!`) + '</li>'];
+    if (bossDone) info.push(`<li>⚔️ 보스 문장 클리어! 보너스 <b>+${S.bossBonus}</b>점</li>`);
+    else if (bossLeft) info.push(`<li>⚔️ 보스 문장 <b>${bossLeft}</b>자 — 다음엔 꼭 깨 봐요!</li>`);
+    $('rInfo').innerHTML = info.join('');
+    $('againBtn').textContent = '다시 하기';
     $('rSaveMsg').textContent = '';
     renderRanks();
     show('result');
@@ -1670,7 +1995,7 @@ function initStudent() {
     let out = null;
     if (!fb.ready) {
       const L = local[me.key] || (local[me.key] = { best: 0, dex: {} });
-      L.best = best;
+      L.best = best; L.plays = (L.plays || 0) + 1;
       out = applyGame(L, stats, pool, baseDraw);
       persist(); renderMini();
       if (fb.error) $('rSaveMsg').textContent = '연습 모드라 랭킹에 저장되지 않았어요.';
@@ -1694,6 +2019,10 @@ function initStudent() {
       }
       renderMini();
     }
+    if (out && out.stageUp && sNo < STAGES.length) {     // 새로 열린 단계로 넘어가요
+      wantStage = sNo + 1; persist(); renderMini();
+      $('againBtn').textContent = `${sNo + 1}단계 도전!`;
+    }
     if (out) showRewards(out, r.score, sad);
   }
 
@@ -1707,8 +2036,13 @@ function initStudent() {
       const bar = $('rXp').querySelector('.goalbar i'); if (bar) bar.style.width = (b.into / b.need * 100) + '%';
     }));
     // 미션 완료
+    let extra = o.drawn.filter(d => d.kind !== 'base').length;
+    const plus = () => extra-- > 0 ? '<b>뽑기 +1</b>' : '<b>뽑기 한도</b>';
     $('rMissions').innerHTML = (up ? `<li style="justify-content:center"><span class="lvup">레벨 업! Lv.${a.lv} → Lv.${b.lv}</span></li>` : '') +
-      o.newly.map(m => `<li class="done"><span class="chk" aria-hidden="true"></span>미션 완료: ${esc(m.text)}<b>뽑기 +1</b></li>`).join('');
+      (o.stageUp ? `<li class="done"><span class="chk" aria-hidden="true"></span>${sNo}단계 통과! ` +
+        (sNo < STAGES.length ? `${sNo + 1}단계가 열렸어요` : '모든 단계를 깼어요') + plus() + '</li>' : '') +
+      o.newly.map(m => `<li class="done"><span class="chk" aria-hidden="true"></span>미션 완료: ${esc(m.text)}${plus()}</li>`).join('') +
+      o.badges.map(bd => `<li><span class="ico" aria-hidden="true">${bd.icon}</span>새 배지: ${esc(bd.title)}${plus()}</li>`).join('');
     // 뽑기
     if (o.drawn.length) {
       $('rGoal').innerHTML = (sad ? sad + '<br>' : '') + '🎁 이번 뽑기: ' + o.drawn.map(d => {
@@ -1723,7 +2057,7 @@ function initStudent() {
   // 뽑기가 여러 번이면 하나씩 차례로 열어요
   function revealQueue(list) {
     const d = list.shift();
-    if (d) reveal(d.c, d.count, d.mission, list.length, () => revealQueue(list));
+    if (d) reveal(d.c, d.count, d.kind, list.length, () => revealQueue(list));
   }
 
   function confetti(box, n) {
@@ -1742,14 +2076,15 @@ function initStudent() {
   }
 
   // 뽑기 연출: 선물 상자 → 터치 → 캐릭터 공개 (+ 진화)
-  function reveal(c, count, mission, remaining, onDone) {
+  const DRAW_LABEL = { base: '캐릭터 뽑기!', mission: '미션 보상 뽑기!', stage: '스테이지 보상 뽑기!', badge: '배지 보상 뽑기!' };
+  function reveal(c, count, kind, remaining, onDone) {
     const box = $('celebrate'), R = RARITY[c.rarity];
     const isNew = count === 1, evolvedNow = count === EVOLVE_COUNT && c.evo;
     box.className = 'celebrate ' + (c.rarity === 'common' ? '' : c.rarity);
     box.querySelectorAll('.confetti').forEach(x => x.remove());
     $('cStage1').classList.remove('hidden');
     $('cStage2').classList.add('hidden');
-    $('cStage1').querySelector('.tag').textContent = mission ? '미션 보상 뽑기!' : '캐릭터 뽑기!';
+    $('cStage1').querySelector('.tag').textContent = DRAW_LABEL[kind] || DRAW_LABEL.base;
     $('cOk').textContent = remaining ? `다음 뽑기 열기 (${remaining}번 남음)` : '좋아요! 🎉';
     const em = $('cEmoji');
 
