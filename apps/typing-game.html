@@ -161,6 +161,36 @@ const CHARACTERS = [
   { id: "star",        rarity: "legend", emoji: "🌟", name: "Star",        desc: "A shining star that fell from the sky.",
     evo: { emoji: "🌌", name: "Galaxy",    desc: "A whole galaxy full of words and dreams." } }
 ];
+
+// 11) 콤보 — 틀린 글자 없이 연속으로 끝낸 개수에 따라 점수 배율이 올라가요
+//     (한 글자라도 틀리면 콤보는 0으로 돌아가요)
+const COMBO_TIERS = [
+  { combo: 0,  mult: 1   },
+  { combo: 5,  mult: 1.2 },
+  { combo: 10, mult: 1.5 },
+  { combo: 20, mult: 2   }
+];
+
+// 12) 레벨 — 한 판마다 XP가 쌓여요 (점수가 낮아도 한 판만 하면 쌓여요)
+//     한 판 XP = 참여 + 끝낸 개수 × perItem + 정확도 보너스 + 콤보 보너스 (최대 160)
+const XP_RULES = { play: 10, perItem: 2, maxItems: 50, acc90: 20, acc80: 10, perCombo5: 5, comboMax: 30 };
+const XP_PER_LEVEL = lv => 100 + (lv - 1) * 50;   // Lv.1→2: 100, Lv.2→3: 150, …
+
+// 13) 오늘의 미션 — 날짜마다 아래에서 3개를 골라요 (반 친구 모두 같은 미션)
+//     미션을 하나 끝낼 때마다 캐릭터 뽑기 +1 (정확도와 상관없이)
+//     id: 영문 소문자·숫자·_ (한 번 정하면 바꾸지 마세요)
+//     game: 한 판 기록으로 확인 / day + goal: 오늘 쌓인 기록으로 확인 (plays = 판 수, words = 끝낸 개수)
+const MISSIONS = [
+  { id: "words15",  text: "한 판에 15개 끝내기",               game: s => s.done >= 15 },
+  { id: "acc95",    text: "정확도 95% 이상 (5개 이상 끝내고)",   game: s => s.acc >= 95 && s.done >= 5 },
+  { id: "combo10",  text: "콤보 10 만들기",                    game: s => s.maxCombo >= 10 },
+  { id: "score150", text: "한 판에 150점 넘기기",               game: s => s.score >= 150 },
+  { id: "wpm25",    text: "WPM 25 넘기기",                    game: s => s.wpm >= 25 },
+  { id: "sentence", text: "문장 모드로 3문장 끝내기",           game: s => s.mode === "sentences" && s.done >= 3 },
+  { id: "plays3",   text: "오늘 3판 하기",                     day: "plays", goal: 3 },
+  { id: "words40",  text: "오늘 모두 40개 끝내기",              day: "words", goal: 40 }
+];
+const DAILY_MISSIONS = 3;   // 보안 규칙이 한 번에 뽑기 4번(기본 1 + 미션 3)까지만 허락해요
 /* ====================================================================== */
 </script>
 
@@ -185,8 +215,9 @@ const CHARACTERS = [
     min-height: 100vh; min-height: 100dvh;
     padding: env(safe-area-inset-top, 0) env(safe-area-inset-right, 0) env(safe-area-inset-bottom, 0) env(safe-area-inset-left, 0);
   }
-  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 44px; }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px 14px 88px; }   /* 아래쪽은 소리 버튼 자리 */
   .hidden { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   h1, h2, h3 { margin: 0; font-weight: normal; }
   button { font-family: inherit; }
   :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
@@ -266,7 +297,7 @@ const CHARACTERS = [
   .btn.danger { background: var(--bad); box-shadow: 0 4px 0 #a8222c; }
   .btn:disabled { opacity: .5; cursor: default; }
   .btns { display: flex; gap: 10px; flex-wrap: wrap; }
-  .btns .btn { flex: 1; }
+  .btns .btn { flex: 1 1 auto; white-space: nowrap; }
   .err { color: var(--bad); font-family: var(--ko); font-size: .95rem; min-height: 1.2em; margin-top: 8px; }
 
   .status { font-family: var(--ko); font-size: .9rem; color: var(--ink-soft); text-align: center; margin: 4px 0 14px; }
@@ -351,7 +382,7 @@ const CHARACTERS = [
   }
   .stamp small { font-size: .7rem; }
   @keyframes stamp { 0% { transform: rotate(-14deg) scale(2.2); opacity: 0; } 100% { transform: rotate(-14deg) scale(1); opacity: .92; } }
-  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; margin-top: 16px; border-top: 2px solid var(--rule-soft); border-bottom: 2px solid var(--rule-soft); }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 16px; border-top: 2px solid var(--rule-soft); border-bottom: 2px solid var(--rule-soft); }
   .stat { padding: 10px 4px; text-align: center; }
   .stat + .stat { border-left: 2px solid var(--rule-soft); }
   .stat b { display: block; font-weight: 700; font-size: 1.6rem; }
@@ -418,7 +449,7 @@ const CHARACTERS = [
   .celebrate .desc { font-size: 1.15rem; max-width: 340px; margin: 6px auto 4px; }
   .celebrate .info { font-family: var(--ko); font-size: 1rem; margin-bottom: 18px; color: var(--ink); }
   .celebrate .gift { font-size: 9rem; line-height: 1.15; display: block; margin: 10px auto; cursor: pointer; animation: wobble .9s ease-in-out infinite; background: none; border: none; padding: 0; }
-  .celebrate .gift:focus-visible { outline: 4px solid var(--ink); border-radius: 20px; }
+  .celebrate .gift:focus-visible { outline: none; filter: drop-shadow(0 0 12px rgba(34,48,94,.55)); }
   @keyframes wobble { 0%,100% { transform: rotate(0); } 20% { transform: rotate(-12deg) scale(1.05); } 40% { transform: rotate(10deg); } 60% { transform: rotate(-6deg) scale(1.08); } 80% { transform: rotate(4deg); } }
   .celebrate .em.morph { animation: morph 1.4s ease both; }
   @keyframes morph { 0% { transform: scale(1); filter: brightness(1); } 45% { transform: scale(1.3); filter: brightness(6); } 55% { transform: scale(.6); filter: brightness(6); } 100% { transform: scale(1); filter: brightness(1); } }
@@ -470,6 +501,69 @@ const CHARACTERS = [
   .tv-tools .btn { font-size: .95rem; padding: 8px 14px; min-height: 40px; }
   .tv-tools .btn.soft { background: transparent; color: var(--chalk); border-color: rgba(244,246,238,.5); box-shadow: none; }
   .tv-tools .who { align-self: center; font-size: .85rem; color: var(--chalk-soft); margin-right: auto; }
+
+  /* ---- 도전: 콤보 · 최고 기록 비교 ---- */
+  .challenge { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: -2px 0 10px; font-family: var(--ko); }
+  .combo {
+    display: inline-flex; align-items: baseline; gap: 5px; white-space: nowrap;
+    padding: 3px 12px; border-radius: 999px; color: var(--ink-soft);
+    background: var(--paper); border: 2px solid var(--rule-soft);
+  }
+  .combo b { font-family: var(--font); font-size: 1.25rem; color: var(--ink); }
+  .combo .mult { font-family: var(--font); font-weight: 700; color: var(--ink); background: var(--hi); border-radius: 6px; padding: 0 6px; }
+  .combo.hot { border-color: #ffd400; }
+  .combo.bump { animation: bump .25s ease; }
+  .combo.broke { animation: broke .6s ease; }
+  @keyframes bump { 50% { transform: scale(1.14); } }
+  @keyframes broke { 0%, 40% { border-color: var(--bad); background: #ffe1e3; transform: translateX(-3px); } 20% { transform: translateX(3px); } }
+  .vsbest { color: var(--ink-soft); text-align: right; white-space: nowrap; }
+  .vsbest b { font-family: var(--font); font-size: 1.2rem; color: var(--ink); }
+  .vsbest.up b { color: var(--ok); }
+  .vsbest.down b { color: var(--bad); }
+  .stage { position: relative; }
+  .combo-pop {
+    position: absolute; left: 50%; top: 6px; z-index: 2; pointer-events: none; white-space: nowrap;
+    padding: 2px 16px; border-radius: 999px; background: var(--hi); color: var(--ink);
+    font-weight: 700; font-size: 1.35rem; opacity: 0; transform: translateX(-50%);
+  }
+  .combo-pop.show { animation: comboPop 1.4s ease forwards; }
+  @keyframes comboPop {
+    0% { opacity: 0; transform: translate(-50%, 12px) scale(.7); }
+    18% { opacity: 1; transform: translate(-50%, 0) scale(1.12); }
+    32% { transform: translate(-50%, 0) scale(1); }
+    80% { opacity: 1; }
+    100% { opacity: 0; transform: translate(-50%, -10px); }
+  }
+
+  /* ---- 레벨 · 오늘의 미션 ---- */
+  .level { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .lv { flex: 0 0 auto; font-weight: 700; font-size: 1rem; color: #fff; background: var(--ink); border-radius: 10px; padding: 2px 10px; }
+  .level .goalbar { flex: 1; margin: 0; height: 12px; }
+  .level small { color: var(--ink-soft); white-space: nowrap; font-size: .9rem; }
+  .missions h2 { display: flex; justify-content: space-between; align-items: baseline; }
+  .missions h2 small { font-family: var(--font); font-size: .9rem; color: var(--ink-soft); }
+  .mission-list { list-style: none; margin: 0; padding: 0; }
+  .mission-list li { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-bottom: 2px solid var(--rule-soft); font-family: var(--ko); }
+  .mission-list li:last-child { border-bottom: 0; }
+  .chk { flex: 0 0 auto; position: relative; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--rule); background: var(--paper); }
+  li.done .chk { border-color: transparent; }
+  li.done .chk::before { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font); font-weight: 700; color: var(--ink); }
+  li.done .chk::after { content: ""; position: absolute; inset: -6px; border-radius: 50%; border: 3px solid var(--red); transform: rotate(-8deg) scaleX(1.08); }
+  .mission-list .mt { flex: 1; }
+  .mission-list li.done .mt { color: var(--ink-soft); }
+  .mission-list .mp { font-family: var(--font); font-size: .95rem; color: var(--ink-soft); white-space: nowrap; }
+  .mission-list li.done .mp { color: var(--red); font-family: var(--ko); }
+  .mission-note { margin: 10px 0 0; font-family: var(--ko); font-size: .92rem; color: var(--ink-soft); }
+
+  /* ---- 결과: XP · 미션 완료 ---- */
+  .xp { display: flex; align-items: center; gap: 10px; margin-top: 16px; }
+  .xp .goalbar { flex: 1; margin: 0; height: 12px; }
+  .xp .goalbar > i { transition: width 1s ease .3s; }
+  .xp .gain { font-weight: 700; color: var(--ok); white-space: nowrap; }
+  .lvup { display: inline-block; margin-top: 8px; padding: 2px 14px; border-radius: 999px; background: var(--red); color: #fff; font-family: var(--ko); animation: pop .6s .5s both; }
+  .mdone { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; }
+  .mdone li { display: flex; align-items: center; gap: 12px; padding: 8px 4px; font-family: var(--ko); }
+  .mdone li b { margin-left: auto; font-weight: 400; color: var(--red); white-space: nowrap; }
 
   /* ---- 게임 중 실시간 순위 ---- */
   .race-line {
@@ -523,6 +617,9 @@ const CHARACTERS = [
     header.top { padding-left: 48px; background: linear-gradient(90deg, transparent 32px, #f7a7ab 32px, #f7a7ab 34px, transparent 34px), var(--paper); }
     header.top::before { left: 8px; }
     .stamp { width: 78px; height: 78px; font-size: .9rem; top: 10px; right: 10px; }
+    .stat b { font-size: 1.35rem; }
+    .stat small { font-size: .8rem; }
+    .challenge { font-size: .92rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition: none !important; }
@@ -537,7 +634,7 @@ const CHARACTERS = [
     <header class="top">
       <a class="back" href="../index.html">English Class 목록으로</a>
       <h1 class="four-line">Typing Game</h1>
-      <p><span id="secLabel">60</span>초 동안 화면의 영어를 따라 쳐요. 정확하게 치면 한 판마다 캐릭터를 1마리 뽑아요.</p>
+      <p><span id="secLabel">60</span>초 동안 화면의 영어를 따라 쳐요. 틀리지 않고 이어서 치면 콤보 점수가 올라가요.</p>
     </header>
 
     <div class="card">
@@ -558,10 +655,17 @@ const CHARACTERS = [
       </div>
       <div class="err" id="homeErr"></div>
       <button class="btn big" id="startBtn">게임 시작</button>
+      <div class="level" id="homeLevel"></div>
       <div class="mini-dex" id="homeMiniDex" aria-label="수집률"></div>
       <div class="btns" style="margin-top:8px">
         <button class="btn soft" id="dexBtn">📖 내 캐릭터 도감</button>
       </div>
+    </div>
+
+    <div class="card missions">
+      <h2>오늘의 미션 <small id="missionDate"></small></h2>
+      <ol class="mission-list" id="homeMissions"></ol>
+      <p class="mission-note">미션을 하나 끝낼 때마다 캐릭터 뽑기가 1번 더 생겨요.</p>
     </div>
 
     <div class="status" id="netStatus">연결 중…</div>
@@ -590,7 +694,12 @@ const CHARACTERS = [
       <span class="pill">정확도 <b id="liveAcc">100</b>%</span>
       <span class="pill">완료 <b id="liveDone">0</b></span>
     </div>
+    <div class="challenge">
+      <span class="combo" id="combo" aria-live="polite"></span>
+      <span class="vsbest" id="vsBest"></span>
+    </div>
     <div class="stage" id="stage">
+      <div class="combo-pop" id="comboPop" aria-hidden="true"></div>
       <div class="target four-line" id="target"></div>
       <div class="nexts" id="nexts"></div>
     </div>
@@ -622,9 +731,12 @@ const CHARACTERS = [
         <div class="stat"><b id="rWpm">0</b><small>WPM</small></div>
         <div class="stat"><b id="rAcc">0%</b><small>정확도</small></div>
         <div class="stat"><b id="rDone">0</b><small>완료</small></div>
+        <div class="stat"><b id="rCombo">0</b><small>최고 콤보</small></div>
       </div>
+      <div class="xp" id="rXp"></div>
+      <ul class="mdone" id="rMissions"></ul>
       <div class="nextgoal" id="rGoal"></div>
-      <div class="err" id="rSaveMsg" style="color:var(--muted)"></div>
+      <div class="err" id="rSaveMsg" style="color:var(--ink-soft)"></div>
       <div class="btns" style="margin-top:12px">
         <button class="btn" id="againBtn">다시 하기</button>
         <button class="btn soft" id="rDexBtn">📖 도감</button>
@@ -677,7 +789,7 @@ const CHARACTERS = [
   <div class="rays"></div>
   <div class="box">
     <div id="cStage1">
-      <div class="tag" style="background:var(--brand)">캐릭터 뽑기!</div>
+      <div class="tag" style="background:var(--ink)">캐릭터 뽑기!</div>
       <button class="gift" id="cGift" aria-label="선물 상자 열기">🎁</button>
       <p style="font-size:1.2rem">상자를 눌러서 열어 보세요!</p>
     </div>
@@ -697,7 +809,7 @@ const CHARACTERS = [
 <div class="modal hidden" id="loginModal">
   <div class="card">
     <h2>👩‍🏫 교사 로그인</h2>
-    <p style="font-size:.85rem;color:var(--muted);margin:0 0 10px">기록 초기화는 Firebase에 등록한 교사 계정만 할 수 있어요.</p>
+    <p style="font-size:.85rem;color:var(--ink-soft);margin:0 0 10px">기록 초기화는 Firebase에 등록한 교사 계정만 할 수 있어요.</p>
     <input id="tEmail" class="txt" type="email" placeholder="이메일" autocomplete="username">
     <input id="tPass" class="txt" type="password" placeholder="비밀번호" autocomplete="current-password">
     <div class="err" id="loginErr"></div>
@@ -754,6 +866,49 @@ function drawCharacter(score) {
 function probHTML(score) {
   const row = drawRow(score);
   return RARITY_ORDER.filter(r => row[r]).map(r => `<span style="background:${RARITY[r].color}">${RARITY[r].label} ${row[r]}%</span>`).join('');
+}
+/* ---------- 레벨 · 오늘의 미션 ---------- */
+function levelOf(xp) {
+  let lv = 1, rest = Math.max(0, xp || 0);
+  while (rest >= XP_PER_LEVEL(lv)) { rest -= XP_PER_LEVEL(lv); lv++; }
+  return { lv, into: rest, need: XP_PER_LEVEL(lv) };
+}
+function xpFor(s) {
+  const X = XP_RULES;
+  let xp = X.play + Math.min(s.done, X.maxItems) * X.perItem;
+  if (s.done > 0) xp += s.acc >= 90 ? X.acc90 : s.acc >= 80 ? X.acc80 : 0;
+  return xp + Math.min(Math.floor(s.maxCombo / 5) * X.perCombo5, X.comboMax);
+}
+function todayKey(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+// 날짜(+반 이름)로 정해지는 오늘의 미션 — 같은 날엔 모두 같은 미션
+function todaysMissions(day = todayKey()) {
+  let h = 2166136261;
+  for (const ch of day + CLASS_ID) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+  const pool = MISSIONS.slice(), out = [];
+  while (out.length < Math.min(DAILY_MISSIONS, MISSIONS.length)) {
+    h = (Math.imul(h, 1664525) + 1013904223) >>> 0;
+    out.push(pool.splice(h % pool.length, 1)[0]);
+  }
+  return out;
+}
+// 한 판 결과를 내 기록(cur)에 반영: XP, 오늘의 미션, 캐릭터 뽑기 (pool에서 순서대로)
+function applyGame(cur, s, pool, baseDraw) {
+  const day = todayKey();
+  const old = (cur.missions && cur.missions[day]) || {};
+  const today = { plays: (old.plays || 0) + 1, words: (old.words || 0) + s.done, done: { ...(old.done || {}) } };
+  const newly = todaysMissions(day).filter(m => !today.done[m.id] && (m.game ? m.game(s) : today[m.day] >= m.goal));
+  newly.forEach(m => { today.done[m.id] = true; });
+  cur.missions = { [day]: today };              // 지난 날짜 미션 기록은 지워요
+  const xpBefore = cur.xp || 0, gain = xpFor(s);
+  cur.xp = xpBefore + gain;
+  cur.dex = cur.dex || {};
+  const drawn = pool.slice(0, (baseDraw ? 1 : 0) + newly.length).map((c, i) => {
+    cur.dex[c.id] = (cur.dex[c.id] || 0) + 1;
+    return { c, count: cur.dex[c.id], mission: !baseDraw || i > 0 };
+  });
+  return { newly, drawn, gain, xpBefore, xpAfter: cur.xp };
 }
 function playerKey(num, nick) { return `${num}_${nick}`.replace(/[.#$\[\]\/\s]/g, '-'); }
 
@@ -869,6 +1024,11 @@ const Sound = (() => {
       g.gain.setValueAtTime(.09, t); g.gain.exponentialRampToValueAtTime(.0001, t + .16);
       o.connect(g); g.connect(master); o.start(t); o.stop(t + .18);
     },
+    comboUp() {
+      if (!ctx) return;
+      const t = ctx.currentTime + .005;
+      [79, 84, 88, 91].forEach((m, i) => tone(t + i * .055, hz(m), .14, 'square', .09));
+    },
     timeUp() {
       if (!ctx) return;
       const t = ctx.currentTime + .02;
@@ -959,7 +1119,7 @@ function renderRank(el, top, ups, meKey) {
       <span class="no">${MEDAL[i] || i + 1}</span>
       <span class="ch">${topCharEmoji(p.dex)}</span>
       <span class="nm">${esc(p.num)}번 ${esc(p.name)}</span>
-      <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}%</span></span>
+      <span class="sc">${p.best}<span class="sub">Lv ${levelOf(p.xp).lv} · ${p.wpm} WPM · ${p.acc}%</span></span>
     </li>`).join('');
 }
 
@@ -1073,7 +1233,8 @@ function initStudent() {
   document.querySelectorAll('.seg button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
 
   let me = null;                        // { num, name, key }
-  let remote = { best: 0, dex: {} };    // Firebase에 저장된 내 기록
+  let remote = { best: 0, dex: {}, xp: 0, missions: {} };    // Firebase에 저장된 내 기록
+  const fromVal = v => ({ best: v.best || 0, dex: v.dex || {}, xp: v.xp || 0, missions: v.missions || {} });
   let local = saved.local || {};        // 연습 모드(오프라인)용: { key: { best, dex } }
   let lastTop = [];
   let meUnsub = null, rankUnsub = null;
@@ -1089,9 +1250,23 @@ function initStudent() {
   updateStatus();
 
   function renderMini() {
-    const st = dexStats(mine().dex);
+    const my = mine();
+    const st = dexStats(my.dex);
     $('homeMiniDex').innerHTML = `📖 수집 <b>${st.got}/${st.total}</b> · 진화 <b>${st.evo}</b>
       <div class="goalbar"><i style="width:${st.got / st.total * 100}%"></i></div>`;
+    const L = levelOf(my.xp);
+    $('homeLevel').innerHTML = `<span class="lv">Lv.${L.lv}</span>
+      <div class="goalbar" title="다음 레벨까지"><i style="width:${L.into / L.need * 100}%"></i></div>
+      <small>${L.into} / ${L.need} XP</small>`;
+    // 오늘의 미션
+    const day = todayKey(), d = (my.missions && my.missions[day]) || {}, done = d.done || {};
+    $('missionDate').textContent = `${+day.slice(5, 7)}/${+day.slice(8)}`;
+    $('homeMissions').innerHTML = todaysMissions(day).map(m => {
+      const ok = !!done[m.id];
+      const prog = ok ? '완료' : m.day ? `${Math.min(d[m.day] || 0, m.goal)} / ${m.goal}` : '';
+      return `<li class="${ok ? 'done' : ''}"><span class="chk" aria-hidden="true"></span>` +
+        `<span class="mt">${esc(m.text)}${ok ? '<span class="sr"> (완료)</span>' : ''}</span><span class="mp">${prog}</span></li>`;
+    }).join('');
   }
   renderMini();
 
@@ -1120,8 +1295,7 @@ function initStudent() {
     if (meUnsub) meUnsub();
     const { ref, onValue } = fb.api;
     meUnsub = onValue(ref(fb.db, `${BASE}/players/${me.key}`), s => {
-      const v = s.val() || {};
-      remote = { best: v.best || 0, dex: v.dex || {} };
+      remote = fromVal(s.val() || {});
       renderMini();
       if (!$('dexView').classList.contains('hidden')) renderDex();
     });
@@ -1156,7 +1330,7 @@ function initStudent() {
       <div class="rate">${st.got}<small> / ${st.total}</small></div>
       <div class="goalbar" style="max-width:320px;margin:4px auto 8px"><i style="width:${st.got / st.total * 100}%"></i></div>
       <div style="font-size:.9rem">✨ 진화 ${st.evo}마리 · 같은 캐릭터 ${EVOLVE_COUNT}마리를 모으면 진화해요</div>
-      <div style="font-size:.85rem;color:var(--muted);margin-top:4px">정확도 ${DRAW_MIN_ACCURACY}% 이상이면 한 판에 1마리 뽑기 · 점수가 높을수록 희귀 캐릭터!</div>`;
+      <div style="font-size:.85rem;color:var(--ink-soft);margin-top:4px">정확도 ${DRAW_MIN_ACCURACY}% 이상이면 한 판에 1마리 뽑기 · 점수가 높을수록 희귀 캐릭터!</div>`;
     $('dexGrid').innerHTML = RARITY_ORDER.map(r => {
       const list = CHARACTERS.filter(c => c.rarity === r);
       if (!list.length) return '';
@@ -1197,6 +1371,8 @@ function initStudent() {
   const input = $('typeInput');
   let items = [], idx = 0, target = '', prevVal = '', lastDone = '';
   let typed = 0, correct = 0, doneChars = 0, doneCount = 0;
+  let combo = 0, maxCombo = 0, itemClean = true, scoreChars = 0;   // 콤보 · 배율이 들어간 점수용 글자 수
+  const mult = () => COMBO_TIERS.reduce((m, t) => combo >= t.combo ? t.mult : m, 1);
   let playing = false, counting = false, endAt = 0, tick = null, cdTimer = null;
 
   const norm = s => s.replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/ /g, ' ');
@@ -1229,7 +1405,9 @@ function initStudent() {
     const chars = doneChars + correctPrefix(prevVal);
     const wpm = Math.round(chars / 5 / mins);
     const acc = typed ? Math.round(correct / typed * 100) : 0;
-    return { wpm, acc, score: Math.round(wpm * acc / 100 * 10) };
+    // 점수 = 콤보 배율이 들어간 분당 타수 × 정확도 × 10
+    const rate = (scoreChars + correctPrefix(prevVal) * mult()) / 5 / mins;
+    return { wpm, acc, score: Math.round(rate * acc / 100 * 10) };
   }
 
   input.addEventListener('input', () => {
@@ -1247,11 +1425,17 @@ function initStudent() {
       typed++;
       if (i < target.length && eq(v[i], target[i])) correct++; else anyBad = true;
     }
-    if (anyBad && v.length > prevVal.length) { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); Sound.wrong(); }
+    if (anyBad && v.length > prevVal.length) { input.classList.remove('shake'); void input.offsetWidth; input.classList.add('shake'); Sound.wrong(); breakCombo(); }
     prevVal = v;
     if (v.length === target.length && [...v].every((c, i) => eq(c, target[i])) ) {
       doneChars += target.length + 1; doneCount++; lastDone = target;
+      const before = mult();
+      combo = itemClean ? combo + 1 : 0;
+      maxCombo = Math.max(maxCombo, combo);
+      scoreChars += (target.length + 1) * mult();
+      itemClean = true;
       Sound.correct();
+      if (combo) bumpCombo(mult() > before);
       prevVal = ''; input.value = '';
       setTimeout(() => { if (input.value && eq(input.value, lastDone)) input.value = ''; }, 0);
       nextItem();
@@ -1264,7 +1448,43 @@ function initStudent() {
   function updateLive() {
     const r = calc();
     $('liveWpm').textContent = r.wpm; $('liveAcc').textContent = typed ? r.acc : 100; $('liveDone').textContent = doneCount;
+    renderChallenge(r);
     renderRace();
+  }
+
+  /* ---------- 콤보 · 최고 기록 비교 ---------- */
+  const restartAnim = (el, cls) => { el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); };
+  function bumpCombo(tierUp) {
+    renderChallenge(calc());
+    restartAnim($('combo'), 'bump');
+    if (tierUp) {
+      const pop = $('comboPop');
+      pop.textContent = `${combo} COMBO! ×${mult()}`;
+      restartAnim(pop, 'show');
+      Sound.comboUp();
+    }
+  }
+  function breakCombo() {
+    itemClean = false;
+    if (!combo) return;
+    combo = 0;
+    renderChallenge(calc());
+    restartAnim($('combo'), 'broke');
+  }
+  function renderChallenge(r) {
+    const m = mult(), el = $('combo');
+    el.innerHTML = `콤보 <b>${combo}</b>` + (m > 1 ? ` <span class="mult">×${m}</span>` : '');
+    el.classList.toggle('hot', m > 1);
+    const vs = $('vsBest'), best = mine().best || 0;
+    const elapsed = GAME_SECONDS - Math.max(0, (endAt - performance.now()) / 1000);
+    vs.className = 'vsbest';
+    if (!best) vs.innerHTML = '첫 기록에 도전 중!';
+    else if (!playing || elapsed < 5) vs.innerHTML = `내 최고 기록 <b>${best}</b>`;   // 처음 몇 초는 점수가 크게 흔들려서 비교하지 않아요
+    else {
+      const d = r.score - best;
+      vs.classList.add(d >= 0 ? 'up' : 'down');
+      vs.innerHTML = `최고 기록보다 <b>${d >= 0 ? '+' : ''}${d}</b>`;
+    }
   }
 
   /* ---------- 게임 중 실시간 순위 ----------
@@ -1380,10 +1600,13 @@ function initStudent() {
     Sound.unlock();              // 버튼을 누른 순간에 소리를 켜야 브라우저가 허락해요
     items = shuffle(mode === 'words' ? WORDS : SENTENCES); idx = 0;
     typed = correct = doneChars = doneCount = 0; prevVal = ''; lastDone = '';
+    combo = maxCombo = scoreChars = 0; itemClean = true;
     input.value = ''; input.classList.remove('shake');
     $('timer').textContent = GAME_SECONDS; $('timer').classList.remove('low'); $('timeBar').style.width = '100%';
     $('liveWpm').textContent = 0; $('liveAcc').textContent = 100; $('liveDone').textContent = 0;
+    $('comboPop').classList.remove('show');
     show('play');
+    renderChallenge(calc());
     nextItem();
     input.focus();               // 버튼 터치 안에서 포커스해야 휴대폰 키보드가 열려요
     counting = true; playing = false;
@@ -1426,27 +1649,29 @@ function initStudent() {
     stopTimers(); input.blur();
     Sound.timeUp();
     stopRace(true);
+    const stats = { score: r.score, wpm: r.wpm, acc: r.acc, done: doneCount, maxCombo, mode };
     const before = mine().best;
     const best = Math.max(before, r.score);
-    const canDraw = r.acc >= DRAW_MIN_ACCURACY && doneCount > 0;
-    const drawn = canDraw ? drawCharacter(r.score) : null;
+    const baseDraw = r.acc >= DRAW_MIN_ACCURACY && doneCount > 0;
+    // 뽑을 캐릭터를 미리 정해 둬요 (기본 1 + 미션 보상 최대 DAILY_MISSIONS)
+    const pool = Array.from({ length: 1 + DAILY_MISSIONS }, () => drawCharacter(r.score));
     $('rScore').textContent = r.score;
-    $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount;
+    $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount; $('rCombo').textContent = maxCombo;
     $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="stamp" role="img" aria-label="최고 기록! 참 잘했어요">참<br>잘했어요<small>최고 기록</small></span>' : '';
     $('rBest').textContent = `내 최고 점수: ${best}점`;
-    $('rGoal').innerHTML = canDraw
-      ? '🎁 캐릭터 뽑기 중…'
-      : `😢 정확도가 <b>${DRAW_MIN_ACCURACY}%</b> 이상이어야 캐릭터를 뽑을 수 있어요. (이번 판 ${r.acc}%)<br>천천히, 정확하게 쳐 보세요!`;
+    const sad = baseDraw ? '' : `😢 정확도가 <b>${DRAW_MIN_ACCURACY}%</b> 이상이어야 기본 뽑기를 할 수 있어요. (이번 판 ${r.acc}%)<br>천천히, 정확하게 쳐 보세요!`;
+    $('rGoal').innerHTML = sad || '🎁 캐릭터 뽑기 준비 중…';
+    $('rXp').innerHTML = ''; $('rMissions').innerHTML = '';
     $('rSaveMsg').textContent = '';
     renderRanks();
     show('result');
 
-    // 저장 (최고 점수 + 뽑은 캐릭터)
-    let count = drawn ? ((mine().dex || {})[drawn.id] || 0) + 1 : 0;
+    // 저장 (최고 점수 + XP + 오늘의 미션 + 뽑은 캐릭터)
+    let out = null;
     if (!fb.ready) {
       const L = local[me.key] || (local[me.key] = { best: 0, dex: {} });
       L.best = best;
-      if (drawn) { L.dex[drawn.id] = count; }
+      out = applyGame(L, stats, pool, baseDraw);
       persist(); renderMini();
       if (fb.error) $('rSaveMsg').textContent = '연습 모드라 랭킹에 저장되지 않았어요.';
     } else {
@@ -1456,28 +1681,49 @@ function initStudent() {
           cur = cur || { best: 0, wpm: 0, acc: 0, plays: 0 };
           cur.name = me.name; cur.num = me.num; cur.plays = (cur.plays || 0) + 1; cur.updated = Date.now();
           if (r.score > (cur.best || 0)) { cur.best = r.score; cur.wpm = r.wpm; cur.acc = r.acc; }
-          if (drawn) { cur.dex = cur.dex || {}; cur.dex[drawn.id] = (cur.dex[drawn.id] || 0) + 1; }
+          out = applyGame(cur, stats, pool, baseDraw);     // 다시 시도되면 마지막 결과가 저장된 결과예요
           return cur;
         });
-        const v = res.snapshot.val() || {};
-        remote = { best: v.best || 0, dex: v.dex || {} };
-        if (drawn) count = remote.dex[drawn.id] || count;
+        remote = fromVal(res.snapshot.val() || {});
         $('rSaveMsg').textContent = '✅ 기록 저장 완료';
       } catch (e) {
         console.error(e);
-        $('rSaveMsg').textContent = '⚠️ 저장 실패 (인터넷 또는 보안 규칙 확인) — 이번 캐릭터는 저장되지 않았어요';
+        out = null;
+        $('rSaveMsg').textContent = '⚠️ 저장 실패 (인터넷 또는 보안 규칙 확인) — 이번 판 XP와 캐릭터는 저장되지 않았어요';
+        $('rGoal').innerHTML = sad;
       }
       renderMini();
     }
+    if (out) showRewards(out, r.score, sad);
+  }
 
-    if (drawn) {
-      const R = RARITY[drawn.rarity], f = formOf(drawn, count);
-      $('rGoal').innerHTML = `🎁 이번 뽑기: <b>${f.emoji} ${esc(f.name)}</b> <span class="rbadge" style="background:${R.color};font-size:.8rem">${R.label}</span>
-        <div class="prob">이번 점수의 뽑기 확률: ${probHTML(r.score)}</div>`;
-      reveal(drawn, count);
+  function showRewards(o, score, sad) {
+    // XP · 레벨
+    const a = levelOf(o.xpBefore), b = levelOf(o.xpAfter), up = b.lv > a.lv;
+    $('rXp').innerHTML = `<span class="lv">Lv.${b.lv}</span>
+      <div class="goalbar" title="다음 레벨까지 ${b.need - b.into} XP"><i style="width:${up ? 0 : a.into / a.need * 100}%"></i></div>
+      <span class="gain">+${o.gain} XP</span>`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      const bar = $('rXp').querySelector('.goalbar i'); if (bar) bar.style.width = (b.into / b.need * 100) + '%';
+    }));
+    // 미션 완료
+    $('rMissions').innerHTML = (up ? `<li style="justify-content:center"><span class="lvup">레벨 업! Lv.${a.lv} → Lv.${b.lv}</span></li>` : '') +
+      o.newly.map(m => `<li class="done"><span class="chk" aria-hidden="true"></span>미션 완료: ${esc(m.text)}<b>뽑기 +1</b></li>`).join('');
+    // 뽑기
+    if (o.drawn.length) {
+      $('rGoal').innerHTML = (sad ? sad + '<br>' : '') + '🎁 이번 뽑기: ' + o.drawn.map(d => {
+        const f = formOf(d.c, d.count), R = RARITY[d.c.rarity];
+        return `<b>${f.emoji} ${esc(f.name)}</b> <span class="rbadge" style="background:${R.color};font-size:.8rem">${R.label}</span>`;
+      }).join(' ') + `<div class="prob">이번 점수의 뽑기 확률: ${probHTML(score)}</div>`;
+      revealQueue(o.drawn.slice());
     } else {
-      $('rGoal').innerHTML += `<div class="prob">점수별 확률 예시 (${r.score}점): ${probHTML(r.score)}</div>`;
+      $('rGoal').innerHTML = sad + `<div class="prob">점수별 확률 예시 (${score}점): ${probHTML(score)}</div>`;
     }
+  }
+  // 뽑기가 여러 번이면 하나씩 차례로 열어요
+  function revealQueue(list) {
+    const d = list.shift();
+    if (d) reveal(d.c, d.count, d.mission, list.length, () => revealQueue(list));
   }
 
   function confetti(box, n) {
@@ -1496,13 +1742,15 @@ function initStudent() {
   }
 
   // 뽑기 연출: 선물 상자 → 터치 → 캐릭터 공개 (+ 진화)
-  function reveal(c, count) {
+  function reveal(c, count, mission, remaining, onDone) {
     const box = $('celebrate'), R = RARITY[c.rarity];
     const isNew = count === 1, evolvedNow = count === EVOLVE_COUNT && c.evo;
     box.className = 'celebrate ' + (c.rarity === 'common' ? '' : c.rarity);
     box.querySelectorAll('.confetti').forEach(x => x.remove());
     $('cStage1').classList.remove('hidden');
     $('cStage2').classList.add('hidden');
+    $('cStage1').querySelector('.tag').textContent = mission ? '미션 보상 뽑기!' : '캐릭터 뽑기!';
+    $('cOk').textContent = remaining ? `다음 뽑기 열기 (${remaining}번 남음)` : '좋아요! 🎉';
     const em = $('cEmoji');
 
     const open = () => {
@@ -1533,7 +1781,7 @@ function initStudent() {
       }
     };
     $('cGift').onclick = open;
-    $('cOk').onclick = () => box.classList.add('hidden');
+    $('cOk').onclick = () => { box.classList.add('hidden'); if (onDone) setTimeout(onDone, 120); };
     box.classList.remove('hidden');
     $('cGift').focus();
   }
