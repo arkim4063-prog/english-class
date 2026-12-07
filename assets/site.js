@@ -10,7 +10,7 @@
   const SITE = {
     school: '천안성성중학교',
     maker: '김아름',
-    version: '1.7.0',
+    version: '1.8.0',
     updated: '2026-12-07'
   };
   window.SITE = SITE;

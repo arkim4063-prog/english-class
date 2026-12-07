@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>단어장 B · Voca 10000 영영풀이</title>
+  <meta name="description" content="영영풀이를 듣고 단어 고르기, 1:1 단어 카드, 암기 게임 3가지." />
+  <meta name="app-emoji" content="📗" />
+  <meta name="theme-color" content="#f2f7ff" />
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="icon" href="../assets/icons/site.svg" type="image/svg+xml" />
+  <link rel="icon" href="../assets/icons/favicon-32.png" sizes="32x32" type="image/png" />
+  <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png" />
+  <script src="../assets/site.js" defer></script>
+  <script src="data-b.js"></script>
+  <script src="words-core.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet" />
+  <!-- Tailwind는 미리 만들어 둔 CSS 파일을 써요 (인터넷이 느리거나 끊겨도 모양이 깨지지 않아요) -->
+  <link rel="stylesheet" href="words.css" />
+  <style>
+    body {
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.3s ease-in-out;
+    }
+    .word-btn {
+      transition: all 0.15s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .word-btn:active:not(:disabled) {
+      transform: scale(0.96);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800" style="--tab:#6fdcae">
+
+  <!-- 맨 위: 목록으로 돌아가기 -->
+  <nav class="fw-top" aria-label="사이트">
+    <a class="fw-back" href="./">← 단어장 목록</a>
+    <span class="fw-group" id="fwStatus" role="status"></span>
+  </nav>
+
+
+  <!-- 상단 네비게이션 헤더 (단어장 B · 에메랄드 테마) -->
+  <header class="fw-head sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <span class="bg-emerald-600 text-white text-xs font-extrabold px-2.5 py-1 rounded-lg tracking-wide">VOCA 10000</span>
+        <h1 class="text-base sm:text-lg font-extrabold text-slate-900">
+          단어장 B · 영영풀이 마스터
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <select id="lessonSelect" aria-label="레슨 고르기" onchange="handleLessonChange()" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm px-3 py-1.5 rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+          <option>불러오는 중…</option>
+        </select>
+
+        <button id="speedBtn" onclick="toggleSpeed()" class="bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs px-2.5 py-1.5 rounded-xl border border-emerald-200 transition">
+          속도: 보통
+        </button>
+      </div>
+    </div>
+
+    <!-- 모드 전환 탭 바 -->
+    <nav class="border-t border-slate-100" aria-label="학습 방법">
+      <div class="max-w-7xl mx-auto px-2 sm:px-4 flex justify-around sm:justify-start sm:gap-2 py-1.5">
+        <button onclick="switchTab('exam')" id="tab-exam" class="tab-btn flex-1 sm:flex-none px-3 sm:px-5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition">
+          🎧 실전 듣기 시험
+        </button>
+        <button onclick="switchTab('study')" id="tab-study" class="tab-btn flex-1 sm:flex-none px-3 sm:px-5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          📇 1:1 단어 카드
+        </button>
+        <button onclick="switchTab('game')" id="tab-game" class="tab-btn flex-1 sm:flex-none px-3 sm:px-5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">
+          🎮 암기 미니게임
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-4">
+
+    <!-- ==================== 1. 실전 듣기 시험 뷰 (태블릿 가로 2단 배치) ==================== -->
+    <section id="view-exam" class="space-y-4">
+      <div id="examActiveGrid" class="grid grid-cols-1 md:grid-cols-12 gap-4 items-start">
+        <!-- 좌측: 진행바 & 문제 출제 카드 -->
+        <div class="md:col-span-5 space-y-3">
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-100 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2.5">
+              <span id="examProgressBadge" class="bg-emerald-100 text-emerald-800 font-extrabold text-xs px-2.5 py-1 rounded-xl">
+                문제 1 / 20
+              </span>
+              <span id="examScoreBadge" class="text-xs font-bold text-slate-600">
+                정답: <strong id="scoreCorrect" class="text-emerald-600">0</strong> · 오답: <strong id="scoreWrong" class="text-rose-600">0</strong>
+              </span>
+            </div>
+
+            <button onclick="startExam(false)" class="bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold px-2.5 py-1 rounded-lg transition">
+              🔄 다시 시작
+            </button>
+          </div>
+
+          <div id="examQuestionCard" class="bg-white rounded-3xl p-5 shadow-md border border-emerald-100 text-center space-y-4">
+            <p class="text-xs font-bold text-emerald-700 uppercase tracking-wider">
+              영영풀이를 듣고 오른쪽에서 단어를 고르세요
+            </p>
+
+            <!-- 스피커 버튼 -->
+            <div class="flex justify-center">
+              <button id="examSpeakBtn" onclick="playCurrentDefinition()" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-lg hover:shadow-xl flex flex-col items-center justify-center transition transform hover:scale-105 active:scale-95 cursor-pointer">
+                <span class="text-2xl">🔊</span>
+                <span class="text-[10px] font-bold mt-0.5">다시 듣기</span>
+              </button>
+            </div>
+
+            <!-- 영영풀이 블라인드 영역 (순수 영영풀이만 표시) -->
+            <div>
+              <div id="definitionMask" onclick="toggleDefinitionText()" class="cursor-pointer bg-slate-100 hover:bg-slate-200/80 border-2 border-dashed border-slate-300 rounded-2xl p-3.5 transition">
+                <p id="definitionHiddenLabel" class="text-xs font-bold text-slate-500">
+                  👁️ 클릭하여 영문 풀이 글자 확인하기
+                </p>
+                <p id="definitionRevealedText" class="hidden text-sm sm:text-base font-bold text-slate-800 leading-relaxed"></p>
+              </div>
+            </div>
+
+            <!-- 한글 뜻 힌트 & 피드백 메시지 -->
+            <div class="flex flex-col items-center gap-1.5">
+              <button onclick="toggleExamHint()" class="text-xs font-bold text-amber-700 hover:text-amber-800 bg-amber-50 px-3 py-1 rounded-full border border-amber-200 transition">
+                💡 한글 뜻 힌트 보기
+              </button>
+              <p id="examHintText" class="hidden text-xs sm:text-sm font-extrabold text-amber-700 bg-amber-50/80 px-3.5 py-1 rounded-xl"></p>
+              <div id="examFeedback" class="min-h-[24px] text-xs sm:text-sm font-extrabold"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측: 워드박스 (Word Bank) -->
+        <div class="md:col-span-7 bg-white rounded-3xl p-4 sm:p-5 shadow-md border border-emerald-100">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-extrabold text-slate-700 flex items-center gap-1.5">
+              <span>📦</span> 워드박스 (Word Bank)
+            </h2>
+            <span id="wordBankCount" class="text-xs text-slate-400 font-semibold">20개 단어 · 알파벳순</span>
+          </div>
+          <div id="wordBankGrid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2"></div>
+        </div>
+      </div>
+
+      <!-- 시험 결과 화면 -->
+      <div id="examResultCard" class="hidden max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-lg border-2 border-emerald-200 text-center space-y-5">
+        <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl mx-auto">
+          🏆
+        </div>
+        <div>
+          <h2 class="text-2xl font-black text-slate-900">시험 완료!</h2>
+          <p id="resultSummaryText" class="text-sm text-slate-500 mt-1">수고했어요! 결과를 확인해 볼까요?</p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3 max-w-md mx-auto">
+          <div class="bg-slate-50 p-3.5 rounded-2xl border border-slate-200">
+            <div class="text-xs font-bold text-slate-500">총 문제</div>
+            <div id="resTotal" class="text-2xl font-black text-slate-800 mt-1">20</div>
+          </div>
+          <div class="bg-emerald-50 p-3.5 rounded-2xl border border-emerald-200">
+            <div class="text-xs font-bold text-emerald-600">정답</div>
+            <div id="resCorrect" class="text-2xl font-black text-emerald-700 mt-1">0</div>
+          </div>
+          <div class="bg-rose-50 p-3.5 rounded-2xl border border-rose-200">
+            <div class="text-xs font-bold text-rose-600">오답</div>
+            <div id="resWrong" class="text-2xl font-black text-rose-700 mt-1">0</div>
+          </div>
+        </div>
+
+        <div id="wrongReviewContainer" class="hidden text-left bg-rose-50/70 border border-rose-200 rounded-2xl p-4 space-y-2">
+          <h3 class="text-xs font-extrabold text-rose-700">📌 틀린 단어 복습 노트</h3>
+          <ul id="wrongWordsList" class="space-y-2 text-sm"></ul>
+        </div>
+
+        <div class="flex flex-wrap justify-center gap-3 pt-2">
+          <button id="retryWrongBtn" onclick="startExam(true)" class="hidden bg-rose-600 hover:bg-rose-700 text-white font-bold px-5 py-3 rounded-2xl shadow-sm transition">
+            틀린 단어만 다시 시험보기
+          </button>
+          <button onclick="startExam(false)" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-3 rounded-2xl shadow-sm transition">
+            전체 다시 시험보기
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. 1:1 단어 카드 뷰 ==================== -->
+    <section id="view-study" class="hidden max-w-xl mx-auto space-y-4">
+      <div class="bg-white rounded-2xl border border-emerald-100 p-3.5 flex items-center justify-between shadow-xs">
+        <span id="studyLessonBadge" class="bg-emerald-100 text-emerald-800 text-xs font-extrabold px-2.5 py-1 rounded-lg">Lesson 3</span>
+        <span id="studyCounter" class="text-sm font-extrabold text-slate-700">1 / 20</span>
+        <button onclick="shuffleStudyCards()" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition">
+          🔀 순서 섞기
+        </button>
+      </div>
+
+      <div onclick="flipStudyCard()" class="bg-white rounded-3xl border-2 border-emerald-200 hover:border-emerald-400 shadow-md p-6 sm:p-10 min-h-[300px] flex flex-col items-center justify-center text-center cursor-pointer transition relative">
+        <button onclick="event.stopPropagation(); speakStudyCardSequence();" class="absolute top-4 right-4 w-11 h-11 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 flex items-center justify-center text-lg shadow-xs transition" title="단어와 영영풀이 연속 듣기">
+          🔊
+        </button>
+
+        <span id="studyPosBadge" class="text-xs font-extrabold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full mb-3">verb</span>
+        <h2 id="studyWordTitle" class="fw-4line text-3xl sm:text-5xl font-black text-slate-900 tracking-tight mb-4">support</h2>
+
+        <div id="studyBackContent" class="hidden w-full border-t border-slate-200 pt-5 mt-2 space-y-3">
+          <p id="studyKorMeaning" class="text-xl sm:text-2xl font-extrabold text-emerald-700">돕다, 지지하다</p>
+          <p id="studyEngDefinition" class="text-sm sm:text-base font-medium text-slate-600 leading-relaxed max-w-md mx-auto">to help someone by saying that you agree with him</p>
+        </div>
+
+        <p id="studyTapHint" class="text-xs font-bold text-slate-400 mt-4">
+          👆 카드를 누르면 한글 뜻과 영영풀이가 열리고 음성이 재생됩니다
+        </p>
+      </div>
+
+      <div class="flex items-center justify-between gap-3">
+        <button onclick="prevStudyCard()" class="flex-1 py-3.5 rounded-2xl bg-white hover:bg-slate-100 border border-slate-200 font-extrabold text-slate-700 shadow-xs transition">
+          ⬅️ 이전 단어
+        </button>
+        <button onclick="nextStudyCard()" class="flex-1 py-3.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold shadow-sm transition">
+          다음 단어 ➡️
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 3. 암기 미니게임 뷰 ==================== -->
+    <section id="view-game" class="hidden max-w-4xl mx-auto space-y-4">
+      <div id="gameLobby" class="bg-white rounded-3xl border border-emerald-100 shadow-sm p-6 text-center space-y-6">
+        <div>
+          <span id="gameLessonTag" class="bg-amber-100 text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full">LESSON 3 (20 WORDS)</span>
+          <h2 class="text-2xl font-black text-slate-900 mt-2">🎮 신나는 단어 암기 미니게임</h2>
+          <p class="text-xs sm:text-sm text-slate-500 mt-1">게임을 하면서 영단어와 뜻을 재미있게 외워보세요!</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div onclick="startMatchGame()" class="bg-gradient-to-br from-emerald-50 to-teal-50 hover:from-emerald-100 hover:to-teal-100 border-2 border-emerald-200 rounded-3xl p-5 cursor-pointer transition transform hover:-translate-y-1 text-center space-y-2">
+            <div class="text-4xl">⚡</div>
+            <h3 class="font-black text-slate-900 text-base">스피드 짝맞추기</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">영단어 카드와 한글 뜻 카드의 짝을 빠르게 찾아 터뜨리세요!</p>
+          </div>
+
+          <div onclick="startDefenseGame()" class="bg-gradient-to-br from-rose-50 to-orange-50 hover:from-rose-100 hover:to-orange-100 border-2 border-rose-200 rounded-3xl p-5 cursor-pointer transition transform hover:-translate-y-1 text-center space-y-2">
+            <div class="text-4xl">🚀</div>
+            <h3 class="font-black text-slate-900 text-base">단어 운석 디펜스</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">뜻을 품은 운석이 떨어지기 전에 알맞은 영단어 미사일을 쏘세요!</p>
+          </div>
+
+          <div onclick="startScrambleGame()" class="bg-gradient-to-br from-amber-50 to-yellow-50 hover:from-amber-100 hover:to-yellow-100 border-2 border-amber-200 rounded-3xl p-5 cursor-pointer transition transform hover:-translate-y-1 text-center space-y-2">
+            <div class="text-4xl">🧩</div>
+            <h3 class="font-black text-slate-900 text-base">알파벳 스펠링 퍼즐</h3>
+            <p class="text-xs text-slate-600 leading-relaxed">뒤섞인 알파벳 블록을 순서대로 눌러 영단어를 완성하세요!</p>
+          </div>
+        </div>
+      </div>
+
+      <div id="activeGameStage" class="hidden bg-white rounded-3xl border border-emerald-100 shadow-sm p-4 sm:p-6 space-y-4">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+          <button onclick="exitMiniGame()" class="text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-xl transition">
+            ⬅️ 게임 목록으로
+          </button>
+          <span id="activeGameTitle" class="font-black text-sm sm:text-base text-slate-800">게임 중</span>
+          <span id="activeGameScore" class="font-extrabold text-xs sm:text-sm text-emerald-700 bg-emerald-50 px-3 py-1 rounded-xl">점수: 0</span>
+        </div>
+
+        <!-- Game 1: Speed Match -->
+        <div id="matchGameContainer" class="hidden space-y-3">
+          <div class="flex justify-between text-xs font-bold text-slate-500">
+            <span id="matchRoundInfo">라운드 1 / 4</span>
+            <span id="matchTimerInfo">경과 시간: 0초</span>
+          </div>
+          <div id="matchGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2.5"></div>
+        </div>
+
+        <!-- Game 2: Meteor Defense -->
+        <div id="defenseGameContainer" class="hidden space-y-3">
+          <div class="relative w-full h-64 sm:h-72 bg-slate-900 rounded-2xl overflow-hidden border-2 border-slate-700 flex flex-col justify-between p-4">
+            <div class="flex justify-between items-center z-10">
+              <span id="defenseLives" class="text-sm font-bold text-rose-400">❤️❤️❤️</span>
+              <span id="defenseWave" class="text-xs font-bold text-slate-300">남은 운석: 10</span>
+            </div>
+
+            <div id="meteorObject" class="absolute left-1/2 -translate-x-1/2 bg-gradient-to-b from-amber-400 to-rose-600 text-white px-4 py-2.5 rounded-2xl shadow-lg text-center max-w-[85%]" style="top: 36px;">
+              <div class="text-[10px] uppercase font-extrabold text-amber-100">☄️ METEOR</div>
+              <div id="meteorMeaning" class="text-sm sm:text-base font-black">뜻</div>
+            </div>
+
+            <div class="w-full h-2 bg-emerald-500/40 rounded-full mt-auto"></div>
+          </div>
+
+          <div id="defenseChoices" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Game 3: Word Scramble -->
+        <div id="scrambleGameContainer" class="hidden space-y-5 text-center py-2">
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 max-w-md mx-auto">
+            <span class="text-xs font-extrabold text-emerald-700">한글 뜻 힌트</span>
+            <p id="scrambleKorHint" class="text-xl font-black text-slate-900 mt-1">뜻</p>
+            <p id="scrambleDefHint" class="text-xs text-slate-600 mt-1">definition</p>
+          </div>
+
+          <div id="scrambleSlots" class="flex flex-wrap justify-center gap-1.5 min-h-[52px]"></div>
+          <div id="scramblePool" class="flex flex-wrap justify-center gap-2 max-w-lg mx-auto"></div>
+
+          <div class="flex justify-center gap-2">
+            <button onclick="resetCurrentScramble()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+              🔄 글자 지우기
+            </button>
+            <button onclick="speakCurrentScramble()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-xs font-bold text-emerald-700">
+              🔊 발음 듣기
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // VOCA 10000 — 단어 데이터는 data-b.js와 Firebase에서 와요
+    // =========================================================================
+    // 단어는 data-b.js(기본)와 Firebase(관리 화면에서 고친 최신 단어)에서 와요
+    let LESSONS = [];
+
+    // State
+    let examQueue = [];
+    let examIndex = 0;
+    let examScore = 0;
+    let examWrongCount = 0;
+    let examWrongList = [];
+    let isExamAnswered = false;
+    let currentExamHasError = false;
+    let speechRate = 0.95;
+    let audioCtx = null;
+
+    let studyCards = [];
+    let studyIndex = 0;
+    let isStudyFlipped = false;
+
+    let gameScore = 0;
+    let matchRound = 1;
+    let matchPool = [];
+    let selectedMatchTile = null;
+    let matchedPairsInRound = 0;
+    let matchSeconds = 0;
+    let matchTimerId = null;
+
+    let defenseQueue = [];
+    let defenseCurrentItem = null;
+    let defenseLives = 3;
+    let defenseY = 36;
+    let defenseLoopId = null;
+
+    let scrambleQueue = [];
+    let scrambleIndex = 0;
+    let scrambleTargetWord = '';
+    let scrambleSelectedLetters = [];
+
+    // Audio & Speech Helpers
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (AudioContext) audioCtx = new AudioContext();
+      }
+      // 아이폰은 전화·화면 잠금 뒤 'interrupted' 상태가 돼요 → running이 아니면 다시 켜요
+      if (audioCtx && audioCtx.state !== 'running') {
+        audioCtx.resume().catch(() => {});
+      }
+    }
+
+    function playTone(type) {
+      try {
+        initAudioContext();
+        if (!audioCtx) return;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        const now = audioCtx.currentTime;
+
+        if (type === 'correct') {
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(523.25, now);
+          osc.frequency.setValueAtTime(659.25, now + 0.08);
+          osc.frequency.setValueAtTime(783.99, now + 0.16);
+          gain.gain.setValueAtTime(0.18, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+          osc.start(now);
+          osc.stop(now + 0.36);
+        } else if (type === 'wrong') {
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(180, now);
+          osc.frequency.setValueAtTime(140, now + 0.12);
+          gain.gain.setValueAtTime(0.15, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+          osc.start(now);
+          osc.stop(now + 0.32);
+        } else {
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(440, now);
+          gain.gain.setValueAtTime(0.08, now);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+          osc.start(now);
+          osc.stop(now + 0.09);
+        }
+      } catch (e) {}
+    }
+
+    function speakText(text, customRate, onEndCallback) {
+      if (!('speechSynthesis' in window)) {
+        if (onEndCallback) onEndCallback();
+        return;
+      }
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'en-US';
+      utter.rate = customRate || speechRate;
+      const voices = window.speechSynthesis.getVoices();
+      const langOf = v => (v.lang || '').replace('_', '-');   // 안드로이드는 en_US처럼 올 때가 있어요
+      const enVoice = voices.find(v => langOf(v).includes('en-US') && (v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Natural'))) ||
+                      voices.find(v => langOf(v).startsWith('en'));
+      if (enVoice) utter.voice = enVoice;
+      if (onEndCallback) {
+        utter.onend = onEndCallback;
+        utter.onerror = onEndCallback;
+      }
+      window.speechSynthesis.speak(utter);
+    }
+
+    function toggleSpeed() {
+      playTone('click');
+      const btn = document.getElementById('speedBtn');
+      if (speechRate === 0.95) {
+        speechRate = 0.75;
+        btn.innerText = '속도: 느리게';
+      } else if (speechRate === 0.75) {
+        speechRate = 1.15;
+        btn.innerText = '속도: 빠르게';
+      } else {
+        speechRate = 0.95;
+        btn.innerText = '속도: 보통';
+      }
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function getActiveWords() {
+      const val = document.getElementById('lessonSelect').value;
+      return FamilyWords.wordsFor(LESSONS, val);
+    }
+
+    function handleLessonChange() {
+      const val = document.getElementById('lessonSelect').value;
+      const label = FamilyWords.labelFor(LESSONS, val);
+      const words = getActiveWords();
+
+      document.getElementById('studyLessonBadge').innerText = label;
+      document.getElementById('gameLessonTag').innerText = `${label.toUpperCase()} (${words.length} WORDS)`;
+
+      studyCards = [...words];
+      studyIndex = 0;
+      renderStudyCard(false);
+
+      if (!document.getElementById('view-game').classList.contains('hidden')) {
+        exitMiniGame();
+      }
+      startExam(false);
+    }
+
+    // ==================== 실전 듣기 시험 로직 ====================
+    function startExam(retryWrongOnly) {
+      const words = getActiveWords();
+      if (words.length === 0) return;
+
+      const sourceList = retryWrongOnly && examWrongList.length > 0 ? [...examWrongList] : FamilyWords.examPool(words);
+      examQueue = shuffleArray(sourceList);
+      examIndex = 0;
+      examScore = 0;
+      examWrongCount = 0;
+      examWrongList = [];
+
+      document.getElementById('examActiveGrid').classList.remove('hidden');
+      document.getElementById('examResultCard').classList.add('hidden');
+
+      renderWordBank(examQueue);
+      loadExamQuestion();
+    }
+
+    function renderWordBank(wordList) {
+      const grid = document.getElementById('wordBankGrid');
+      const countEl = document.getElementById('wordBankCount');
+      const sorted = [...wordList].sort((a, b) => a.word.localeCompare(b.word));
+      countEl.innerText = `${sorted.length}개 단어 · 알파벳순`;
+      grid.innerHTML = '';
+
+      sorted.forEach(item => {
+        const btn = document.createElement('button');
+        btn.id = `wb-${item.id}`;
+        btn.innerText = item.word;
+        btn.className = 'word-btn py-2.5 px-2 rounded-xl bg-emerald-50/60 hover:bg-emerald-100 border border-emerald-200 hover:border-emerald-400 font-bold text-slate-800 text-xs sm:text-sm truncate shadow-2xs cursor-pointer';
+        btn.onclick = () => checkWordBankAnswer(item, btn);
+        grid.appendChild(btn);
+      });
+    }
+
+    function loadExamQuestion() {
+      if (examIndex >= examQueue.length) {
+        showExamResult();
+        return;
+      }
+
+      isExamAnswered = false;
+      currentExamHasError = false;
+      const q = examQueue[examIndex];
+
+      document.getElementById('examProgressBadge').innerText = `문제 ${examIndex + 1} / ${examQueue.length}`;
+      document.getElementById('scoreCorrect').innerText = examScore;
+      document.getElementById('scoreWrong').innerText = examWrongCount;
+
+      document.getElementById('definitionHiddenLabel').classList.remove('hidden');
+      const revEl = document.getElementById('definitionRevealedText');
+      revEl.classList.add('hidden');
+      revEl.innerText = q.def;
+
+      const hintEl = document.getElementById('examHintText');
+      hintEl.classList.add('hidden');
+      hintEl.innerText = `(${q.pos}) ${q.kor}`;
+
+      const fbEl = document.getElementById('examFeedback');
+      fbEl.innerHTML = '';
+
+      if (!document.getElementById('view-exam').classList.contains('hidden')) {
+        setTimeout(() => speakText(q.def), 250);
+      }
+    }
+
+    function playCurrentDefinition() {
+      initAudioContext();
+      if (examQueue[examIndex]) {
+        speakText(examQueue[examIndex].def);
+      }
+    }
+
+    function toggleDefinitionText() {
+      playTone('click');
+      const lbl = document.getElementById('definitionHiddenLabel');
+      const txt = document.getElementById('definitionRevealedText');
+      if (txt.classList.contains('hidden')) {
+        lbl.classList.add('hidden');
+        txt.classList.remove('hidden');
+      } else {
+        txt.classList.add('hidden');
+        lbl.classList.remove('hidden');
+      }
+    }
+
+    function toggleExamHint() {
+      playTone('click');
+      document.getElementById('examHintText').classList.remove('hidden');
+    }
+
+    function checkWordBankAnswer(selectedItem, btnEl) {
+      if (isExamAnswered || btnEl.disabled) return;
+      initAudioContext();
+
+      const target = examQueue[examIndex];
+      const fbEl = document.getElementById('examFeedback');
+
+      if (selectedItem.id === target.id) {
+        isExamAnswered = true;
+        playTone('correct');
+
+        if (!currentExamHasError) {
+          examScore++;
+        } else {
+          examWrongCount++;
+          if (!examWrongList.some(w => w.id === target.id)) {
+            examWrongList.push(target);
+          }
+        }
+
+        document.getElementById('scoreCorrect').innerText = examScore;
+        document.getElementById('scoreWrong').innerText = examWrongCount;
+
+        btnEl.disabled = true;
+        btnEl.className = 'word-btn py-2.5 px-2 rounded-xl bg-emerald-500 text-white border border-emerald-600 font-bold text-xs sm:text-sm truncate opacity-65 cursor-not-allowed';
+
+        fbEl.className = 'min-h-[24px] text-xs sm:text-sm font-extrabold text-emerald-700';
+        fbEl.innerHTML = `⭕ 정답! <span class="underline">${target.word}</span> (${target.pos}) — ${target.kor}`;
+
+        speakText(target.word, 0.9, () => {
+          setTimeout(() => {
+            examIndex++;
+            loadExamQuestion();
+          }, 650);
+        });
+      } else {
+        currentExamHasError = true;
+        playTone('wrong');
+
+        btnEl.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-700', 'animate-shake');
+        setTimeout(() => {
+          btnEl.classList.remove('bg-rose-100', 'border-rose-400', 'text-rose-700', 'animate-shake');
+        }, 450);
+
+        fbEl.className = 'min-h-[24px] text-xs sm:text-sm font-extrabold text-rose-600';
+        fbEl.innerHTML = `❌ '${selectedItem.word}'는 "${selectedItem.kor}" 뜻이에요. 다시 들어보세요!`;
+      }
+    }
+
+    function showExamResult() {
+      document.getElementById('examActiveGrid').classList.add('hidden');
+      document.getElementById('examResultCard').classList.remove('hidden');
+      document.getElementById('resultSummaryText').textContent = `총 ${examQueue.length}문제 중 ${examScore}문제를 한 번에 맞혔어요!`;
+
+      document.getElementById('resTotal').innerText = examQueue.length;
+      document.getElementById('resCorrect').innerText = examScore;
+      document.getElementById('resWrong').innerText = examWrongCount;
+
+      const reviewContainer = document.getElementById('wrongReviewContainer');
+      const wrongListEl = document.getElementById('wrongWordsList');
+      const retryBtn = document.getElementById('retryWrongBtn');
+
+      if (examWrongList.length > 0) {
+        reviewContainer.classList.remove('hidden');
+        retryBtn.classList.remove('hidden');
+        wrongListEl.innerHTML = examWrongList.map(item => `
+          <li class="bg-white p-2.5 rounded-xl border border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-1">
+            <div>
+              <span class="font-black text-slate-900">${item.word}</span>
+              <span class="text-xs text-slate-500">(${item.pos})</span>
+              <span class="font-bold text-rose-700 ml-1.5">${item.kor}</span>
+            </div>
+            <span class="text-xs text-slate-600">${item.def}</span>
+          </li>
+        `).join('');
+      } else {
+        reviewContainer.classList.add('hidden');
+        retryBtn.classList.add('hidden');
+        document.getElementById('resultSummaryText').textContent = '완벽해요! 모든 단어를 한 번에 맞혔습니다! 🎉';
+      }
+    }
+
+    // ==================== 탭 전환 & 1:1 단어 카드 로직 ====================
+    function switchTab(tab) {
+      playTone('click');
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      stopDefenseLoop();
+      stopMatchTimer();
+
+      ['exam', 'study', 'game'].forEach(t => {
+        const btn = document.getElementById(`tab-${t}`);
+        const view = document.getElementById(`view-${t}`);
+        if (t === tab) {
+          btn.className = 'tab-btn flex-1 sm:flex-none px-3 sm:px-5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-emerald-600 text-white shadow-sm transition';
+          view.classList.remove('hidden');
+        } else {
+          btn.className = 'tab-btn flex-1 sm:flex-none px-3 sm:px-5 py-1.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition';
+          view.classList.add('hidden');
+        }
+      });
+
+      if (tab === 'exam') {
+        if (examIndex < examQueue.length) playCurrentDefinition();
+      } else if (tab === 'study') {
+        renderStudyCard(false);
+      } else if (tab === 'game') {
+        exitMiniGame();
+      }
+    }
+
+    function renderStudyCard(autoSpeak) {
+      if (studyCards.length === 0) return;
+      const item = studyCards[studyIndex];
+      isStudyFlipped = false;
+
+      document.getElementById('studyCounter').innerText = `${studyIndex + 1} / ${studyCards.length}`;
+      document.getElementById('studyPosBadge').innerText = item.pos;
+      document.getElementById('studyWordTitle').innerText = item.word;
+      document.getElementById('studyKorMeaning').innerText = item.kor;
+      document.getElementById('studyEngDefinition').innerText = item.def;
+
+      document.getElementById('studyBackContent').classList.add('hidden');
+      document.getElementById('studyTapHint').classList.remove('hidden');
+
+      if (autoSpeak) speakText(item.word);
+    }
+
+    function flipStudyCard() {
+      initAudioContext();
+      const back = document.getElementById('studyBackContent');
+      const hint = document.getElementById('studyTapHint');
+      if (!isStudyFlipped) {
+        isStudyFlipped = true;
+        back.classList.remove('hidden');
+        hint.classList.add('hidden');
+        speakStudyCardSequence();
+      } else {
+        isStudyFlipped = false;
+        back.classList.add('hidden');
+        hint.classList.remove('hidden');
+      }
+    }
+
+    function speakStudyCardSequence() {
+      initAudioContext();
+      const item = studyCards[studyIndex];
+      if (!item) return;
+      speakText(item.word, 0.9, () => {
+        setTimeout(() => {
+          if (!document.getElementById('view-study').classList.contains('hidden')) {
+            speakText(item.def, speechRate);
+          }
+        }, 300);
+      });
+    }
+
+    function prevStudyCard() {
+      playTone('click');
+      studyIndex = (studyIndex - 1 + studyCards.length) % studyCards.length;
+      renderStudyCard(true);
+    }
+
+    function nextStudyCard() {
+      playTone('click');
+      studyIndex = (studyIndex + 1) % studyCards.length;
+      renderStudyCard(true);
+    }
+
+    function shuffleStudyCards() {
+      playTone('click');
+      studyCards = shuffleArray(studyCards);
+      studyIndex = 0;
+      renderStudyCard(true);
+    }
+
+    // ==================== 3종 암기 미니게임 엔진 ====================
+    function exitMiniGame() {
+      stopDefenseLoop();
+      stopMatchTimer();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      document.getElementById('gameLobby').classList.remove('hidden');
+      document.getElementById('activeGameStage').classList.add('hidden');
+      document.getElementById('matchGameContainer').classList.add('hidden');
+      document.getElementById('defenseGameContainer').classList.add('hidden');
+      document.getElementById('scrambleGameContainer').classList.add('hidden');
+    }
+
+    function stopMatchTimer() {
+      if (matchTimerId) {
+        clearInterval(matchTimerId);
+        matchTimerId = null;
+      }
+    }
+
+    function startMatchGame() {
+      initAudioContext();
+      playTone('click');
+      gameScore = 0;
+      matchRound = 1;
+      matchSeconds = 0;
+      matchPool = shuffleArray(getActiveWords());
+
+      document.getElementById('gameLobby').classList.add('hidden');
+      document.getElementById('activeGameStage').classList.remove('hidden');
+      document.getElementById('matchGameContainer').classList.remove('hidden');
+      document.getElementById('activeGameTitle').innerText = '⚡ 스피드 짝맞추기';
+      document.getElementById('activeGameScore').innerText = `점수: ${gameScore}`;
+
+      stopMatchTimer();
+      matchTimerId = setInterval(() => {
+        matchSeconds++;
+        document.getElementById('matchTimerInfo').innerText = `경과 시간: ${matchSeconds}초`;
+      }, 1000);
+
+      loadMatchRound();
+    }
+
+    function loadMatchRound() {
+      const startIdx = (matchRound - 1) * 5;
+      const slice = matchPool.slice(startIdx, startIdx + 5);
+      if (slice.length === 0) {
+        stopMatchTimer();
+        playTone('correct');
+        document.getElementById('matchGrid').innerHTML = `
+          <div class="col-span-full py-10 text-center space-y-3">
+            <div class="text-4xl">🎉</div>
+            <h3 class="text-xl font-black text-slate-900">짝맞추기 클리어! (${matchSeconds}초)</h3>
+            <button onclick="startMatchGame()" class="bg-emerald-600 text-white font-bold px-5 py-2.5 rounded-xl">다시 도전하기</button>
+          </div>
+        `;
+        return;
+      }
+
+      document.getElementById('matchRoundInfo').innerText = `라운드 ${matchRound} / ${Math.ceil(matchPool.length / 5)}`;
+      selectedMatchTile = null;
+      matchedPairsInRound = 0;
+
+      const cards = [];
+      slice.forEach(item => {
+        cards.push({ id: item.id, text: item.word, type: 'word', item });
+        cards.push({ id: item.id, text: item.kor, type: 'kor', item });
+      });
+
+      const shuffledCards = shuffleArray(cards);
+      const grid = document.getElementById('matchGrid');
+      grid.innerHTML = '';
+
+      shuffledCards.forEach(card => {
+        const btn = document.createElement('button');
+        btn.className = `p-3 min-h-[72px] rounded-2xl border-2 font-bold text-xs sm:text-sm transition flex items-center justify-center text-center cursor-pointer ${
+          card.type === 'word'
+            ? 'bg-emerald-50/80 border-emerald-200 text-emerald-950 font-black'
+            : 'bg-amber-50/80 border-amber-200 text-slate-800'
+        }`;
+        btn.innerText = card.text;
+        btn.onclick = () => handleMatchTileClick(card, btn);
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleMatchTileClick(card, btn) {
+      if (btn.disabled) return;
+      if (card.type === 'word') speakText(card.item.word);
+
+      if (!selectedMatchTile) {
+        selectedMatchTile = { card, btn };
+        btn.classList.add('ring-4', 'ring-emerald-500', 'scale-105');
+        return;
+      }
+
+      if (selectedMatchTile.btn === btn) {
+        btn.classList.remove('ring-4', 'ring-emerald-500', 'scale-105');
+        selectedMatchTile = null;
+        return;
+      }
+
+      const prev = selectedMatchTile;
+      prev.btn.classList.remove('ring-4', 'ring-emerald-500', 'scale-105');
+      selectedMatchTile = null;
+
+      if (prev.card.id === card.id && prev.card.type !== card.type) {
+        playTone('correct');
+        gameScore += 100;
+        document.getElementById('activeGameScore').innerText = `점수: ${gameScore}`;
+
+        [prev.btn, btn].forEach(el => {
+          el.disabled = true;
+          el.className = 'p-3 min-h-[72px] rounded-2xl bg-emerald-500 text-white font-bold text-xs sm:text-sm opacity-40 cursor-default';
+        });
+
+        matchedPairsInRound++;
+        const totalInRound = Math.min(5, matchPool.length - (matchRound - 1) * 5);
+        if (matchedPairsInRound >= totalInRound) {
+          setTimeout(() => {
+            matchRound++;
+            loadMatchRound();
+          }, 450);
+        }
+      } else {
+        playTone('wrong');
+        [prev.btn, btn].forEach(el => {
+          el.classList.add('animate-shake', 'border-rose-500');
+          setTimeout(() => el.classList.remove('animate-shake', 'border-rose-500'), 350);
+        });
+      }
+    }
+
+    function stopDefenseLoop() {
+      if (defenseLoopId) {
+        clearInterval(defenseLoopId);
+        defenseLoopId = null;
+      }
+    }
+
+    function startDefenseGame() {
+      initAudioContext();
+      playTone('click');
+      gameScore = 0;
+      defenseLives = 3;
+      defenseQueue = shuffleArray(getActiveWords()).slice(0, 10);
+
+      document.getElementById('gameLobby').classList.add('hidden');
+      document.getElementById('activeGameStage').classList.remove('hidden');
+      document.getElementById('defenseGameContainer').classList.remove('hidden');
+      document.getElementById('activeGameTitle').innerText = '🚀 단어 운석 디펜스';
+      document.getElementById('activeGameScore').innerText = `점수: ${gameScore}`;
+
+      spawnNextMeteor();
+    }
+
+    function spawnNextMeteor() {
+      stopDefenseLoop();
+      document.getElementById('defenseLives').innerText = '❤️'.repeat(Math.max(0, defenseLives));
+      document.getElementById('defenseWave').innerText = `남은 운석: ${defenseQueue.length}`;
+
+      if (defenseLives <= 0 || defenseQueue.length === 0) {
+        const msg = defenseLives > 0 ? '🎉 모든 운석을 막아냈어요!' : '💥 기지가 파괴되었습니다!';
+        document.getElementById('meteorMeaning').innerText = msg;
+        document.getElementById('defenseChoices').innerHTML = `
+          <button onclick="startDefenseGame()" class="col-span-full py-3 rounded-2xl bg-emerald-600 text-white font-black">다시 도전하기</button>
+        `;
+        return;
+      }
+
+      defenseCurrentItem = defenseQueue.shift();
+      defenseY = 36;
+      const meteorEl = document.getElementById('meteorObject');
+      meteorEl.style.top = `${defenseY}px`;
+      document.getElementById('meteorMeaning').innerText = defenseCurrentItem.kor;
+
+      const allWords = getActiveWords();
+      const distractors = shuffleArray(allWords.filter(i => i.id !== defenseCurrentItem.id)).slice(0, 3);
+      const options = shuffleArray([defenseCurrentItem, ...distractors]);
+
+      const choicesGrid = document.getElementById('defenseChoices');
+      choicesGrid.innerHTML = '';
+      options.forEach(opt => {
+        const btn = document.createElement('button');
+        btn.className = 'py-3 px-2 rounded-2xl bg-slate-100 hover:bg-emerald-600 hover:text-white border border-slate-300 font-black text-sm transition cursor-pointer';
+        btn.innerText = opt.word;
+        btn.onclick = () => fireDefenseMissile(opt);
+        choicesGrid.appendChild(btn);
+      });
+
+      defenseLoopId = setInterval(() => {
+        defenseY += 2.2;
+        meteorEl.style.top = `${defenseY}px`;
+        if (defenseY >= 195) {
+          playTone('wrong');
+          defenseLives--;
+          spawnNextMeteor();
+        }
+      }, 60);
+    }
+
+    function fireDefenseMissile(selectedOpt) {
+      if (!defenseCurrentItem) return;
+      if (selectedOpt.id === defenseCurrentItem.id) {
+        playTone('correct');
+        speakText(defenseCurrentItem.word);
+        gameScore += 150;
+        document.getElementById('activeGameScore').innerText = `점수: ${gameScore}`;
+        spawnNextMeteor();
+      } else {
+        playTone('wrong');
+        defenseY += 22;
+      }
+    }
+
+    function startScrambleGame() {
+      initAudioContext();
+      playTone('click');
+      gameScore = 0;
+      scrambleQueue = shuffleArray(getActiveWords().filter(i => !i.word.includes(' ') && !i.word.includes('-')));
+      scrambleIndex = 0;
+
+      document.getElementById('gameLobby').classList.add('hidden');
+      document.getElementById('activeGameStage').classList.remove('hidden');
+      document.getElementById('scrambleGameContainer').classList.remove('hidden');
+      document.getElementById('activeGameTitle').innerText = '🧩 알파벳 스펠링 퍼즐';
+      document.getElementById('activeGameScore').innerText = `점수: ${gameScore}`;
+
+      loadScrambleWord();
+    }
+
+    function loadScrambleWord() {
+      if (scrambleIndex >= scrambleQueue.length) {
+        document.getElementById('scrambleKorHint').innerText = '🎉 모든 스펠링 퍼즐 완성!';
+        document.getElementById('scrambleDefHint').innerText = '';
+        document.getElementById('scrambleSlots').innerHTML = '';
+        document.getElementById('scramblePool').innerHTML = `
+          <button onclick="startScrambleGame()" class="px-6 py-3 rounded-2xl bg-emerald-600 text-white font-bold">처음부터 다시하기</button>
+        `;
+        return;
+      }
+
+      const item = scrambleQueue[scrambleIndex];
+      scrambleTargetWord = item.word.toLowerCase();
+      scrambleSelectedLetters = [];
+
+      document.getElementById('scrambleKorHint').innerText = item.kor;
+      document.getElementById('scrambleDefHint').innerText = item.def;
+      speakText(item.word);
+
+      renderScrambleUI();
+    }
+
+    function renderScrambleUI() {
+      const slotsEl = document.getElementById('scrambleSlots');
+      const poolEl = document.getElementById('scramblePool');
+      slotsEl.innerHTML = '';
+      poolEl.innerHTML = '';
+
+      for (let i = 0; i < scrambleTargetWord.length; i++) {
+        const slot = document.createElement('div');
+        const filled = scrambleSelectedLetters[i];
+        slot.className = `w-10 h-12 rounded-xl border-2 flex items-center justify-center font-black text-xl uppercase ${
+          filled ? 'bg-emerald-600 text-white border-emerald-700' : 'bg-slate-100 border-dashed border-slate-300 text-slate-400'
+        }`;
+        slot.innerText = filled ? filled.char : '';
+        slotsEl.appendChild(slot);
+      }
+
+      if (!window._currentScramblePool || scrambleSelectedLetters.length === 0) {
+        window._currentScramblePool = shuffleArray(
+          scrambleTargetWord.split('').map((ch, idx) => ({ char: ch, uid: idx }))
+        );
+      }
+
+      window._currentScramblePool.forEach(tile => {
+        const isUsed = scrambleSelectedLetters.some(s => s.uid === tile.uid);
+        const btn = document.createElement('button');
+        btn.disabled = isUsed;
+        btn.innerText = tile.char;
+        btn.className = `w-11 h-12 rounded-xl font-black text-xl uppercase transition ${
+          isUsed
+            ? 'bg-slate-100 text-slate-300 cursor-default'
+            : 'bg-amber-100 hover:bg-amber-200 text-amber-900 border-2 border-amber-300 shadow-2xs cursor-pointer'
+        }`;
+        btn.onclick = () => {
+          playTone('click');
+          scrambleSelectedLetters.push(tile);
+          renderScrambleUI();
+
+          if (scrambleSelectedLetters.length === scrambleTargetWord.length) {
+            const attempt = scrambleSelectedLetters.map(s => s.char).join('');
+            if (attempt === scrambleTargetWord) {
+              playTone('correct');
+              speakText(scrambleTargetWord);
+              gameScore += 100;
+              document.getElementById('activeGameScore').innerText = `점수: ${gameScore}`;
+              setTimeout(() => {
+                window._currentScramblePool = null;
+                scrambleIndex++;
+                loadScrambleWord();
+              }, 700);
+            } else {
+              playTone('wrong');
+              setTimeout(() => {
+                scrambleSelectedLetters = [];
+                renderScrambleUI();
+              }, 450);
+            }
+          }
+        };
+        poolEl.appendChild(btn);
+      });
+    }
+
+    function resetCurrentScramble() {
+      playTone('click');
+      scrambleSelectedLetters = [];
+      renderScrambleUI();
+    }
+
+    function speakCurrentScramble() {
+      if (scrambleTargetWord) speakText(scrambleTargetWord);
+    }
+
+    // ===== 일반 웹 보완 =====
+    // 1) 크롬·안드로이드는 목소리 목록이 늦게 와요 → 도착하면 다시 읽어 둬요
+    // 2) 아이폰·크롬은 첫 터치 전에는 음성을 막아요 → 첫 터치 때 소리 없는 말로 음성을 깨워요
+    (function () {
+      if (!('speechSynthesis' in window)) {
+        // 카카오톡 안 브라우저처럼 읽어 주기가 없는 곳: 안내만 보여 주고 나머지 기능은 그대로 써요
+        const top = document.querySelector('.fw-top');
+        if (top) top.insertAdjacentHTML('afterend', '<p class="fw-note" role="status">이 브라우저에서는 영어 읽어 주기 소리가 나지 않아요. 크롬이나 사파리로 열면 들을 수 있어요.</p>');
+        return;
+      }
+      const refresh = () => { try { window.speechSynthesis.getVoices(); } catch (e) {} };
+      if (window.speechSynthesis.addEventListener) window.speechSynthesis.addEventListener('voiceschanged', refresh);
+      let woke = false;
+      const wake = () => {
+        if (woke) return;
+        woke = true;
+        try {
+          const u = new SpeechSynthesisUtterance(' ');
+          u.volume = 0;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+        initAudioContext();
+      };
+      window.addEventListener('pointerdown', wake, true);
+      window.addEventListener('keydown', wake, true);
+      // 다른 앱에 다녀오면 멈춰 있던 소리 장치를 다시 켜요
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+      });
+    })();
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.getVoices();
+      }
+      FamilyWords.start({
+        kid: 'b', defaults: window.FAMILY_DEFAULTS, select: document.getElementById('lessonSelect'),
+        onLesson: (key, lessons) => { LESSONS = lessons; handleLessonChange(); }
+      });
+    });
+  </script>
+</body>
+</html>

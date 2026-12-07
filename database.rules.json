@@ -103,6 +103,35 @@
           }
         }
       }
+    },
+    "family": {
+      ".read": "auth != null",
+      ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+      "$kid": {
+        ".validate": "$kid === 'a' || $kid === 'b'",
+        "lessons": {
+          "$lesson": {
+            ".validate": "$lesson.matches(/^[a-z0-9_-]{1,40}$/) && newData.hasChildren(['book', 'title', 'order'])",
+            "book":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+            "title":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+            "order":   { ".validate": "newData.isNumber()" },
+            "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "words": {
+              "$word": {
+                ".validate": "$word.matches(/^[a-z0-9_-]{1,40}$/) && newData.hasChildren(['word', 'kor', 'order'])",
+                "word":  { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 60" },
+                "kor":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" },
+                "pos":   { ".validate": "newData.isString() && newData.val().length <= 20" },
+                "def":   { ".validate": "newData.isString() && newData.val().length <= 300" },
+                "order": { ".validate": "newData.isNumber()" },
+                "$other": { ".validate": false }
+              }
+            },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
     }
   }
 }
