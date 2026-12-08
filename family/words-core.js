@@ -21,14 +21,16 @@
   };
 
   /* ---------- Firebase ---------- */
+  // app · auth · database · ai는 모두 같은 버전이어야 해요 (firebase-ai는 v11 이후에만 있어요)
+  const FB_URL = 'https://www.gstatic.com/firebasejs/13.4.0/';
   let fbP = null;
   function firebase() {
     if (!fbP) {
-      const U = 'https://www.gstatic.com/firebasejs/10.12.2/';
+      const U = FB_URL;
       fbP = Promise.all([import(U + 'firebase-app.js'), import(U + 'firebase-auth.js'), import(U + 'firebase-database.js')])
         .then(([app, auth, db]) => {
           const a = app.initializeApp(firebaseConfig);
-          return { api: { ...auth, ...db }, auth: auth.getAuth(a), db: db.getDatabase(a) };
+          return { app: a, api: { ...auth, ...db }, auth: auth.getAuth(a), db: db.getDatabase(a) };
         });
       fbP.catch(() => { fbP = null; });
     }
@@ -148,5 +150,5 @@
     return res;
   }
 
-  window.FamilyWords = { TEACHER_UID, KIDS, firebase, currentUser, toLessons, loadLessons, optionsHTML, wordsFor, labelFor, examPool, start, esc };
+  window.FamilyWords = { FB_URL, TEACHER_UID, KIDS, firebase, currentUser, toLessons, loadLessons, optionsHTML, wordsFor, labelFor, examPool, start, esc };
 })();

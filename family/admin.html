@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
 <script src="../assets/site.js" defer></script>
-<script src="words-core.js"></script>
+<script src="words-core.js?v=2"></script>
 <style>
   :root {
     --desk: #f2f7ff; --paper: #fff; --ink: #22305e; --ink-soft: #56658c;
@@ -115,16 +115,23 @@
   .prog { height: 10px; background: var(--rule-soft); border-radius: 99px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .2s; }
   .preview { max-width: 100%; max-height: 260px; border-radius: 10px; border: 2px solid var(--rule-soft); margin-top: 10px; display: block; }
-  .cands { display: grid; gap: 10px; margin-top: 12px; }
-  .cand { display: grid; grid-template-columns: auto 1.1fr 1.2fr .8fr; gap: 8px; align-items: start; padding: 10px; border: 2px solid var(--rule-soft); border-radius: 12px; }
-  .cand.off { opacity: .55; }
-  .cand .chk { display: grid; place-items: center; min-width: 44px; min-height: 46px; }
-  .cand .chk input { width: 22px; height: 22px; accent-color: var(--ink); }
-  .cand .def { grid-column: 2 / -1; }
-  .cand .tag { grid-column: 2 / -1; font-family: var(--ko); font-size: .9rem; color: var(--bad); margin-top: -4px; }
-  .cand .tag.dup { color: #7a5a00; }
-  .cand input, .cand select, .cand textarea { min-height: 42px; padding: 7px 10px; }
-  .cand textarea { min-height: 52px; }
+  /* AI가 읽은 단어: 고칠 수 있는 표 */
+  .ctable { width: 100%; border-collapse: collapse; margin-top: 12px; }
+  .ctable th { text-align: left; font-family: var(--ko); font-weight: 400; color: var(--ink-soft); font-size: .92rem; padding: 6px; border-bottom: 2px solid var(--rule); white-space: nowrap; }
+  .ctable td { padding: 6px; vertical-align: top; }
+  .ctable tr.main td { border-top: 1px solid var(--rule-soft); }
+  .ctable tr.sub td { padding-top: 0; }
+  .ctable tr.off { opacity: .55; }
+  .ctable .num { color: var(--ink-soft); font-size: .9rem; text-align: right; padding-top: 16px; width: 1%; }
+  .ctable .chk { width: 1%; }
+  .ctable .chk label { display: grid; place-items: center; min-width: 40px; min-height: 42px; cursor: pointer; }
+  .ctable .chk input { width: 22px; height: 22px; accent-color: var(--ink); }
+  .ctable .act { width: 1%; }
+  .ctable input, .ctable select, .ctable textarea { min-height: 42px; padding: 7px 10px; }
+  .ctable textarea { min-height: 44px; font-size: .93rem; }
+  .ctable .tag { font-family: var(--ko); font-size: .9rem; color: var(--bad); margin: 4px 0 0; }
+  .ctable .tag.dup { color: #7a5a00; }
+  .ai-badge { display: inline-block; font-family: var(--ko); font-size: .85rem; background: #efe7ff; color: #4b2e95; border-radius: 99px; padding: 2px 10px; }
   .sticky-save { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--paper) 30%); padding: 14px 0 4px; display: flex; flex-wrap: wrap; gap: 10px; }
   details { margin-top: 10px; font-family: var(--ko); }
   details pre { white-space: pre-wrap; font-family: var(--font); background: var(--desk); border-radius: 10px; padding: 10px; font-size: .9rem; max-height: 240px; overflow: auto; }
@@ -138,9 +145,19 @@
     .words td { border: 0; padding: 0; }
     .words td.w { grid-column: 1; }
     .words td.act { grid-column: 2; grid-row: 1 / span 3; align-self: center; }
+    .ctable thead { display: none; }
+    .ctable tr.main { display: grid; grid-template-columns: auto 1fr auto; gap: 6px; padding-top: 10px; border-top: 1px solid var(--rule-soft); }
+    .ctable tr.main td { border: 0; padding: 0; }
+    .ctable tr.main .num { display: none; }
+    .ctable tr.main .chk { grid-column: 1; grid-row: 1 / span 2; }
+    .ctable tr.main .cw { grid-column: 2; }
+    .ctable tr.main .ck { grid-column: 2; }
+    .ctable tr.main .cp { grid-column: 2; }
+    .ctable tr.main .act { grid-column: 3; grid-row: 1; }
+    .ctable tr.sub { display: block; padding: 6px 0 10px 46px; }
+    .ctable tr.sub td { display: block; padding: 0; }
+    .ctable tr.sub td.num { display: none; }
     .words td.k, .words td.p, .words td.d { grid-column: 1; }
-    .cand { grid-template-columns: auto 1fr 1fr; }
-    .cand .posw { grid-column: 2 / -1; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
 </style>
@@ -233,27 +250,32 @@
         <p class="msg" id="addMsg" role="status" hidden></p>
       </section>
 
-      <!-- 사진으로 추가 -->
+      <!-- 사진으로 추가 (Gemini · Firebase AI Logic) -->
       <section class="card" id="photoCard" aria-labelledby="photoH">
-        <h2 id="photoH">📷 단어장 사진으로 추가</h2>
-        <p class="note" style="margin-top:0">사진 속 영어 단어와 한글 뜻을 읽어서 목록으로 보여 줘요. 확인하고 고친 다음 저장하세요.
-          글자 읽기는 <b>이 기기 안에서만</b> 해요. 사진은 어디에도 올리거나 저장하지 않아요.</p>
+        <h2 id="photoH">📷 단어장 사진으로 추가 <span class="ai-badge">Gemini AI</span></h2>
+        <p class="note" style="margin-top:0">사진 속 영어 단어와 한글 뜻을 AI(Gemini)가 읽어서 표로 보여 줘요. 손글씨도 읽어요.
+          표에서 고치거나 지운 다음 저장하세요.</p>
+        <p class="note">사진은 글자를 읽는 데만 한 번 보내고, <b>어디에도 저장하지 않아요</b>(Firebase에도, 이 기기에도). 아이 얼굴이나 이름이 나오지 않게 단어 부분만 찍어 주세요.</p>
         <div class="photo-btns" style="margin-top:12px">
           <label><input type="file" id="camInput" accept="image/*" capture="environment"><span class="btn">📸 사진 찍기</span></label>
           <label><input type="file" id="fileInput" accept="image/*"><span class="btn light">🖼️ 사진 고르기</span></label>
         </div>
-        <p class="note">잘 읽히게 찍는 법: 한 페이지를 똑바로, 밝은 곳에서, 글자가 크게 나오게 찍어요. 처음 한 번은 글자 인식 프로그램을 받느라 시간이 조금 걸려요.</p>
+        <p class="note">잘 읽히게 찍는 법: 한 페이지를 위에서 똑바로, 밝은 곳에서, 그림자 없이 찍어요. 한 번에 한 페이지씩 하면 더 정확해요.</p>
         <div id="ocrBox" hidden>
           <p class="msg info" id="ocrMsg" role="status"></p>
           <div class="prog" aria-hidden="true"><i id="ocrBar"></i></div>
           <img id="preview" class="preview" alt="고른 단어장 사진 미리 보기">
         </div>
         <div id="reviewBox" hidden>
-          <h3 style="font-family:var(--ko);font-weight:400;font-size:1.15rem;margin:16px 0 0">찾은 단어 <span id="candCount"></span></h3>
-          <p class="note">체크한 단어만 저장해요. 틀리게 읽은 글자는 고쳐 주세요.</p>
-          <div class="cands" id="cands"></div>
+          <h3 style="font-family:var(--ko);font-weight:400;font-size:1.15rem;margin:16px 0 0">AI가 찾은 단어 <span id="candCount"></span></h3>
+          <p class="note">AI도 틀릴 수 있어요. 사진과 비교해서 고쳐 주세요. 체크한 줄만 저장하고, 「삭제」를 누르면 표에서 빠져요.</p>
+          <table class="ctable">
+            <caption class="sr-only">사진에서 찾은 단어 — 고치고 저장할 수 있어요</caption>
+            <thead><tr><th scope="col">저장</th><th scope="col">#</th><th scope="col">영어 단어</th><th scope="col">한글 뜻</th><th scope="col">품사</th><th scope="col"><span class="sr-only">삭제</span></th></tr></thead>
+            <tbody id="cands"></tbody>
+          </table>
           <div class="row" style="margin-top:10px"><button class="btn light" type="button" id="addRowBtn">+ 줄 추가</button></div>
-          <details><summary>사진에서 읽은 글자 전체 보기</summary><pre id="rawText"></pre></details>
+          <details><summary>AI가 보낸 결과 그대로 보기 (영어,뜻)</summary><pre id="rawText"></pre></details>
           <div class="sticky-save">
             <button class="btn light" type="button" id="fillDefsBtn">영영풀이 자동 채우기</button>
             <button class="btn" type="button" id="saveCandsBtn">저장</button>
@@ -462,110 +484,161 @@
     } catch (err) { fail($('addMsg'), err); }
   });
 
-  /* ---------- 사진에서 글자 읽기 (Tesseract.js · 기기 안에서) ---------- */
-  let worker = null, cands = [];
-  function loadTesseract() {
-    if (window.Tesseract) return Promise.resolve();
-    return new Promise((res, rej) => {
-      const s = document.createElement('script');
-      s.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';
-      s.onload = res; s.onerror = () => rej(new Error('글자 인식 프로그램을 받지 못했어요'));
-      document.head.appendChild(s);
-    });
+  /* ---------- 사진에서 단어 읽기 (Gemini · Firebase AI Logic) ---------- */
+  // 모델 이름은 Firebase 콘솔 「AI Logic」에서 쓸 수 있는 것으로 바꿀 수 있어요. 첫 번째가 안 되면 다음 것을 써요.
+  const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  // (선택) App Check를 켰다면 reCAPTCHA Enterprise 사이트 키를 여기에 넣어요. 비워 두면 App Check 없이 써요.
+  const APP_CHECK_SITE_KEY = '';
+  const PROMPT = `You are reading a photo of a Korean child's English vocabulary list (a workbook page, a printed word list, or a handwritten notebook).
+Extract every vocabulary entry: the English word or phrase and its Korean meaning.
+
+OUTPUT FORMAT (strict):
+- One entry per line, exactly: english,한글뜻
+- The FIRST comma separates English from Korean. If there are several Korean meanings, separate them with ", " after that first comma (e.g. ship,배, 선박).
+- Output only these lines. No title, numbering, bullets, quotes, markdown, code fences or explanations.
+- If the page has no vocabulary entries, output exactly: NONE
+
+HANDWRITING:
+- Entries may be handwritten in pencil or pen, messy, slanted, small, or on lined paper. Read carefully, letter by letter.
+- These are real dictionary words. When a handwritten letter is ambiguous (a/o, u/v, n/h, r/v, l/1, g/q, rn/m, cl/d), choose the spelling that makes a real English word that fits the Korean meaning. Do the same for Korean (e.g. 대/데, 의/이, ㅐ/ㅔ) — choose the real Korean word that fits the English.
+- If something was crossed out and rewritten, use the rewritten (corrected) version. Ignore red-pen grading marks, check marks, circles, scores and doodles.
+- Never invent entries that are not on the page. If a Korean meaning is missing or truly unreadable, still output the English followed by a comma and nothing after it (e.g. abandon,).
+
+LAYOUT:
+- The page may have several columns, a table, or English and Korean on separate lines (Korean written under or beside the English). Pair each English word with its own meaning.
+- Read column by column: left column top to bottom, then the next column.
+- Keep multi-word phrases together (look after, be good at, a lot of).
+
+CLEANUP:
+- English: lowercase unless it is a proper noun or "I". Remove numbers, part-of-speech marks (n., v., adj., adv., prep.), pronunciation symbols [ ] / /, and dictionary marks.
+- Korean: keep only the meaning. Remove part-of-speech labels (명, 동, 형, 부, 명사, 동사…). Keep "~" when it is part of the meaning (e.g. ~을 돌보다).
+- Skip example sentences, instructions, page titles, dates, page numbers, and synonym/antonym notes.
+- Keep the order of the page. Do not repeat the same English word twice.`;
+
+  let aiP = null, cands = [];
+  const isTeacher = () => { const u = fb && fb.auth.currentUser; return !!u && !u.isAnonymous && u.uid === FW.TEACHER_UID; };
+  // AI는 선생님 계정으로 로그인한 뒤에만 불러와요
+  function aiModels() {
+    if (!isTeacher()) return Promise.reject(new Error('선생님 계정으로 로그인해야 AI를 쓸 수 있어요'));
+    if (!FW.FB_URL) return Promise.reject(new Error('앱이 새 버전으로 바뀌었어요. 페이지를 새로 고침해 주세요'));
+    if (!aiP) {
+      aiP = (async () => {
+        if (APP_CHECK_SITE_KEY) {
+          const ac = await import(FW.FB_URL + 'firebase-app-check.js');
+          ac.initializeAppCheck(fb.app, { provider: new ac.ReCaptchaEnterpriseProvider(APP_CHECK_SITE_KEY), isTokenAutoRefreshEnabled: true });
+        }
+        const m = await import(FW.FB_URL + 'firebase-ai.js');
+        const ai = m.getAI(fb.app, { backend: new m.GoogleAIBackend() });
+        return AI_MODELS.map(model => m.getGenerativeModel(ai, { model, generationConfig: { maxOutputTokens: 4096 } }));
+      })();
+      aiP.catch(() => { aiP = null; });
+    }
+    return aiP;
   }
-  const STEP = { 'loading tesseract core': '프로그램 받는 중', 'initializing tesseract': '준비 중', 'loading language traineddata': '영어·한글 글자 모양 받는 중', 'initializing api': '준비 중', 'recognizing text': '글자 읽는 중' };
-  function progress(m) {
-    const label = STEP[m.status]; if (!label) return;
-    const pct = Math.round((m.progress || 0) * 100);
-    $('ocrMsg').textContent = `${label}… ${pct}%`;
-    $('ocrBar').style.width = (m.status === 'recognizing text' ? pct : Math.min(30, pct * .3)) + '%';
-  }
-  async function toCanvas(file) {
+  // 사진 → 긴 변 1600px JPEG(base64). 메모리에서만 쓰고 저장하지 않아요
+  async function toJpeg(file) {
     const url = URL.createObjectURL(file);
     try {
       const img = new Image(); img.src = url; await img.decode();
-      const scale = Math.min(1, 2200 / Math.max(img.naturalWidth, img.naturalHeight));
+      const scale = Math.min(1, 1600 / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas');
       c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
-      const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.35)'; g.drawImage(img, 0, 0, c.width, c.height);
-      $('preview').src = c.toDataURL('image/jpeg', .7);       // 미리 보기만 — 어디에도 보내지 않아요
-      return c;
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      const data = c.toDataURL('image/jpeg', .85);
+      $('preview').src = data;                                   // 화면 미리 보기만
+      return data.split(',')[1];
     } finally { URL.revokeObjectURL(url); }
   }
+  function aiErrorText(err) {
+    const t = String((err && (err.code || '')) + ' ' + (err && err.message || err));
+    if (/로그인|새로 고침/.test(t)) return err.message;
+    if (/api-not-enabled|not been used|disabled|SERVICE_DISABLED|firebasevertexai|firebaseml/i.test(t)) return 'Firebase 콘솔에서 AI Logic(Gemini Developer API)을 아직 켜지 않았어요. 안내대로 설정한 뒤 다시 해 주세요.';
+    if (/app-check|appcheck/i.test(t)) return 'App Check 확인에 실패했어요. 사이트 키와 콘솔 설정을 확인해 주세요.';
+    if (/quota|429|RESOURCE_EXHAUSTED|rate/i.test(t)) return 'AI 사용량 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요.';
+    if (/SAFETY|blocked/i.test(t)) return 'AI가 이 사진을 읽지 않았어요. 단어 부분만 다시 찍어 주세요.';
+    return 'AI가 사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요. (' + t.trim().slice(0, 160) + ')';
+  }
+  async function readPhoto(b64) {
+    const models = await aiModels();
+    let last;
+    for (const model of models) {
+      try {
+        const r = await model.generateContent([PROMPT, { inlineData: { mimeType: 'image/jpeg', data: b64 } }]);
+        return r.response.text();
+      } catch (e) {
+        last = e;
+        if (!/not found|404|not supported|unsupported model|is not available/i.test(String(e && e.message))) throw e;   // 모델 이름 문제일 때만 다음 모델로
+      }
+    }
+    throw last;
+  }
+  let tick = null;
   async function onPhoto(e) {
     const file = e.target.files && e.target.files[0]; e.target.value = '';
     if (!file) return;
-    $('ocrBox').hidden = false; $('reviewBox').hidden = true; $('ocrBar').style.width = '0';
+    if (!isTeacher()) { alert('선생님 계정으로 로그인해야 AI를 쓸 수 있어요.'); return; }
+    $('ocrBox').hidden = false; $('reviewBox').hidden = true; $('ocrBar').style.width = '5%';
     $('ocrMsg').className = 'msg info'; $('ocrMsg').textContent = '사진을 준비하는 중…';
+    $('camInput').disabled = $('fileInput').disabled = true;
+    let pct = 5; clearInterval(tick);
+    tick = setInterval(() => { pct = Math.min(92, pct + (95 - pct) * .06); $('ocrBar').style.width = pct + '%'; }, 400);
     try {
-      const canvas = await toCanvas(file);
-      await loadTesseract();
-      if (!worker) worker = await Tesseract.createWorker(['eng', 'kor'], 1, { logger: progress });
-      const { data } = await worker.recognize(canvas);
-      $('rawText').textContent = data.text;
-      cands = parseOCR(data.text);
+      let b64 = await toJpeg(file);
+      $('ocrMsg').textContent = 'AI가 단어장을 읽는 중… (10~30초쯤 걸려요)';
+      const text = await readPhoto(b64);
+      b64 = null;                                                // 사진 데이터는 바로 버려요
+      $('rawText').textContent = text;
+      cands = parseAI(text);
       $('ocrBar').style.width = '100%';
       $('ocrMsg').className = 'msg ' + (cands.length ? 'ok' : 'bad');
-      $('ocrMsg').textContent = cands.length ? `단어 ${cands.length}개를 찾았어요. 아래에서 확인해 주세요.` : '단어를 찾지 못했어요. 더 밝고 크게 다시 찍거나, 「+ 줄 추가」로 직접 넣어 주세요.';
+      $('ocrMsg').textContent = cands.length ? `단어 ${cands.length}개를 찾았어요. 아래 표에서 확인하고 고쳐 주세요.` : '단어를 찾지 못했어요. 더 밝고 크게 다시 찍거나, 「+ 줄 추가」로 직접 넣어 주세요.';
       if (!cands.length) cands = [{ word: '', kor: '', pos: '', def: '', on: true }];
       renderCands();
     } catch (err) {
       console.error(err);
       $('ocrMsg').className = 'msg bad';
-      $('ocrMsg').textContent = '사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요. (' + (err.message || err) + ')';
+      $('ocrMsg').textContent = aiErrorText(err);
+    } finally {
+      clearInterval(tick);
+      $('camInput').disabled = $('fileInput').disabled = false;
     }
   }
   $('camInput').addEventListener('change', onPhoto);
   $('fileInput').addEventListener('change', onPhoto);
 
-  // 읽은 글자 → [영어 단어, 한글 뜻] 목록
-  const POS_ABBR = { n: 'noun', noun: 'noun', v: 'verb', vt: 'verb', vi: 'verb', verb: 'verb', a: 'adj', adj: 'adj', ad: 'adv', adv: 'adv',
-                     prep: 'prep', conj: 'conj', pron: 'pron', int: 'interj', phr: 'phrase' };
-  const POS_KO = [[/명사|^명\b/, 'noun'], [/동사|^동\b/, 'verb'], [/형용사|^형\b/, 'adj'], [/부사|^부\b/, 'adv'], [/전치사/, 'prep'], [/접속사/, 'conj']];
-  function parseOCR(text) {
+  // AI 결과 "영어,뜻" 줄 → 표에 넣을 목록
+  const POS_KO = [[/^\(?(명사|명)\)?[\s.:]+/, 'noun'], [/^\(?(동사|동)\)?[\s.:]+/, 'verb'], [/^\(?(형용사|형)\)?[\s.:]+/, 'adj'], [/^\(?(부사|부)\)?[\s.:]+/, 'adv'],
+                  [/^\(?(전치사|전)\)?[\s.:]+/, 'prep'], [/^\(?(접속사|접)\)?[\s.:]+/, 'conj']];
+  function parseAI(text) {
     const out = [], seen = new Set();
-    let pending = null;
-    const push = c => {
-      const key = c.word.toLowerCase();
-      if (!c.word || seen.has(key)) return;
-      seen.add(key); out.push({ ...c, def: '', on: true });
-    };
-    for (const raw of text.split(/\n/)) {
-      let t = raw.replace(/[|_=*•·●○◦▶►▷□■◆◇☐✓✔\[\]{}<>“”"`]/g, ' ').replace(/[’‘]/g, "'").replace(/\s+/g, ' ').trim();
-      t = t.replace(/^\(?\d{1,3}\s*[.)]?\s+/, '');               // 앞 번호 "12." "(3)"
-      if (!t) continue;
+    for (const raw of String(text || '').replace(/```[a-z]*/gi, '').split(/\r?\n/)) {
+      let t = raw.replace(/[’‘]/g, "'").replace(/[“”"`*]/g, '').trim()
+        .replace(/^\s*(?:[-•·]|\(?\d{1,3}[.)]|\d{1,3}\s)\s*/, '');            // 앞 번호·글머리표
+      if (!t || /^none$/i.test(t)) continue;
+      const m = t.match(/^([^,，\t]+)[,，\t](.*)$/);                       // 첫 쉼표(또는 탭)에서 나눠요
+      const word = clean(m ? m[1] : t).replace(/[.:;]+$/, '');
+      let kor = clean(m ? m[2] : '').replace(/^[,，\s]+|[,，\s]+$/g, '').replace(/\s*[,，]\s*/g, ', ');
+      if (!/[A-Za-z]/.test(word) || /[가-힣]/.test(word) || word.split(' ').length > 6) continue;
       let pos = '';
-      const pm = t.match(/(?:^|\s)(n|noun|v|vt|vi|verb|a|adj|ad|adv|prep|conj|pron|int|phr)\s*\./i);
-      if (pm) { pos = POS_ABBR[pm[1].toLowerCase()] || ''; t = t.replace(pm[0], ' '); }
-      const hangul = (t.match(/[가-힣][가-힣0-9\s,~∼·;()\/…\-]*/g) || []).map(s => s.trim()).filter(s => /[가-힣]/.test(s));
-      const engPart = t.replace(/[가-힣][가-힣0-9\s,~∼·;()\/…\-]*/g, ' ');
-      const engWords = engPart.match(/[A-Za-z][A-Za-z'\-]*/g) || [];
-      // 한글 OCR은 "고 대 의"처럼 글자 사이를 띄울 때가 있어요 → 한 글자씩 떨어진 조각은 붙여요
-      const glue = seg => seg.replace(/(?:^|\s)([가-힣](?:\s[가-힣])+)(?=\s|$|[,;)])/g, (m, run) => m.replace(run, run.replace(/\s/g, '')));
-      let kor = hangul.map(glue).join(', ').replace(/\s*,\s*/g, ', ').replace(/^[,\s]+|[,\s.]+$/g, '');
-      for (const [re, p] of POS_KO) if (!pos && re.test(kor)) { pos = p; kor = kor.replace(re, '').replace(/^[,\s]+/, ''); }
-      const enRun = (engPart.match(/[A-Za-z][A-Za-z'\-]*(?:\s+[A-Za-z][A-Za-z'\-]*){0,3}/) || [''])[0].trim();
-      const looksSentence = engWords.length > 5 || /[.?!]\s*$/.test(engPart.trim()) && engWords.length > 3;
-      const word = enRun.split(' ').filter(x => !(x.toLowerCase() in POS_ABBR && enRun.includes(' '))).join(' ');
-      const okWord = word && word.replace(/[^A-Za-z]/g, '').length >= 2 && !looksSentence;
-      if (okWord && kor) { push({ word: word.toLowerCase(), kor, pos }); pending = null; }
-      else if (okWord && !kor) { pending = { word: word.toLowerCase(), pos }; }
-      else if (!engWords.length && kor && pending) { push({ ...pending, kor }); pending = null; }
-      else if (looksSentence) { /* 예문은 건너뛰어요 */ }
+      for (const [re, p] of POS_KO) if (re.test(kor)) { pos = p; kor = kor.replace(re, ''); break; }
+      const key = word.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ word, kor, pos, def: '', on: true });
     }
-    if (pending) push({ ...pending, kor: '' });
     return out;
   }
 
   function markDuplicates() {
     if ($('reviewBox').hidden || !lesson()) return;
-    document.querySelectorAll('.cand').forEach((row, i) => {
-      const c = cands[i]; if (!c) return;
-      const tag = row.querySelector('.tag');
+    document.querySelectorAll('#cands tr.main').forEach(row => {
+      const i = +row.dataset.i, c = cands[i]; if (!c) return;
+      const tag = $('cands').querySelector(`tr.sub[data-i="${i}"] .tag`);
       const dup = c.word && has(c.word);
       const msg = !clean(c.word) ? '영어 단어를 써 주세요' : !clean(c.kor) ? '한글 뜻을 써 주세요' : dup ? '이미 이 레슨에 있는 단어예요' : '';
       tag.textContent = msg; tag.hidden = !msg; tag.classList.toggle('dup', dup && !!clean(c.kor));
       row.classList.toggle('off', !c.on);
+      row.nextElementSibling.classList.toggle('off', !c.on);
     });
     const n = cands.filter(c => c.on).length;
     $('candCount').textContent = `(${cands.length}개 중 ${n}개 선택)`;
@@ -575,24 +648,37 @@
   }
   function renderCands() {
     $('reviewBox').hidden = false;
-    cands.forEach(c => { if (c.word && lesson() && has(c.word)) c.on = false; });
+    cands.forEach(c => { if (c.word && lesson() && has(c.word) && c.on === true && !c.seen) c.on = false; c.seen = true; });
     $('cands').innerHTML = cands.map((c, i) => `
-      <div class="cand" data-i="${i}">
-        <label class="chk"><input type="checkbox" data-k="on" ${c.on ? 'checked' : ''} aria-label="${i + 1}번 저장하기"></label>
-        <input type="text" data-k="word" value="${esc(c.word)}" placeholder="영어 단어" aria-label="${i + 1}번 영어 단어" lang="en" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60">
-        <input type="text" data-k="kor" value="${esc(c.kor)}" placeholder="한글 뜻" aria-label="${i + 1}번 한글 뜻" maxlength="120">
-        <select data-k="pos" class="posw" aria-label="${i + 1}번 품사">${posOptions(c.pos)}</select>
-        <textarea data-k="def" class="def" placeholder="영영풀이 (자동 채우기를 누르거나 직접 써요)" aria-label="${i + 1}번 영영풀이" lang="en" maxlength="300">${esc(c.def)}</textarea>
-        <p class="tag" hidden></p>
-      </div>`).join('');
+      <tr class="main" data-i="${i}">
+        <td class="chk"><label><input type="checkbox" data-k="on" ${c.on ? 'checked' : ''} aria-label="${i + 1}번 저장하기"></label></td>
+        <td class="num">${i + 1}</td>
+        <td class="cw"><input type="text" data-k="word" value="${esc(c.word)}" placeholder="영어 단어" aria-label="${i + 1}번 영어 단어" lang="en" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60"></td>
+        <td class="ck"><input type="text" data-k="kor" value="${esc(c.kor)}" placeholder="한글 뜻" aria-label="${i + 1}번 한글 뜻" maxlength="120"></td>
+        <td class="cp"><select data-k="pos" aria-label="${i + 1}번 품사">${posOptions(c.pos)}</select></td>
+        <td class="act"><button class="x" type="button" data-del="${i}" aria-label="${i + 1}번 ${esc(c.word)} 삭제">삭제</button></td>
+      </tr>
+      <tr class="sub" data-i="${i}">
+        <td colspan="2" class="num"></td>
+        <td colspan="4"><textarea data-k="def" placeholder="영영풀이 (자동 채우기를 누르거나 직접 써요 · 비워도 돼요)" aria-label="${i + 1}번 영영풀이" lang="en" maxlength="300">${esc(c.def)}</textarea><p class="tag" hidden></p></td>
+      </tr>`).join('');
     markDuplicates();
   }
   $('cands').addEventListener('input', e => {
-    const row = e.target.closest('.cand'); const k = e.target.dataset.k; if (!row || !k) return;
+    const row = e.target.closest('tr'); const k = e.target.dataset.k; if (!row || !k) return;
     cands[+row.dataset.i][k] = k === 'on' ? e.target.checked : e.target.value;
     markDuplicates();
   });
-  $('addRowBtn').onclick = () => { cands.push({ word: '', kor: '', pos: '', def: '', on: true }); renderCands(); $('cands').lastElementChild.querySelector('[data-k=word]').focus(); };
+  $('cands').addEventListener('click', e => {
+    const b = e.target.closest('[data-del]'); if (!b) return;
+    const i = +b.dataset.del;
+    cands.splice(i, 1);
+    if (!cands.length) { show($('reviewMsg'), '표가 비었어요. 「+ 줄 추가」로 직접 넣거나 사진을 다시 올려 주세요.', 'info'); }
+    renderCands();
+    const next = $('cands').querySelector(`[data-del="${Math.min(i, cands.length - 1)}"]`);
+    (next || $('addRowBtn')).focus();
+  });
+  $('addRowBtn').onclick = () => { cands.push({ word: '', kor: '', pos: '', def: '', on: true }); renderCands(); $('cands').querySelector(`tr.main[data-i="${cands.length - 1}"] [data-k=word]`).focus(); };
   $('clearCandsBtn').onclick = () => { cands = []; $('reviewBox').hidden = true; $('ocrBox').hidden = true; $('preview').removeAttribute('src'); };
   $('fillDefsBtn').onclick = async () => {
     const todo = cands.filter(c => c.on && clean(c.word) && !clean(c.def));
@@ -620,9 +706,8 @@
       setTimeout(() => { $('reviewBox').hidden = true; }, 2500);
     } catch (err) { fail($('reviewMsg'), err); $('saveCandsBtn').disabled = false; }
   };
-  addEventListener('pagehide', () => { if (worker) worker.terminate(); });
 
-  window.__parseOCR = parseOCR;   // 테스트용
+  window.__parseAI = parseAI;   // 테스트용
   boot();
 })();
 </script>
