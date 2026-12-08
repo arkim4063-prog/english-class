@@ -114,7 +114,6 @@
   .photo-btns input:focus-visible + span { outline: 3px solid var(--ink); outline-offset: 2px; }
   .prog { height: 10px; background: var(--rule-soft); border-radius: 99px; overflow: hidden; margin-top: 10px; }
   .prog i { display: block; height: 100%; width: 0; background: var(--ink); transition: width .2s; }
-  .preview { max-width: 100%; max-height: 260px; border-radius: 10px; border: 2px solid var(--rule-soft); margin-top: 10px; display: block; }
   /* AI가 읽은 단어: 고칠 수 있는 표 */
   .ctable { width: 100%; border-collapse: collapse; margin-top: 12px; }
   .ctable th { text-align: left; font-family: var(--ko); font-weight: 400; color: var(--ink-soft); font-size: .92rem; padding: 6px; border-bottom: 2px solid var(--rule); white-space: nowrap; }
@@ -131,6 +130,18 @@
   .ctable textarea { min-height: 44px; font-size: .93rem; }
   .ctable .tag { font-family: var(--ko); font-size: .9rem; color: var(--bad); margin: 4px 0 0; }
   .ctable .tag.dup { color: #7a5a00; }
+  /* 고른 사진들: 작은 미리 보기 + 상태 */
+  .shots { list-style: none; display: flex; flex-wrap: wrap; gap: 10px; padding: 0; margin: 12px 0 0; }
+  .shot { width: 132px; border: 2px solid var(--rule-soft); border-radius: 12px; padding: 6px; background: var(--paper); font-family: var(--ko); font-size: .88rem; }
+  .shot img { display: block; width: 100%; height: 92px; object-fit: cover; border-radius: 8px; background: var(--desk); }
+  .shot b { display: block; margin-top: 4px; font-weight: 400; }
+  .shot .st { display: block; color: var(--ink-soft); }
+  .shot.reading { border-color: var(--ink); }
+  .shot.ok .st { color: var(--ok); }
+  .shot.fail { border-color: #f3a3a8; background: var(--bad-bg); }
+  .shot.fail .st { color: var(--bad); }
+  .shot .x { width: 100%; margin-top: 6px; min-height: 36px; }
+  .ctable .src { display: block; font-size: .78rem; color: var(--ink-soft); white-space: nowrap; }
   .ai-badge { display: inline-block; font-family: var(--ko); font-size: .85rem; background: #efe7ff; color: #4b2e95; border-radius: 99px; padding: 2px 10px; }
   .sticky-save { position: sticky; bottom: 0; background: linear-gradient(transparent, var(--paper) 30%); padding: 14px 0 4px; display: flex; flex-wrap: wrap; gap: 10px; }
   details { margin-top: 10px; font-family: var(--ko); }
@@ -258,16 +269,19 @@
         <p class="note">사진은 글자를 읽는 데만 한 번 보내고, <b>어디에도 저장하지 않아요</b>(Firebase에도, 이 기기에도). 아이 얼굴이나 이름이 나오지 않게 단어 부분만 찍어 주세요.</p>
         <div class="photo-btns" style="margin-top:12px">
           <label><input type="file" id="camInput" accept="image/*" capture="environment"><span class="btn">📸 사진 찍기</span></label>
-          <label><input type="file" id="fileInput" accept="image/*"><span class="btn light">🖼️ 사진 고르기</span></label>
+          <label><input type="file" id="fileInput" accept="image/*" multiple><span class="btn light">🖼️ 사진 고르기 (여러 장)</span></label>
         </div>
-        <p class="note">잘 읽히게 찍는 법: 한 페이지를 위에서 똑바로, 밝은 곳에서, 그림자 없이 찍어요. 한 번에 한 페이지씩 하면 더 정확해요.</p>
+        <p class="note">잘 읽히게 찍는 법: 한 페이지를 위에서 똑바로, 밝은 곳에서, 그림자 없이 찍어요. 한 사진에 한 페이지씩 찍으면 더 정확해요.<br>사진은 <b>한 번에 5장까지</b> 고를 수 있어요. 「사진 찍기」를 여러 번 눌러 한 장씩 더해도 돼요 — 모두 한 표로 합쳐져요.</p>
         <div id="ocrBox" hidden>
           <p class="msg info" id="ocrMsg" role="status"></p>
           <div class="prog" aria-hidden="true"><i id="ocrBar"></i></div>
-          <img id="preview" class="preview" alt="고른 단어장 사진 미리 보기">
+          <ul class="shots" id="shots" aria-label="고른 사진"></ul>
         </div>
         <div id="reviewBox" hidden>
           <h3 style="font-family:var(--ko);font-weight:400;font-size:1.15rem;margin:16px 0 0">AI가 찾은 단어 <span id="candCount"></span></h3>
+          <div class="row" style="margin-top:8px">
+            <label class="f" style="flex:1 1 260px">저장할 단원 <span>(표의 단어가 모두 이 단원에 들어가요)</span><select id="photoLesson"></select></label>
+          </div>
           <p class="note">AI도 틀릴 수 있어요. 사진과 비교해서 고쳐 주세요. 체크한 줄만 저장하고, 「삭제」를 누르면 표에서 빠져요.</p>
           <table class="ctable">
             <caption class="sr-only">사진에서 찾은 단어 — 고치고 저장할 수 있어요</caption>
@@ -298,11 +312,12 @@
   const posOptions = sel => POS.map(([v, t]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${t}</option>`).join('');
   $('aPos').innerHTML = posOptions('');
 
-  let fb = null, kid = 'a', lessons = [], lessonId = null, unsub = null;
+  let fb = null, kid = 'a', lessons = [], lessonId = null, unsub = null, photoLessonId = null;
   const newId = p => p + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   const path = (...xs) => ['family', kid, 'lessons', ...xs].join('/');
   const R = p => fb.api.ref(fb.db, p);
   const lesson = () => lessons.find(l => l.id === lessonId);
+  const photoLesson = () => lessons.find(l => l.id === photoLessonId);   // 사진 단어를 저장할 단원
   function show(el, text, kind) { el.hidden = !text; el.textContent = text || ''; if (kind) el.className = 'msg ' + kind; }
   function fail(el, e) {
     console.error(e);
@@ -346,7 +361,7 @@
   /* ---------- 아이 · 레슨 ---------- */
   document.querySelectorAll('.kid').forEach(b => b.addEventListener('click', () => selectKid(b.dataset.kid)));
   function selectKid(k) {
-    kid = k;
+    kid = k; photoLessonId = null;
     document.querySelectorAll('.kid').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.kid === k)));
     try { lessonId = localStorage.getItem('family-admin-lesson-' + k); } catch (e) { lessonId = null; }
     if (unsub) unsub();
@@ -360,6 +375,9 @@
     if (!lesson()) lessonId = lessons[lessons.length - 1].id;
     $('lessonSel').innerHTML = lessons.map(l => `<option value="${esc(l.id)}">${esc((l.book ? l.book + ' - ' : '') + l.title)} (${l.words.length}단어)</option>`).join('');
     $('lessonSel').value = lessonId;
+    if (!photoLesson()) photoLessonId = lessonId;
+    $('photoLesson').innerHTML = $('lessonSel').innerHTML;
+    $('photoLesson').value = photoLessonId;
     $('lessonCount').textContent = `레슨 ${lessons.length}개 · 단어 ${lessons.reduce((s, l) => s + l.words.length, 0)}개`;
     $('bookList').innerHTML = [...new Set(lessons.map(l => l.book).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join('');
     const L = lesson();
@@ -464,14 +482,13 @@
 
   /* ---------- 단어 저장 ---------- */
   const clean = s => String(s || '').replace(/\s+/g, ' ').trim();
-  async function saveWords(list) {
-    const L = lesson();
+  async function saveWords(list, L = lesson()) {
     let order = L.words.reduce((m, w) => Math.max(m, w.order || 0), 0);
     const upd = { updated: fb.api.serverTimestamp() };
     list.forEach(w => { upd['words/' + newId('w')] = { word: clean(w.word).slice(0, 60), kor: clean(w.kor).slice(0, 120), pos: w.pos || '', def: clean(w.def).slice(0, 300), order: ++order }; });
     await fb.api.update(R(path(L.id)), upd);
   }
-  const has = w => lesson().words.some(x => x.word.toLowerCase() === clean(w).toLowerCase());
+  const has = (w, L = lesson()) => !!L && L.words.some(x => x.word.toLowerCase() === clean(w).toLowerCase());
   $('addForm').addEventListener('submit', async e => {
     e.preventDefault();
     const w = { word: $('aWord').value, kor: $('aKor').value, pos: $('aPos').value, def: $('aDef').value };
@@ -545,8 +562,10 @@ CLEANUP:
       c.width = Math.round(img.naturalWidth * scale); c.height = Math.round(img.naturalHeight * scale);
       c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
       const data = c.toDataURL('image/jpeg', .85);
-      $('preview').src = data;                                   // 화면 미리 보기만
-      return data.split(',')[1];
+      const t = document.createElement('canvas'), ts = 240 / Math.max(c.width, c.height);
+      t.width = Math.round(c.width * ts); t.height = Math.round(c.height * ts);
+      t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+      return { b64: data.split(',')[1], thumb: t.toDataURL('image/jpeg', .7) };   // 메모리에만 있어요
     } finally { URL.revokeObjectURL(url); }
   }
   function aiErrorText(err) {
@@ -572,39 +591,113 @@ CLEANUP:
     }
     throw last;
   }
-  let tick = null;
-  async function onPhoto(e) {
-    const file = e.target.files && e.target.files[0]; e.target.value = '';
-    if (!file) return;
-    if (!isTeacher()) { alert('선생님 계정으로 로그인해야 AI를 쓸 수 있어요.'); return; }
-    $('ocrBox').hidden = false; $('reviewBox').hidden = true; $('ocrBar').style.width = '5%';
-    $('ocrMsg').className = 'msg info'; $('ocrMsg').textContent = '사진을 준비하는 중…';
-    $('camInput').disabled = $('fileInput').disabled = true;
-    let pct = 5; clearInterval(tick);
-    tick = setInterval(() => { pct = Math.min(92, pct + (95 - pct) * .06); $('ocrBar').style.width = pct + '%'; }, 400);
-    try {
-      let b64 = await toJpeg(file);
-      $('ocrMsg').textContent = 'AI가 단어장을 읽는 중… (10~30초쯤 걸려요)';
-      const text = await readPhoto(b64);
-      b64 = null;                                                // 사진 데이터는 바로 버려요
-      $('rawText').textContent = text;
-      cands = parseAI(text);
-      $('ocrBar').style.width = '100%';
-      $('ocrMsg').className = 'msg ' + (cands.length ? 'ok' : 'bad');
-      $('ocrMsg').textContent = cands.length ? `단어 ${cands.length}개를 찾았어요. 아래 표에서 확인하고 고쳐 주세요.` : '단어를 찾지 못했어요. 더 밝고 크게 다시 찍거나, 「+ 줄 추가」로 직접 넣어 주세요.';
-      if (!cands.length) cands = [{ word: '', kor: '', pos: '', def: '', on: true }];
-      renderCands();
-    } catch (err) {
-      console.error(err);
+  /* 여러 장: 고른 순서대로 한 장씩 Gemini에 보내고, 결과는 한 표로 합쳐요.
+     사진 데이터는 이 화면의 메모리에만 있다가(실패한 사진 다시 시도용) 저장·취소하면 바로 버려요. */
+  const MAX_SHOTS = 5;
+  let shots = [], running = false, tick = null, shotSeq = 0;
+  const shotLabel = s => `사진 ${s.n}`;
+  function renderShots() {
+    $('shots').innerHTML = shots.map(s => `
+      <li class="shot ${s.status}">
+        ${s.thumb ? `<img src="${s.thumb}" alt="${shotLabel(s)} 미리 보기">` : '<img alt="">'}
+        <b>${shotLabel(s)}</b>
+        <span class="st">${{ prep: '준비 중', wait: '기다리는 중', reading: '읽는 중…', ok: `단어 ${s.count}개`, fail: '읽지 못했어요' }[s.status]}</span>
+        ${s.status === 'fail' ? `<span class="st" style="font-size:.8rem">${esc(s.err)}</span><button class="x" type="button" data-retry="${s.n}">다시 시도</button>` : ''}
+      </li>`).join('');
+  }
+  function summary() {
+    const ok = shots.filter(s => s.status === 'ok').length, bad = shots.filter(s => s.status === 'fail');
+    $('ocrBar').style.width = '100%';
+    const added = cands.filter(c => c.word).length;
+    if (!bad.length) {
+      $('ocrMsg').className = 'msg ' + (added ? 'ok' : 'bad');
+      $('ocrMsg').textContent = added ? `사진 ${ok}장에서 단어 ${added}개를 찾았어요. 아래 표에서 확인하고 고쳐 주세요.` : '단어를 찾지 못했어요. 더 밝고 크게 다시 찍거나, 「+ 줄 추가」로 직접 넣어 주세요.';
+    } else {
       $('ocrMsg').className = 'msg bad';
-      $('ocrMsg').textContent = aiErrorText(err);
-    } finally {
-      clearInterval(tick);
-      $('camInput').disabled = $('fileInput').disabled = false;
+      $('ocrMsg').textContent = `${shots.length}장 중 ${bad.length}장(${bad.map(shotLabel).join(', ')})을 읽지 못했어요. ` +
+        (ok ? '읽은 사진의 단어는 아래 표에 있어요. ' : '') + '실패한 사진의 「다시 시도」를 눌러 주세요.';
     }
+  }
+  async function runQueue() {
+    if (running) return;
+    running = true;
+    clearInterval(tick);
+    try {
+      for (;;) {
+        const s = shots.find(x => x.status === 'wait'); if (!s) break;
+        const k = shots.indexOf(s) + 1, total = shots.length;
+        s.status = 'reading'; renderShots();
+        $('ocrMsg').className = 'msg info';
+        $('ocrMsg').textContent = (s.tries ? `${shotLabel(s)} 다시 읽는 중…` : `${k}/${total}장 읽는 중…`) + ' (한 장에 10~30초쯤 걸려요)';
+        s.tries = (s.tries || 0) + 1;
+        let pct = (k - 1) / total * 100; const top = k / total * 100 - 3;
+        $('ocrBar').style.width = pct + '%'; clearInterval(tick);
+        tick = setInterval(() => { pct += (top - pct) * .06; $('ocrBar').style.width = pct + '%'; }, 400);
+        try {
+          const text = await readPhoto(s.b64);
+          const found = parseAI(text);
+          s.count = mergeCands(found, s.n);
+          s.status = 'ok'; s.b64 = null;                         // 다 읽은 사진은 바로 버려요
+          $('rawText').textContent += `── ${shotLabel(s)} ──\n${text.trim()}\n\n`;
+          renderCands();
+        } catch (err) {
+          console.error(err);
+          s.status = 'fail'; s.err = aiErrorText(err);
+          if (/로그인|새로 고침|켜지 않았어요|App Check/.test(s.err)) shots.forEach(x => { if (x.status === 'wait') { x.status = 'fail'; x.err = s.err; } });
+        }
+        renderShots();
+      }
+    } finally {
+      clearInterval(tick); running = false;
+      if (!cands.length && shots.some(x => x.status === 'ok')) { cands = [{ word: '', kor: '', pos: '', def: '', on: true }]; }
+      if (cands.length) renderCands();
+      summary();
+    }
+  }
+  // 같은 단어는 한 번만 — 앞 사진에서 뜻이 비어 있었으면 뒤 사진의 뜻으로 채워요
+  function mergeCands(found, n) {
+    let added = 0;
+    cands = cands.filter(c => clean(c.word) || clean(c.kor));      // 직접 넣으려던 빈 줄은 정리
+    for (const f of found) {
+      const same = cands.find(c => clean(c.word).toLowerCase() === f.word.toLowerCase());
+      if (same) { if (!clean(same.kor) && f.kor) same.kor = f.kor; if (!same.pos && f.pos) same.pos = f.pos; continue; }
+      cands.push({ ...f, src: n }); added++;
+    }
+    return added;
+  }
+  async function onPhoto(e) {
+    let files = [...(e.target.files || [])]; e.target.value = '';
+    if (!files.length) return;
+    if (!isTeacher()) { alert('선생님 계정으로 로그인해야 AI를 쓸 수 있어요.'); return; }
+    if (!photoLesson()) photoLessonId = lessonId;
+    const room = MAX_SHOTS - shots.length;
+    if (room <= 0) { alert(`사진은 한 번에 ${MAX_SHOTS}장까지예요. 지금 표를 저장하거나 취소한 뒤에 더 올려 주세요.`); return; }
+    if (files.length > room) { alert(`사진은 한 번에 ${MAX_SHOTS}장까지예요. 앞의 ${room}장만 읽을게요.`); files = files.slice(0, room); }
+    $('ocrBox').hidden = false;
+    const fresh = files.map(file => ({ n: ++shotSeq, file, status: 'prep', thumb: '', b64: null, count: 0, err: '' }));
+    shots.push(...fresh); renderShots();
+    $('ocrMsg').className = 'msg info'; $('ocrMsg').textContent = '사진을 준비하는 중…';
+    for (const s of fresh) {
+      try { Object.assign(s, await toJpeg(s.file)); s.status = 'wait'; }
+      catch (err) { s.status = 'fail'; s.err = '사진 파일을 열지 못했어요. 다른 사진으로 해 주세요.'; s.noRetry = true; }
+      s.file = null;
+    }
+    renderShots();
+    runQueue();
   }
   $('camInput').addEventListener('change', onPhoto);
   $('fileInput').addEventListener('change', onPhoto);
+  $('shots').addEventListener('click', e => {
+    const b = e.target.closest('[data-retry]'); if (!b) return;
+    const s = shots.find(x => x.n === +b.dataset.retry); if (!s) return;
+    if (!s.b64) { shots = shots.filter(x => x !== s); renderShots(); summary(); alert('이 사진은 다시 골라 주세요.'); return; }
+    s.status = 'wait'; s.err = ''; renderShots(); runQueue();
+  });
+  function resetPhotos() {
+    shots = []; shotSeq = 0; cands = [];
+    $('shots').innerHTML = ''; $('cands').innerHTML = ''; $('rawText').textContent = '';
+    $('ocrBox').hidden = true;
+  }
 
   // AI 결과 "영어,뜻" 줄 → 표에 넣을 목록
   const POS_KO = [[/^\(?(명사|명)\)?[\s.:]+/, 'noun'], [/^\(?(동사|동)\)?[\s.:]+/, 'verb'], [/^\(?(형용사|형)\)?[\s.:]+/, 'adj'], [/^\(?(부사|부)\)?[\s.:]+/, 'adv'],
@@ -634,7 +727,7 @@ CLEANUP:
     document.querySelectorAll('#cands tr.main').forEach(row => {
       const i = +row.dataset.i, c = cands[i]; if (!c) return;
       const tag = $('cands').querySelector(`tr.sub[data-i="${i}"] .tag`);
-      const dup = c.word && has(c.word);
+      const dup = c.word && has(c.word, photoLesson());
       const msg = !clean(c.word) ? '영어 단어를 써 주세요' : !clean(c.kor) ? '한글 뜻을 써 주세요' : dup ? '이미 이 레슨에 있는 단어예요' : '';
       tag.textContent = msg; tag.hidden = !msg; tag.classList.toggle('dup', dup && !!clean(c.kor));
       row.classList.toggle('off', !c.on);
@@ -642,17 +735,19 @@ CLEANUP:
     });
     const n = cands.filter(c => c.on).length;
     $('candCount').textContent = `(${cands.length}개 중 ${n}개 선택)`;
-    const L = lesson();
+    const L = photoLesson();
     $('saveCandsBtn').textContent = `선택한 ${n}개를 「${L ? L.title : ''}」에 저장`;
     $('saveCandsBtn').disabled = !n;
   }
   function renderCands() {
     $('reviewBox').hidden = false;
-    cands.forEach(c => { if (c.word && lesson() && has(c.word) && c.on === true && !c.seen) c.on = false; c.seen = true; });
+    const a = document.activeElement, fr = a && $('cands').contains(a) && a.closest('tr');
+    const keep = fr && { i: fr.dataset.i, k: a.dataset.k, s: a.selectionStart, e: a.selectionEnd };
+    cands.forEach(c => { if (!c.seen && c.word && has(c.word, photoLesson())) c.on = false; c.seen = true; });
     $('cands').innerHTML = cands.map((c, i) => `
       <tr class="main" data-i="${i}">
         <td class="chk"><label><input type="checkbox" data-k="on" ${c.on ? 'checked' : ''} aria-label="${i + 1}번 저장하기"></label></td>
-        <td class="num">${i + 1}</td>
+        <td class="num">${i + 1}${c.src ? `<span class="src">사진 ${c.src}</span>` : ''}</td>
         <td class="cw"><input type="text" data-k="word" value="${esc(c.word)}" placeholder="영어 단어" aria-label="${i + 1}번 영어 단어" lang="en" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="60"></td>
         <td class="ck"><input type="text" data-k="kor" value="${esc(c.kor)}" placeholder="한글 뜻" aria-label="${i + 1}번 한글 뜻" maxlength="120"></td>
         <td class="cp"><select data-k="pos" aria-label="${i + 1}번 품사">${posOptions(c.pos)}</select></td>
@@ -662,8 +757,17 @@ CLEANUP:
         <td colspan="2" class="num"></td>
         <td colspan="4"><textarea data-k="def" placeholder="영영풀이 (자동 채우기를 누르거나 직접 써요 · 비워도 돼요)" aria-label="${i + 1}번 영영풀이" lang="en" maxlength="300">${esc(c.def)}</textarea><p class="tag" hidden></p></td>
       </tr>`).join('');
+    if (keep && keep.k) {
+      const el = $('cands').querySelector(`tr[data-i="${keep.i}"] [data-k="${keep.k}"]`);
+      if (el) { el.focus(); try { if (keep.s != null) el.setSelectionRange(keep.s, keep.e); } catch (e) {} }
+    }
     markDuplicates();
   }
+  $('photoLesson').addEventListener('change', () => {
+    photoLessonId = $('photoLesson').value;
+    cands.forEach(c => { c.on = !(c.word && has(c.word, photoLesson())); });
+    markDuplicates();
+  });
   $('cands').addEventListener('input', e => {
     const row = e.target.closest('tr'); const k = e.target.dataset.k; if (!row || !k) return;
     cands[+row.dataset.i][k] = k === 'on' ? e.target.checked : e.target.value;
@@ -679,7 +783,10 @@ CLEANUP:
     (next || $('addRowBtn')).focus();
   });
   $('addRowBtn').onclick = () => { cands.push({ word: '', kor: '', pos: '', def: '', on: true }); renderCands(); $('cands').querySelector(`tr.main[data-i="${cands.length - 1}"] [data-k=word]`).focus(); };
-  $('clearCandsBtn').onclick = () => { cands = []; $('reviewBox').hidden = true; $('ocrBox').hidden = true; $('preview').removeAttribute('src'); };
+  $('clearCandsBtn').onclick = () => {
+    if (running) { alert('사진을 읽는 중이에요. 끝난 뒤에 취소해 주세요.'); return; }
+    resetPhotos(); $('reviewBox').hidden = true;
+  };
   $('fillDefsBtn').onclick = async () => {
     const todo = cands.filter(c => c.on && clean(c.word) && !clean(c.def));
     if (!todo.length) { show($('reviewMsg'), '영영풀이가 빈 단어가 없어요.', 'info'); return; }
@@ -698,11 +805,16 @@ CLEANUP:
     const pick = cands.filter(c => c.on);
     const bad = pick.filter(c => !clean(c.word) || !clean(c.kor));
     if (bad.length) { show($('reviewMsg'), `영어 단어나 한글 뜻이 빈 줄이 ${bad.length}개 있어요. 채우거나 체크를 풀어 주세요.`, 'bad'); return; }
+    const L = photoLesson();
+    if (!L) { show($('reviewMsg'), '저장할 단원을 골라 주세요.', 'bad'); return; }
+    if (running) { show($('reviewMsg'), '아직 사진을 읽는 중이에요. 다 읽은 뒤에 저장해 주세요.', 'info'); return; }
+    const left = shots.filter(s => s.status === 'fail').length;
+    if (left && !confirm(`읽지 못한 사진이 ${left}장 있어요. 그 사진은 빼고 저장할까요?`)) return;
     $('saveCandsBtn').disabled = true;
     try {
-      await saveWords(pick);
-      show($('reviewMsg'), `${pick.length}개를 「${lesson().title}」에 저장했어요.`, 'ok');
-      cands = []; $('cands').innerHTML = ''; $('ocrBox').hidden = true; $('preview').removeAttribute('src');
+      await saveWords(pick, L);
+      show($('reviewMsg'), `${pick.length}개를 「${L.title}」에 저장했어요.`, 'ok');
+      resetPhotos();
       setTimeout(() => { $('reviewBox').hidden = true; }, 2500);
     } catch (err) { fail($('reviewMsg'), err); $('saveCandsBtn').disabled = false; }
   };
