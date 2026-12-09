@@ -506,7 +506,9 @@
   // 2026-12-09 공식 문서(firebase.google.com/docs/ai-logic/models) 확인: 둘 다 Gemini Developer API의 정식(stable) 모델, 종료일 없음, 결제 없이 사용 가능.
   const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // (선택) App Check를 켰다면 reCAPTCHA Enterprise 사이트 키를 여기에 넣어요. 비워 두면 App Check 없이 써요.
-  const APP_CHECK_SITE_KEY = '';
+  // 이 페이지(AI 사진 읽기)에서만 켜져요. 타자 게임·단어 A/B는 App Check 없이 Realtime Database를 쓰므로
+  // 콘솔에서 Realtime Database의 App Check「시행(Enforce)」은 켜지 마세요 (켜면 그 앱들이 막혀요).
+  const APP_CHECK_SITE_KEY = '6Ldfq0IuAAAAAHomZnchZF8H0-UQJJPcSm1GFtC9';
   const PROMPT = `You are reading a photo of a Korean child's English vocabulary list (a workbook page, a printed word list, or a handwritten notebook).
 Extract every vocabulary entry: the English word or phrase and its Korean meaning.
 
