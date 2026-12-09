@@ -503,6 +503,7 @@
 
   /* ---------- 사진에서 단어 읽기 (Gemini · Firebase AI Logic) ---------- */
   // 모델 이름은 Firebase 콘솔 「AI Logic」에서 쓸 수 있는 것으로 바꿀 수 있어요. 첫 번째가 안 되면 다음 것을 써요.
+  // 2026-12-09 공식 문서(firebase.google.com/docs/ai-logic/models) 확인: 둘 다 Gemini Developer API의 정식(stable) 모델, 종료일 없음, 결제 없이 사용 가능.
   const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
   // (선택) App Check를 켰다면 reCAPTCHA Enterprise 사이트 키를 여기에 넣어요. 비워 두면 App Check 없이 써요.
   const APP_CHECK_SITE_KEY = '';
@@ -568,14 +569,35 @@ CLEANUP:
       return { b64: data.split(',')[1], thumb: t.toDataURL('image/jpeg', .7) };   // 메모리에만 있어요
     } finally { URL.revokeObjectURL(url); }
   }
+  // 원래 오류(코드·HTTP 상태·서버 사유)를 한 줄로 — 실제 원인을 알 수 있게 화면에 같이 보여줘요
+  function aiRawError(err) {
+    if (!err) return '';
+    const d = err.customErrorData || {}, parts = [];
+    if (err.code) parts.push('[' + err.code + ']');
+    if (d.status || d.statusText) parts.push('HTTP ' + [d.status, d.statusText].filter(Boolean).join(' '));
+    for (const x of (d.errorDetails || [])) {
+      const r = [x.reason, x.domain, x.metadata && (x.metadata.service || x.metadata.consumer)].filter(Boolean).join(' / ');
+      if (r) parts.push(r);
+    }
+    parts.push(String(err.message || err));
+    return parts.join(' · ').replace(/\s+/g, ' ').trim();
+  }
   function aiErrorText(err) {
-    const t = String((err && (err.code || '')) + ' ' + (err && err.message || err));
-    if (/로그인|새로 고침/.test(t)) return err.message;
-    if (/api-not-enabled|not been used|disabled|SERVICE_DISABLED|firebasevertexai|firebaseml/i.test(t)) return 'Firebase 콘솔에서 AI Logic(Gemini Developer API)을 아직 켜지 않았어요. 안내대로 설정한 뒤 다시 해 주세요.';
-    if (/app-check|appcheck/i.test(t)) return 'App Check 확인에 실패했어요. 사이트 키와 콘솔 설정을 확인해 주세요.';
-    if (/quota|429|RESOURCE_EXHAUSTED|rate/i.test(t)) return 'AI 사용량 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요.';
-    if (/SAFETY|blocked/i.test(t)) return 'AI가 이 사진을 읽지 않았어요. 단어 부분만 다시 찍어 주세요.';
-    return 'AI가 사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요. (' + t.trim().slice(0, 160) + ')';
+    const raw = aiRawError(err);
+    if (/로그인|새로 고침/.test(raw)) return err.message;
+    // 주의: 요청 주소(firebasevertexai.googleapis.com)는 거의 모든 오류 메시지에 들어 있어서 그 이름으로는 원인을 가르지 않아요
+    const t = raw.replace(/https?:\/\/\S+/g, ' ');
+    let why;
+    if (/App Check|app-check|appcheck/i.test(t)) why = 'App Check 확인에 실패했어요. 콘솔의 App Check 설정(사이트 키 포함)을 확인해 주세요.';
+    else if (/API key not valid|API_KEY_INVALID/i.test(t)) why = 'API 키가 올바르지 않아요.';
+    else if (/are blocked|API_KEY_SERVICE_BLOCKED|API_KEY_HTTP_REFERRER_BLOCKED|referer|referrer/i.test(t)) why = 'API 키 제한(허용된 API 또는 웹사이트 주소) 때문에 막혔어요. Google Cloud 「사용자 인증 정보」에서 Browser key 설정을 확인해 주세요.';
+    else if (/api-not-enabled|SERVICE_DISABLED|has not been used|is disabled|genai config not found/i.test(t)) why = 'Firebase 콘솔에서 AI Logic(Gemini Developer API) 설정이 아직 끝나지 않았어요.';
+    else if (/PERMISSION_DENIED|\b403\b/i.test(t)) why = '권한이 없어서 거절됐어요.';
+    else if (/not found|\b404\b/i.test(t)) why = '모델을 찾지 못했어요. AI_MODELS의 모델 이름을 확인해 주세요.';
+    else if (/quota|\b429\b|RESOURCE_EXHAUSTED/i.test(t)) why = 'AI 사용량 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요.';
+    else if (/SAFETY|blocked/i.test(t)) why = 'AI가 이 사진을 읽지 않았어요. 단어 부분만 다시 찍어 주세요.';
+    else why = 'AI가 사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
+    return why + ' (원래 오류: ' + raw.slice(0, 400) + ')';
   }
   async function readPhoto(b64) {
     const models = await aiModels();
@@ -643,7 +665,7 @@ CLEANUP:
         } catch (err) {
           console.error(err);
           s.status = 'fail'; s.err = aiErrorText(err);
-          if (/로그인|새로 고침|켜지 않았어요|App Check/.test(s.err)) shots.forEach(x => { if (x.status === 'wait') { x.status = 'fail'; x.err = s.err; } });
+          if (/로그인|새로 고침|설정이 아직|App Check|API 키|권한이 없어서|모델을 찾지/.test(s.err)) shots.forEach(x => { if (x.status === 'wait') { x.status = 'fail'; x.err = s.err; } });
         }
         renderShots();
       }
