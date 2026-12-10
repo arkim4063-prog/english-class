@@ -264,14 +264,15 @@
       <!-- 사진으로 추가 (Gemini · Firebase AI Logic) -->
       <section class="card" id="photoCard" aria-labelledby="photoH">
         <h2 id="photoH">📷 단어장 사진으로 추가 <span class="ai-badge">Gemini AI</span></h2>
-        <p class="note" style="margin-top:0">사진 속 영어 단어와 한글 뜻을 AI(Gemini)가 읽어서 표로 보여 줘요. 손글씨도 읽어요.
+        <p class="note" style="margin-top:0">인쇄된 영어 단어·영영풀이와, 왼쪽 여백에 손글씨로 쓴 한글 뜻을 AI(Gemini)가 같은 줄끼리 짝지어 표로 보여 줘요.
+          손글씨 뜻이 없는 단어는 영영풀이를 보고 사전 뜻을 넣어 줘요(표에 따로 표시돼요).
           표에서 고치거나 지운 다음 저장하세요.</p>
         <p class="note">사진은 글자를 읽는 데만 한 번 보내고, <b>어디에도 저장하지 않아요</b>(Firebase에도, 이 기기에도). 아이 얼굴이나 이름이 나오지 않게 단어 부분만 찍어 주세요.</p>
         <div class="photo-btns" style="margin-top:12px">
           <label><input type="file" id="camInput" accept="image/*" capture="environment"><span class="btn">📸 사진 찍기</span></label>
           <label><input type="file" id="fileInput" accept="image/*" multiple><span class="btn light">🖼️ 사진 고르기 (여러 장)</span></label>
         </div>
-        <p class="note">잘 읽히게 찍는 법: 한 페이지를 위에서 똑바로, 밝은 곳에서, 그림자 없이 찍어요. 한 사진에 한 페이지씩 찍으면 더 정확해요.<br>사진은 <b>한 번에 5장까지</b> 고를 수 있어요. 「사진 찍기」를 여러 번 눌러 한 장씩 더해도 돼요 — 모두 한 표로 합쳐져요.</p>
+        <p class="note">잘 읽히게 찍는 법: 한 페이지를 위에서 똑바로, 밝은 곳에서, 그림자 없이, <b>왼쪽 여백의 손글씨까지</b> 나오게 찍어요. 한 사진에 한 페이지씩 찍으면 더 정확해요.<br>사진은 <b>한 번에 5장까지</b> 고를 수 있고, 여러 장은 한꺼번에 읽어요. 「사진 찍기」를 여러 번 눌러 한 장씩 더해도 돼요 — 모두 한 표로 합쳐져요.</p>
         <div id="ocrBox" hidden>
           <p class="msg info" id="ocrMsg" role="status"></p>
           <div class="prog" aria-hidden="true"><i id="ocrBar"></i></div>
@@ -289,7 +290,7 @@
             <tbody id="cands"></tbody>
           </table>
           <div class="row" style="margin-top:10px"><button class="btn light" type="button" id="addRowBtn">+ 줄 추가</button></div>
-          <details><summary>AI가 보낸 결과 그대로 보기 (영어,뜻)</summary><pre id="rawText"></pre></details>
+          <details><summary>AI가 보낸 결과 그대로 보기 (사진마다 걸린 시간 포함)</summary><pre id="rawText"></pre></details>
           <div class="sticky-save">
             <button class="btn light" type="button" id="fillDefsBtn">영영풀이 자동 채우기</button>
             <button class="btn" type="button" id="saveCandsBtn">저장</button>
@@ -509,31 +510,51 @@
   // 이 페이지(AI 사진 읽기)에서만 켜져요. 타자 게임·단어 A/B는 App Check 없이 Realtime Database를 쓰므로
   // 콘솔에서 Realtime Database의 App Check「시행(Enforce)」은 켜지 마세요 (켜면 그 앱들이 막혀요).
   const APP_CHECK_SITE_KEY = '6Ldfq0IuAAAAAHomZnchZF8H0-UQJJPcSm1GFtC9';
-  const PROMPT = `You are reading a photo of a Korean child's English vocabulary list (a workbook page, a printed word list, or a handwritten notebook).
-Extract every vocabulary entry: the English word or phrase and its Korean meaning.
+  const PROMPT = `You are reading a photo of a page from a Korean child's English vocabulary book.
 
-OUTPUT FORMAT (strict):
-- One entry per line, exactly: english,한글뜻
-- The FIRST comma separates English from Korean. If there are several Korean meanings, separate them with ", " after that first comma (e.g. ship,배, 선박).
-- Output only these lines. No title, numbering, bullets, quotes, markdown, code fences or explanations.
-- If the page has no vocabulary entries, output exactly: NONE
+PAGE LAYOUT (typical):
+- The English headword and its English explanation (definition) are PRINTED on the page.
+- The Korean meaning is HANDWRITTEN by the child (pencil or pen) in the LEFT MARGIN of the page, on the same horizontal line (same height) as the printed English word it belongs to.
+- So pair each printed English word with the handwritten Korean in the left margin at the same height. A handwritten note belongs to the printed word whose line it is level with (or vertically closest to). Do not pair by order alone — use the vertical position, because some words have no note.
+- If the page has two columns, each column may have its own margin notes; pair within the column.
+- If the layout is different (Korean printed, or written beside/under the word), still pair each English word with its own Korean meaning.
 
-HANDWRITING:
-- Entries may be handwritten in pencil or pen, messy, slanted, small, or on lined paper. Read carefully, letter by letter.
-- These are real dictionary words. When a handwritten letter is ambiguous (a/o, u/v, n/h, r/v, l/1, g/q, rn/m, cl/d), choose the spelling that makes a real English word that fits the Korean meaning. Do the same for Korean (e.g. 대/데, 의/이, ㅐ/ㅔ) — choose the real Korean word that fits the English.
-- If something was crossed out and rewritten, use the rewritten (corrected) version. Ignore red-pen grading marks, check marks, circles, scores and doodles.
-- Never invent entries that are not on the page. If a Korean meaning is missing or truly unreadable, still output the English followed by a comma and nothing after it (e.g. abandon,).
+FOR EACH VOCABULARY ENTRY RETURN:
+- word: the printed English headword or phrase (keep phrases together, e.g. look after). Lowercase unless it is a proper noun or "I". Remove numbers, part-of-speech marks (n., v., adj.), pronunciation symbols and dictionary marks.
+- kor: the Korean meaning.
+  * If there is handwritten Korean for this word, copy it and set kor_source to "handwritten". Read the handwriting carefully; when a letter is ambiguous (대/데, 의/이, ㅐ/ㅔ) choose the real Korean word that fits the English word and its definition. If something was crossed out and rewritten, use the rewritten version. Remove part-of-speech labels (명, 동, 형, 부, 명사, 동사…). Keep "~" when it is part of the meaning (e.g. ~을 돌보다). Several meanings: separate with ", ".
+  * If there is NO handwritten Korean for this word (or it is truly unreadable), write the standard Korean dictionary meaning (as listed in a Korean–English dictionary) for the sense given by the printed English explanation — short, like a word-list entry (e.g. 버리다, 포기하다) — and set kor_source to "dictionary".
+- definition: the printed English explanation of this word, copied exactly as printed (only join words split across lines). No example sentences, synonyms or antonyms. Empty string if there is none.
+- pos: the part of speech if printed or obvious (noun, verb, adj, adv, prep, conj, pron, det, phrase, interj), otherwise "".
 
-LAYOUT:
-- The page may have several columns, a table, or English and Korean on separate lines (Korean written under or beside the English). Pair each English word with its own meaning.
-- Read column by column: left column top to bottom, then the next column.
-- Keep multi-word phrases together (look after, be good at, a lot of).
-
-CLEANUP:
-- English: lowercase unless it is a proper noun or "I". Remove numbers, part-of-speech marks (n., v., adj., adv., prep.), pronunciation symbols [ ] / /, and dictionary marks.
-- Korean: keep only the meaning. Remove part-of-speech labels (명, 동, 형, 부, 명사, 동사…). Keep "~" when it is part of the meaning (e.g. ~을 돌보다).
-- Skip example sentences, instructions, page titles, dates, page numbers, and synonym/antonym notes.
-- Keep the order of the page. Do not repeat the same English word twice.`;
+RULES:
+- Only words printed (or clearly written) on the page as vocabulary entries. Never invent words.
+- Ignore page titles, instructions, example sentences, exercises, page numbers, dates, grading marks, check marks and doodles.
+- Keep the order of the page (column by column, top to bottom). Do not repeat the same English word.
+- If the page has no vocabulary entries, return an empty list.`;
+  // 답의 모양(JSON) — 영영풀이에 쉼표가 들어가도 섞이지 않게 JSON으로 받아요
+  const RESPONSE_SCHEMA = {
+    type: 'object',
+    properties: {
+      entries: {
+        type: 'array',
+        items: {
+          type: 'object',
+          properties: {
+            word: { type: 'string' },
+            kor: { type: 'string' },
+            kor_source: { type: 'string', enum: ['handwritten', 'dictionary'] },
+            definition: { type: 'string' },
+            pos: { type: 'string', enum: ['', 'noun', 'verb', 'adj', 'adv', 'prep', 'conj', 'pron', 'det', 'phrase', 'interj'] }
+          },
+          required: ['word', 'kor', 'kor_source', 'definition', 'pos']
+        }
+      }
+    },
+    required: ['entries']
+  };
+  // 생각(thinking)은 최소로 — 빠르게. 모델이 이 설정을 받지 않으면 다음 것으로 바꿔 다시 보내요
+  const THINKING = [{ thinkingLevel: 'MINIMAL' }, { thinkingBudget: 0 }, null];
 
   let aiP = null, cands = [];
   const isTeacher = () => { const u = fb && fb.auth.currentUser; return !!u && !u.isAnonymous && u.uid === FW.TEACHER_UID; };
@@ -549,7 +570,11 @@ CLEANUP:
         }
         const m = await import(FW.FB_URL + 'firebase-ai.js');
         const ai = m.getAI(fb.app, { backend: new m.GoogleAIBackend() });
-        return AI_MODELS.map(model => m.getGenerativeModel(ai, { model, generationConfig: { maxOutputTokens: 4096 } }));
+        // 모델 × 생각 설정마다 하나씩 — 잘 된 조합은 기억해 두고 다음 사진부터 바로 써요
+        return AI_MODELS.map(model => THINKING.map(thinkingConfig => m.getGenerativeModel(ai, { model, generationConfig: {
+          maxOutputTokens: 8192, temperature: 0.1,
+          responseMimeType: 'application/json', responseJsonSchema: RESPONSE_SCHEMA,
+          ...(thinkingConfig ? { thinkingConfig } : {}) } })));
       })();
       aiP.catch(() => { aiP = null; });
     }
@@ -601,16 +626,26 @@ CLEANUP:
     else why = 'AI가 사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
     return why + ' (원래 오류: ' + raw.slice(0, 400) + ')';
   }
+  let aiPick = null;   // 잘 된 [모델 번호, 생각 설정 번호]
   async function readPhoto(b64) {
-    const models = await aiModels();
+    const grid = await aiModels();
+    const order = aiPick ? [aiPick] : [];
+    grid.forEach((row, i) => row.forEach((_, j) => { if (!aiPick || aiPick[0] !== i || aiPick[1] !== j) order.push([i, j]); }));
+    const skipModel = new Set();
     let last;
-    for (const model of models) {
+    for (const [i, j] of order) {
+      if (skipModel.has(i)) continue;
       try {
-        const r = await model.generateContent([PROMPT, { inlineData: { mimeType: 'image/jpeg', data: b64 } }]);
-        return r.response.text();
+        const r = await grid[i][j].generateContent([PROMPT, { inlineData: { mimeType: 'image/jpeg', data: b64 } }]);
+        const text = r.response.text();
+        aiPick = [i, j];
+        return text;
       } catch (e) {
         last = e;
-        if (!/not found|404|not supported|unsupported model|is not available/i.test(String(e && e.message))) throw e;   // 모델 이름 문제일 때만 다음 모델로
+        const t = String(e && e.message);
+        if (/thinking/i.test(t)) continue;                                                                   // 이 생각 설정을 안 받는 모델 → 다음 설정
+        if (/not found|404|not supported|unsupported model|is not available/i.test(t)) { skipModel.add(i); continue; }   // 모델 이름 문제 → 다음 모델
+        throw e;
       }
     }
     throw last;
@@ -618,64 +653,79 @@ CLEANUP:
   /* 여러 장: 고른 순서대로 한 장씩 Gemini에 보내고, 결과는 한 표로 합쳐요.
      사진 데이터는 이 화면의 메모리에만 있다가(실패한 사진 다시 시도용) 저장·취소하면 바로 버려요. */
   const MAX_SHOTS = 5;
-  let shots = [], running = false, tick = null, shotSeq = 0;
+  let shots = [], running = 0, tick = null, shotSeq = 0;
   const shotLabel = s => `사진 ${s.n}`;
   function renderShots() {
     $('shots').innerHTML = shots.map(s => `
       <li class="shot ${s.status}">
         ${s.thumb ? `<img src="${s.thumb}" alt="${shotLabel(s)} 미리 보기">` : '<img alt="">'}
         <b>${shotLabel(s)}</b>
-        <span class="st">${{ prep: '준비 중', wait: '기다리는 중', reading: '읽는 중…', ok: `단어 ${s.count}개`, fail: '읽지 못했어요' }[s.status]}</span>
+        <span class="st" data-time="${s.n}">${{ prep: '준비 중', wait: '기다리는 중', reading: `읽는 중… ${s.t0 ? ((performance.now() - s.t0) / 1000).toFixed(0) : 0}초`,
+          ok: `단어 ${s.count}개 · ${(s.secs || 0).toFixed(1)}초`, fail: '읽지 못했어요' + (s.secs ? ` · ${s.secs.toFixed(1)}초` : '') }[s.status]}</span>
         ${s.status === 'fail' ? `<span class="st" style="font-size:.8rem">${esc(s.err)}</span><button class="x" type="button" data-retry="${s.n}">다시 시도</button>` : ''}
       </li>`).join('');
   }
+  // 한 장마다 걸린 시간 — 「(한 장에 사진 1 4.2초 · 사진 2 5.1초)」
+  const timeNote = () => { const t = shots.filter(s => s.status === 'ok' && s.secs).map(s => `${shotLabel(s)} ${s.secs.toFixed(1)}초`); return t.length ? ` (걸린 시간: ${t.join(' · ')})` : ''; };
   function summary() {
-    const ok = shots.filter(s => s.status === 'ok').length, bad = shots.filter(s => s.status === 'fail');
-    $('ocrBar').style.width = '100%';
+    const ok = shots.filter(s => s.status === 'ok').length, bad = shots.filter(s => s.status === 'fail');    $('ocrBar').style.width = '100%';
     const added = cands.filter(c => c.word).length;
     if (!bad.length) {
       $('ocrMsg').className = 'msg ' + (added ? 'ok' : 'bad');
-      $('ocrMsg').textContent = added ? `사진 ${ok}장에서 단어 ${added}개를 찾았어요. 아래 표에서 확인하고 고쳐 주세요.` : '단어를 찾지 못했어요. 더 밝고 크게 다시 찍거나, 「+ 줄 추가」로 직접 넣어 주세요.';
+      $('ocrMsg').textContent = added ? `사진 ${ok}장에서 단어 ${added}개를 찾았어요${timeNote()}. 아래 표에서 확인하고 고쳐 주세요.` : '단어를 찾지 못했어요. 더 밝고 크게 다시 찍거나, 「+ 줄 추가」로 직접 넣어 주세요.';
     } else {
       $('ocrMsg').className = 'msg bad';
       $('ocrMsg').textContent = `${shots.length}장 중 ${bad.length}장(${bad.map(shotLabel).join(', ')})을 읽지 못했어요. ` +
-        (ok ? '읽은 사진의 단어는 아래 표에 있어요. ' : '') + '실패한 사진의 「다시 시도」를 눌러 주세요.';
+        (ok ? `읽은 사진의 단어는 아래 표에 있어요${timeNote()}. ` : '') + '실패한 사진의 「다시 시도」를 눌러 주세요.';
     }
   }
-  async function runQueue() {
-    if (running) return;
-    running = true;
-    clearInterval(tick);
+  // 사진 한 장 읽기 — 걸린 시간(초)을 재요
+  async function readShot(s) {
+    s.status = 'reading'; s.t0 = performance.now(); s.secs = 0; renderShots();
     try {
-      for (;;) {
-        const s = shots.find(x => x.status === 'wait'); if (!s) break;
-        const k = shots.indexOf(s) + 1, total = shots.length;
-        s.status = 'reading'; renderShots();
-        $('ocrMsg').className = 'msg info';
-        $('ocrMsg').textContent = (s.tries ? `${shotLabel(s)} 다시 읽는 중…` : `${k}/${total}장 읽는 중…`) + ' (한 장에 10~30초쯤 걸려요)';
-        s.tries = (s.tries || 0) + 1;
-        let pct = (k - 1) / total * 100; const top = k / total * 100 - 3;
-        $('ocrBar').style.width = pct + '%'; clearInterval(tick);
-        tick = setInterval(() => { pct += (top - pct) * .06; $('ocrBar').style.width = pct + '%'; }, 400);
-        try {
-          const text = await readPhoto(s.b64);
-          const found = parseAI(text);
-          s.count = mergeCands(found, s.n);
-          s.status = 'ok'; s.b64 = null;                         // 다 읽은 사진은 바로 버려요
-          $('rawText').textContent += `── ${shotLabel(s)} ──\n${text.trim()}\n\n`;
-          renderCands();
-        } catch (err) {
-          console.error(err);
-          s.status = 'fail'; s.err = aiErrorText(err);
-          if (/로그인|새로 고침|설정이 아직|App Check|API 키|권한이 없어서|모델을 찾지/.test(s.err)) shots.forEach(x => { if (x.status === 'wait') { x.status = 'fail'; x.err = s.err; } });
-        }
-        renderShots();
-      }
+      const text = await readPhoto(s.b64);
+      s.secs = (performance.now() - s.t0) / 1000;
+      s.count = mergeCands(parseAI(text), s.n);
+      s.status = 'ok'; s.b64 = null;                         // 다 읽은 사진은 바로 버려요
+      $('rawText').textContent += `── ${shotLabel(s)} (${s.secs.toFixed(1)}초) ──\n${text.trim()}\n\n`;
+      renderCands();
+    } catch (err) {
+      console.error(err);
+      s.secs = (performance.now() - s.t0) / 1000;
+      s.status = 'fail'; s.err = aiErrorText(err);
+    }
+    renderShots(); progress();
+  }
+  // 진행 막대·안내 문구 — 끝난 장 + 읽는 중인 장은 천천히 차올라요
+  function progress() {
+    const now = performance.now(), act = shots.filter(x => x.t0), reading = act.filter(x => x.status === 'reading');
+    const done = act.length - reading.length;
+    const longest = reading.length ? Math.max(...reading.map(x => (now - x.t0) / 1000)) : 0;
+    if (reading.length) {
+      $('ocrMsg').className = 'msg info';
+      $('ocrMsg').textContent = `사진 ${reading.length}장을 한꺼번에 읽는 중… (${done}/${act.length}장 끝 · ${longest.toFixed(0)}초 지남)`;
+    }
+    const part = reading.length * (1 - Math.exp(-longest / 10)) * .9;
+    $('ocrBar').style.width = (act.length ? (done + part) / act.length * 100 : 0) + '%';
+    // 읽는 중인 사진의 초시계만 고쳐요(목록 전체를 다시 그리지 않게)
+    reading.forEach(s => { const el = $('shots').querySelector(`[data-time="${s.n}"]`); if (el) el.textContent = `읽는 중… ${((now - s.t0) / 1000).toFixed(0)}초`; });
+  }
+  // 기다리는 사진을 모두 한꺼번에(병렬로) 보내요
+  async function runQueue() {
+    const todo = shots.filter(x => x.status === 'wait');
+    if (!todo.length) return;
+    if (!running) shots.forEach(x => { if (x.status !== 'wait') x.t0 = 0; });   // 새 묶음부터 진행 막대를 다시 세요
+    running++;
+    clearInterval(tick); tick = setInterval(progress, 500);
+    try {
+      await Promise.all(todo.map(readShot));
     } finally {
-      clearInterval(tick); running = false;
-      if (!cands.length && shots.some(x => x.status === 'ok')) { cands = [{ word: '', kor: '', pos: '', def: '', on: true }]; }
-      if (cands.length) renderCands();
-      summary();
+      if (!--running) {
+        clearInterval(tick);
+        if (!cands.length && shots.some(x => x.status === 'ok')) { cands = [{ word: '', kor: '', pos: '', def: '', on: true }]; }
+        if (cands.length) renderCands();
+        renderShots(); summary();
+      }
     }
   }
   // 같은 단어는 한 번만 — 앞 사진에서 뜻이 비어 있었으면 뒤 사진의 뜻으로 채워요
@@ -684,7 +734,12 @@ CLEANUP:
     cands = cands.filter(c => clean(c.word) || clean(c.kor));      // 직접 넣으려던 빈 줄은 정리
     for (const f of found) {
       const same = cands.find(c => clean(c.word).toLowerCase() === f.word.toLowerCase());
-      if (same) { if (!clean(same.kor) && f.kor) same.kor = f.kor; if (!same.pos && f.pos) same.pos = f.pos; continue; }
+      if (same) {
+        if (f.kor && (!clean(same.kor) || (same.korAI && !f.korAI))) { same.kor = f.kor; same.korAI = f.korAI; }   // 손글씨 뜻을 사전 뜻보다 먼저
+        if (!same.pos && f.pos) same.pos = f.pos;
+        if (!clean(same.def) && f.def) same.def = f.def;
+        continue;
+      }
       cands.push({ ...f, src: n }); added++;
     }
     return added;
@@ -726,7 +781,29 @@ CLEANUP:
   // AI 결과 "영어,뜻" 줄 → 표에 넣을 목록
   const POS_KO = [[/^\(?(명사|명)\)?[\s.:]+/, 'noun'], [/^\(?(동사|동)\)?[\s.:]+/, 'verb'], [/^\(?(형용사|형)\)?[\s.:]+/, 'adj'], [/^\(?(부사|부)\)?[\s.:]+/, 'adv'],
                   [/^\(?(전치사|전)\)?[\s.:]+/, 'prep'], [/^\(?(접속사|접)\)?[\s.:]+/, 'conj']];
+  const POS_OK = new Set(POS.map(p => p[0]));
+  // AI 결과 JSON {entries:[{word, kor, kor_source, definition, pos}]} → 표에 넣을 목록. JSON이 아니면 옛 "영어,뜻" 줄로 읽어요
   function parseAI(text) {
+    let j = null;
+    try { j = JSON.parse(String(text || '').trim().replace(/^```(?:json)?\s*|\s*```$/gi, '')); } catch (e) {}
+    const list = Array.isArray(j) ? j : j && Array.isArray(j.entries) ? j.entries : null;
+    if (!list) return parseLines(text);
+    const out = [], seen = new Set();
+    for (const e of list) {
+      if (!e || typeof e !== 'object') continue;
+      const word = clean(String(e.word || '').replace(/[’‘]/g, "'")).replace(/[.:;]+$/, '');
+      let kor = clean(String(e.kor || '')).replace(/^[,，\s]+|[,，\s]+$/g, '').replace(/\s*[,，]\s*/g, ', ');
+      if (!/[A-Za-z]/.test(word) || /[가-힣]/.test(word) || word.split(' ').length > 6) continue;
+      let pos = POS_OK.has(e.pos) ? e.pos : '';
+      for (const [re, p] of POS_KO) if (re.test(kor)) { if (!pos) pos = p; kor = kor.replace(re, ''); break; }
+      const key = word.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ word, kor, pos, def: clean(String(e.definition || '')).slice(0, 300), on: true, korAI: !!kor && e.kor_source === 'dictionary' });
+    }
+    return out;
+  }
+  function parseLines(text) {
     const out = [], seen = new Set();
     for (const raw of String(text || '').replace(/```[a-z]*/gi, '').split(/\r?\n/)) {
       let t = raw.replace(/[’‘]/g, "'").replace(/[“”"`*]/g, '').trim()
@@ -752,8 +829,9 @@ CLEANUP:
       const i = +row.dataset.i, c = cands[i]; if (!c) return;
       const tag = $('cands').querySelector(`tr.sub[data-i="${i}"] .tag`);
       const dup = c.word && has(c.word, photoLesson());
-      const msg = !clean(c.word) ? '영어 단어를 써 주세요' : !clean(c.kor) ? '한글 뜻을 써 주세요' : dup ? '이미 이 레슨에 있는 단어예요' : '';
-      tag.textContent = msg; tag.hidden = !msg; tag.classList.toggle('dup', dup && !!clean(c.kor));
+      const msg = !clean(c.word) ? '영어 단어를 써 주세요' : !clean(c.kor) ? '한글 뜻을 써 주세요' : dup ? '이미 이 레슨에 있는 단어예요'
+        : c.korAI ? '손글씨 뜻이 없어서 AI가 사전 뜻을 넣었어요 — 확인해 주세요' : '';
+      tag.textContent = msg; tag.hidden = !msg; tag.classList.toggle('dup', (dup || !!c.korAI) && !!clean(c.kor));
       row.classList.toggle('off', !c.on);
       row.nextElementSibling.classList.toggle('off', !c.on);
     });
@@ -794,7 +872,9 @@ CLEANUP:
   });
   $('cands').addEventListener('input', e => {
     const row = e.target.closest('tr'); const k = e.target.dataset.k; if (!row || !k) return;
-    cands[+row.dataset.i][k] = k === 'on' ? e.target.checked : e.target.value;
+    const c = cands[+row.dataset.i];
+    c[k] = k === 'on' ? e.target.checked : e.target.value;
+    if (k === 'kor') c.korAI = false;                              // 직접 고치면 확인한 것으로 봐요
     markDuplicates();
   });
   $('cands').addEventListener('click', e => {
