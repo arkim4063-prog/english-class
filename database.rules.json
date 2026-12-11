@@ -58,6 +58,15 @@
             "miss": {
               "$word": { ".validate": "$word.matches(/^[a-z][a-z'-]{0,23}$/) && newData.isNumber() && ((!data.exists() && newData.val() >= 1 && newData.val() <= 30) || (data.exists() && newData.val() >= data.val() && newData.val() <= data.val() + 30))" }
             },
+            "skins": {
+              "$item": { ".validate": "$item.matches(/^[a-z0-9_]{1,20}$/) && newData.val() === true" }
+            },
+            "theme":   { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{1,20}$/)" },
+            "fx":      { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9_]{1,20}$/)" },
+            "tpRoom":  { ".validate": "newData.isString() && newData.val().matches(/^[0-9]{4}$/)" },
+            "tpMatch": { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,24}$/)" },
+            "tp":      { ".validate": "newData.isNumber() && ((data.exists() && newData.val() === data.val()) || (((!data.exists() && newData.val() > 0 && newData.val() <= 5) || (data.exists() && newData.val() > data.val() && newData.val() <= data.val() + 5)) && newData.parent().child('tpMatch').val() !== data.parent().child('tpMatch').val() && root.child('duel').child(newData.parent().child('tpRoom').val()).child('mid').val() === newData.parent().child('tpMatch').val() && ((root.child('duel').child(newData.parent().child('tpRoom').val()).child('host').child('key').val() === $player && root.child('duel').child(newData.parent().child('tpRoom').val()).child('host').child('cls').val() === $classId && root.child('duel').child(newData.parent().child('tpRoom').val()).child('host').child('final').child('score').val() > root.child('duel').child(newData.parent().child('tpRoom').val()).child('guest').child('final').child('score').val()) || (root.child('duel').child(newData.parent().child('tpRoom').val()).child('guest').child('key').val() === $player && root.child('duel').child(newData.parent().child('tpRoom').val()).child('guest').child('cls').val() === $classId && root.child('duel').child(newData.parent().child('tpRoom').val()).child('guest').child('final').child('score').val() > root.child('duel').child(newData.parent().child('tpRoom').val()).child('host').child('final').child('score').val()))))" },
+            "wins":    { ".validate": "newData.isNumber() && ((data.exists() && newData.val() === data.val()) || (((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1)) && newData.parent().child('tp').exists() && (!data.parent().child('tp').exists() || newData.parent().child('tp').val() > data.parent().child('tp').val())))" },
             "$other":  { ".validate": false }
           }
         },
@@ -102,6 +111,69 @@
             "$other":  { ".validate": false }
           }
         }
+      }
+    },
+    "duel": {
+      ".read": "auth != null",
+      ".indexOn": ["updated"],
+      "$code": {
+        ".write": "auth != null && ((!data.exists() && newData.child('host').child('uid').val() === auth.uid) || data.child('host').child('uid').val() === auth.uid || (!newData.exists() && (data.child('updated').val() < now - 1200000 || (data.child('state').val() === 'done' && data.child('updated').val() < now - 300000))))",
+        ".validate": "$code.matches(/^[0-9]{4}$/) && newData.hasChildren(['code', 'mid', 'state', 'created', 'updated', 'host'])",
+        "code":    { ".validate": "newData.val() === $code" },
+        "mid":     { ".validate": "newData.isString() && newData.val().matches(/^[a-z0-9]{1,24}$/)" },
+        "state":   { ".validate": "newData.val() === 'lobby' || newData.val() === 'play' || newData.val() === 'done'" },
+        "created": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+        "startAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+        "items": {
+          "$i": { ".validate": "$i.matches(/^[0-9]{1,2}$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 120" }
+        },
+        "host": {
+          ".validate": "newData.hasChildren(['uid', 'key', 'name', 'num', 'cls'])",
+          "uid":   { ".validate": "newData.val() === auth.uid" },
+          "key":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "name":  { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+          "num":   { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+          "cls":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+          "tier":  { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,12}$/)" },
+          "ready": { ".validate": "newData.isBoolean()" },
+          "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000" },
+          "chars": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+          "at":    { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "final": {
+            ".validate": "!data.exists() && newData.parent().child('uid').val() === auth.uid && newData.hasChildren(['score', 'wpm', 'acc', 'chars'])",
+            "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000" },
+            "wpm":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+            "acc":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "chars": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+            "$other": { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        },
+        "guest": {
+          ".write": "auth != null && ((!data.exists() && newData.child('uid').val() === auth.uid) || data.child('uid').val() === auth.uid)",
+          ".validate": "newData.hasChildren(['uid', 'key', 'name', 'num', 'cls'])",
+          "uid":   { ".validate": "newData.val() === auth.uid || newData.val() === data.val()" },
+          "key":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 40" },
+          "name":  { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+          "num":   { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99" },
+          "cls":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+          "tier":  { ".validate": "newData.isString() && newData.val().matches(/^[a-z]{1,12}$/)" },
+          "ready": { ".validate": "newData.isBoolean()" },
+          "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000" },
+          "chars": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+          "at":    { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "final": {
+            ".validate": "!data.exists() && newData.parent().child('uid').val() === auth.uid && newData.hasChildren(['score', 'wpm', 'acc', 'chars'])",
+            "score": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000" },
+            "wpm":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 300" },
+            "acc":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+            "chars": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 5000" },
+            "$other": { ".validate": false }
+          },
+          "$other": { ".validate": false }
+        },
+        "$other": { ".validate": false }
       }
     },
     "family": {
