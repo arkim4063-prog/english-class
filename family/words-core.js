@@ -16,7 +16,7 @@
     appId: "1:219595267403:web:36b7174ba5bdca4bb19cce"
   };
   const KIDS = {
-    a: { label: 'A', books: 'Voca 11000·12000' },
+    a: { label: 'A', books: 'Voca 12000' },
     b: { label: 'B', books: 'Voca 10000' }
   };
 
