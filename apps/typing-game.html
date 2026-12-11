@@ -180,30 +180,6 @@ const BATTLE_WIN_TP = 5;
 const BATTLE_DONE_MIN = 5;
 const BATTLE_STALE_MIN = 20;
 
-// 9) 테마 · 타이핑 효과 — 레벨이 lv가 되면 열려요. 미션·스테이지·배지를 끝내면 다음 것 하나가 미리 열려요.
-//    미리 열 수 있는 것은 지금 레벨 + REWARD_LEVEL_AHEAD 레벨까지예요 (높은 레벨 것은 레벨을 올려야 열려요)
-//    id: 영문 소문자·숫자·_ (테마와 효과 사이에도 겹치지 않게 · 한 번 정하면 바꾸지 마세요 — 색과 움직임은 CSS에 있어요)
-//    dark: 어두운 배경 테마 (글자 색을 밝게 바꿔요)
-const THEMES = [
-  { id: "notebook", name: "Notebook",   lv: 1,  desc: "기본 4선 공책" },
-  { id: "linen",    name: "Linen",      lv: 2,  desc: "따뜻한 리넨 종이" },
-  { id: "mist",     name: "Mist",       lv: 3,  desc: "새벽 안개처럼 은은한 그라데이션" },
-  { id: "slate",    name: "Slate",      lv: 4,  desc: "차분한 다크 슬레이트", dark: true },
-  { id: "sunset",   name: "Sunset",     lv: 6,  desc: "노을빛 파스텔" },
-  { id: "ocean",    name: "Deep Ocean", lv: 8,  desc: "깊은 바다의 푸른빛", dark: true },
-  { id: "aurora",   name: "Aurora",     lv: 10, desc: "천천히 흐르는 오로라", dark: true },
-  { id: "noir",     name: "Noir Gold",  lv: 13, desc: "검정과 금빛의 마스터 테마", dark: true }
-];
-const REWARD_LEVEL_AHEAD = 3;
-const EFFECTS = [
-  { id: "classic",  name: "Classic",    lv: 1,  desc: "깔끔한 기본 효과" },
-  { id: "glow",     name: "Glow",       lv: 2,  desc: "맞힌 글자가 은은하게 빛나요" },
-  { id: "pop",      name: "Pop",        lv: 3,  desc: "글자를 칠 때마다 톡 튀어 올라요" },
-  { id: "spark",    name: "Spark",      lv: 5,  desc: "한 문제를 끝내면 불꽃이 튀어요" },
-  { id: "ripple",   name: "Ripple",     lv: 7,  desc: "한 문제를 끝내면 물결이 퍼져요" },
-  { id: "comet",    name: "Comet",      lv: 9,  desc: "끝낸 단어가 별똥별처럼 날아가요" },
-  { id: "prism",    name: "Prism",      lv: 12, desc: "맞힌 글자가 무지갯빛으로 흘러요" }
-];
 
 // 11) 콤보 — 틀린 글자 없이 연속으로 끝낸 개수에 따라 점수 배율이 올라가요
 //     (한 글자라도 틀리면 콤보는 0으로 돌아가요)
@@ -220,7 +196,7 @@ const XP_RULES = { play: 10, perItem: 2, maxItems: 50, acc90: 20, acc80: 10, per
 const XP_PER_LEVEL = lv => 100 + (lv - 1) * 50;   // Lv.1→2: 100, Lv.2→3: 150, …
 
 // 13) 오늘의 미션 — 날짜마다 아래에서 3개를 골라요 (반 친구 모두 같은 미션)
-//     미션을 하나 끝낼 때마다 아직 잠긴 테마·효과 하나가 열려요
+//     반 친구 모두 같은 미션이에요
 //     id: 영문 소문자·숫자·_ (한 번 정하면 바꾸지 마세요)
 //     game: 한 판 기록으로 확인 / day + goal: 오늘 쌓인 기록으로 확인 (plays = 판 수, words = 끝낸 개수)
 const MISSIONS = [
@@ -236,11 +212,11 @@ const MISSIONS = [
 ];
 const DAILY_MISSIONS = 3;
 
-// 14) 배지 · 칭호 — 조건을 처음 채우면 배지를 받고, 아직 잠긴 테마·효과 하나가 열려요
+// 14) 배지 · 칭호 — 조건을 처음 채우면 배지를 받아요
 //     배지 화면에서 하나를 대표 칭호로 고르면 랭킹에서 이름 옆에 보여요
 //     id: 영문 소문자·숫자·_ (한 번 정하면 바꾸지 마세요)
 //     check(g): g.s = 이번 판 기록(score, wpm, acc, done, maxCombo, boss), g.plays = 지금까지 한 판 수,
-//               g.lv = 레벨, g.stage = 통과한 단계 수, g.missions = 오늘 끝낸 미션 수, g.got = 열린 테마·효과 수
+//               g.lv = 레벨, g.stage = 통과한 단계 수, g.missions = 오늘 끝낸 미션 수
 const BADGES = [
   { id: "speed_star",    icon: "⭐", title: "Speed Star",     text: "WPM 40 넘기기",                  check: g => g.s.wpm >= 40 },
   { id: "perfect",       icon: "🎯", title: "Perfect Typist", text: "정확도 100% (10개 이상 끝내고)",  check: g => g.s.acc === 100 && g.s.done >= 10 },
@@ -251,7 +227,7 @@ const BADGES = [
   { id: "stage_master",  icon: "🏔️", title: "Stage Master",   text: "모든 단계 통과하기",              check: g => g.stage >= STAGES.length },
   { id: "mission_hero",  icon: "🦸", title: "Mission Hero",   text: "하루 미션 3개 모두 끝내기",        check: g => g.missions >= DAILY_MISSIONS },
   { id: "rising_star",   icon: "🚀", title: "Rising Star",    text: "레벨 5 되기",                    check: g => g.lv >= 5 },
-  { id: "collector",     icon: "🎨", title: "Collector",      text: "테마·효과 8개 열기",              check: g => g.got >= 8 }
+  { id: "marathoner",    icon: "🏃", title: "Marathoner",     text: "50판 도전하기",                  check: g => g.plays >= 50 }
 ];
 
 // 15) 팀 대항전 — 모둠 이름과 색 (6모둠까지, 보안 규칙도 1~6만 허락해요)
@@ -511,151 +487,8 @@ const MISS_KEEP = 40;
   .my-tier small { color: var(--ink-soft); white-space: nowrap; font-size: .85rem; }
   .tier-note { margin: 6px 0 0; font-family: var(--ko); font-size: .82rem; color: var(--ink-soft); }
 
-  /* ---- 배경 테마 (body.theme-*) ---- */
-  body { --on-bg: var(--ink-soft); --on-bg-strong: var(--ink); transition: background-color .4s; }
-  body.theme-linen { background: #f4eee3 repeating-linear-gradient(0deg, rgba(120,90,50,.035) 0 1px, transparent 1px 3px); }
-  body.theme-mist { background: linear-gradient(160deg, #eef3fb 0%, #e2eaf6 48%, #efeafa 100%) fixed; }
-  body.theme-sunset { background: linear-gradient(165deg, #ffeedd 0%, #fcd9dc 46%, #e9d9f6 100%) fixed; }
-  body.theme-slate {
-    background: radial-gradient(1100px 560px at 12% -8%, #3b4862 0%, transparent 62%), linear-gradient(180deg, #1d2432 0%, #131925 100%) fixed; --accent: #8fa8d8;
-  }
-  body.theme-ocean {
-    background: radial-gradient(900px 520px at 85% -12%, rgba(72,170,255,.38), transparent 62%), radial-gradient(700px 500px at 0% 110%, rgba(0,200,190,.18), transparent 60%), linear-gradient(180deg, #0b2442 0%, #061528 100%) fixed; --accent: #5cc2ff;
-  }
-  body.theme-aurora {
-    background: radial-gradient(800px 420px at 20% 0%, rgba(80,255,180,.22), transparent 65%), radial-gradient(900px 520px at 85% 10%, rgba(150,110,255,.30), transparent 65%), radial-gradient(700px 500px at 50% 110%, rgba(40,190,255,.18), transparent 60%), #0b1022 fixed;
-    background-size: 160% 160%, 160% 160%, 100% 100%, auto; animation: aurora 18s ease-in-out infinite alternate; --accent: #9be8c8;
-  }
-  @keyframes aurora { 0% { background-position: 0% 0%, 100% 0%, 50% 100%, 0 0; } 100% { background-position: 60% 30%, 40% 40%, 50% 60%, 0 0; } }
-  body.theme-noir {
-    background: radial-gradient(760px 420px at 50% -14%, rgba(214,178,90,.24), transparent 70%), linear-gradient(180deg, #121216 0%, #08080a 100%) fixed; --accent: #d6b25a;
-  }
-  body.dark { --on-bg: #c9d3e8; --on-bg-strong: #fff; }
-  .status, .live, .hint, .vsbest, .on-bg { color: var(--on-bg); }
-  .status b, .live .pill b, .vsbest b { color: var(--on-bg-strong); }
-  body.dark .vsbest.up b { color: #6fe6a8; }
-  body.dark .vsbest.down b { color: #ff8a92; }
-  body.dark footer, body.dark footer a { color: var(--on-bg) !important; }
-  body.dark .countdown { background: rgba(8, 12, 24, .82); color: #fff; }
-  /* 어두운 테마: 타자 칸을 유리판처럼 */
-  body.dark .stage {
-    --rule: rgba(255,255,255,.16); --rule-soft: rgba(255,255,255,.08); --red: rgba(255,128,138,.6);
-    background: rgba(255,255,255,.06); color: #eef2fb;
-    border-color: color-mix(in srgb, var(--accent, #fff) 35%, transparent);
-    box-shadow: 0 0 0 1px rgba(255,255,255,.04), 0 18px 40px rgba(0,0,0,.35);
-    -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  }
-  body.dark .target .rest, body.dark .nexts { color: #9aa8c8; }
-  body.dark .target .ok { color: #6fe6a8; }
-  body.dark .target .cur { color: #111a3d; }
-  body.dark .stage.boss { background: rgba(255,80,90,.10); border-color: #ff6b75; box-shadow: 0 0 0 1px rgba(255,107,117,.3), 0 18px 40px rgba(0,0,0,.35); }
-  body.dark .stage.boss .target .rest { color: #f0aab0; }
-  body.theme-noir .stage { border-color: rgba(214,178,90,.55); }
-  body.theme-noir .target .ok { color: #f1d27f; }
-
-  /* ---- 타이핑 효과 (body.fx-*) ---- */
-  .fx-glow .target .ok { text-shadow: 0 0 .32em color-mix(in srgb, currentColor 60%, transparent); }
-  .fx-pop .target .ok.new { display: inline-block; animation: letterPop .24s cubic-bezier(.3,1.8,.5,1); }
-  @keyframes letterPop { 0% { transform: translateY(.18em) scale(.7); } 60% { transform: translateY(-.12em) scale(1.18); } 100% { transform: none; } }
-  .fx-prism .target .ok { color: #ff6f91; animation: prism 2.6s linear infinite; text-shadow: 0 0 .25em rgba(255,255,255,.25); }
-  @keyframes prism { to { filter: hue-rotate(360deg); } }
-  .fxp-layer { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 3; }
-  .fxp-spark {
-    position: absolute; width: 7px; height: 7px; border-radius: 50%; left: var(--x); top: var(--y);
-    background: var(--c); box-shadow: 0 0 10px var(--c);
-    animation: spark .7s cubic-bezier(.15,.7,.3,1) forwards;
-  }
-  @keyframes spark { 0% { transform: translate(-50%, -50%) scale(1); opacity: 1; } 100% { transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(.2); opacity: 0; } }
-  .fxp-ring {
-    position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%;
-    border: 3px solid color-mix(in srgb, var(--ok) 70%, #fff); animation: ring .75s ease-out forwards;
-  }
-  .fxp-ring.r2 { animation-delay: .12s; opacity: 0; }
-  @keyframes ring { 0% { transform: scale(.4); opacity: .9; } 100% { transform: scale(9); opacity: 0; } }
-  .fxp-comet {
-    position: absolute; left: 50%; top: 42%; white-space: nowrap; font-family: "Andika", sans-serif; font-weight: 700; font-size: 1.6rem;
-    color: var(--ok); text-shadow: -10px 4px 14px color-mix(in srgb, var(--ok) 55%, transparent);
-    animation: comet .8s cubic-bezier(.4,0,.8,.6) forwards;
-  }
-  @keyframes comet { 0% { transform: translate(-50%, 0) scale(1); opacity: 1; } 100% { transform: translate(60%, -170%) scale(.45) rotate(-12deg); opacity: 0; } }
-
-  /* ---- 테마 · 효과 고르기 화면 ---- */
-  .skin-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
-  .skin {
-    position: relative; display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 8px 8px 10px; text-align: left;
-    font: inherit; font-family: var(--ko); color: var(--ink); cursor: pointer;
-    background: var(--paper); border: 2px solid var(--rule-soft); border-radius: 16px; transition: border-color .15s, transform .15s;
-  }
-  .skin:hover:not(:disabled) { border-color: var(--rule); transform: translateY(-2px); }
-  .skin[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--hi); }
-  .skin .pv { position: relative; height: 74px; border-radius: 10px; overflow: hidden; display: grid; place-items: center; border: 1px solid rgba(0,0,0,.06); }
-  .skin .pv .mock { width: 70%; padding: 6px 8px; border-radius: 8px; background: #fff; font-family: "Andika", sans-serif; font-weight: 700; font-size: 1rem; color: #22305e; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
-  .skin .pv .mock i { font-style: normal; color: #16a06a; }
-  .skin .pv.dk .mock { background: rgba(255,255,255,.07); color: #eef2fb; box-shadow: 0 0 0 1px rgba(255,255,255,.12); }
-  .skin .pv.dk .mock i { color: #6fe6a8; }
-  .skin .pv.th-noir .mock i { color: #f1d27f; }
-  .skin .pv.fx { background: #f2f5fb; }
-  .skin .pv.fx .demo { font-family: "Andika", sans-serif; font-weight: 700; font-size: 1.5rem; color: #16a06a; }
-  .skin .pv.fx .d-glow { text-shadow: 0 0 10px rgba(22,160,106,.75); }
-  .skin .pv.fx .d-pop { display: inline-block; transform: rotate(-6deg) scale(1.1); }
-  .skin .pv.fx .d-spark { color: #e8a200; }
-  .skin .pv.fx .d-ripple { color: #2f8fe0; }
-  .skin .pv.fx .d-comet { color: #7a5ce0; }
-  .skin .pv.fx .d-prism { background: linear-gradient(90deg, #ff6b6b, #ffd166, #06d6a0, #4cc9f0, #b388ff); -webkit-background-clip: text; background-clip: text; color: transparent; }
-  .skin .nm { font-family: var(--font); font-weight: 700; font-size: 1.02rem; padding: 0 4px; }
-  .skin .ds { font-size: .8rem; color: var(--ink-soft); line-height: 1.35; padding: 0 4px; min-height: 2.1em; }
-  .skin .st { align-self: flex-start; margin: 0 4px; font-size: .78rem; padding: 1px 9px; border-radius: 999px; background: var(--desk); color: var(--ink-soft); }
-  .skin[aria-pressed="true"] .st { background: var(--ink); color: #fff; }
-  .skin:disabled { cursor: not-allowed; background: var(--desk); border-style: dashed; }
-  .skin:disabled .pv { filter: grayscale(.85) brightness(.92); opacity: .55; }
-  .skin:disabled .nm { color: #8d99b8; }
-  .skin:disabled .pv::after { content: "🔒"; position: absolute; font-size: 1.4rem; }
-  .skin:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
-  /* 미리 보기 칸의 배경 = 테마 배경 */
-  .th-notebook { background: #f2f7ff; }
-  .th-linen { background: #f4eee3 repeating-linear-gradient(0deg, rgba(120,90,50,.05) 0 1px, transparent 1px 3px); }
-  .th-mist { background: linear-gradient(160deg, #eef3fb, #e2eaf6 48%, #efeafa); }
-  .th-sunset { background: linear-gradient(165deg, #ffeedd, #fcd9dc 46%, #e9d9f6); }
-  .th-slate { background: radial-gradient(160px 80px at 15% 0%, #3b4862, transparent 70%), linear-gradient(180deg, #1d2432, #131925); }
-  .th-ocean { background: radial-gradient(140px 80px at 90% 0%, rgba(72,170,255,.5), transparent 70%), linear-gradient(180deg, #0b2442, #061528); }
-  .th-aurora { background: radial-gradient(120px 60px at 20% 0%, rgba(80,255,180,.35), transparent 70%), radial-gradient(140px 80px at 90% 10%, rgba(150,110,255,.45), transparent 70%), #0b1022; }
-  .th-noir { background: radial-gradient(140px 70px at 50% 0%, rgba(214,178,90,.35), transparent 75%), linear-gradient(180deg, #121216, #08080a); }
-  .fx-stage { position: relative; margin-top: 14px; padding: 16px; border-radius: 16px; border: 2px dashed var(--rule-soft); text-align: center; min-height: 92px; }
-  .fx-stage .target { font-size: 2.2rem; min-height: 0; text-align: center; }
-  .fx-stage p { margin: 4px 0 0; font-family: var(--ko); font-size: .85rem; color: var(--ink-soft); }
-
-  /* ---- 해금 알림 ---- */
-  .unlock {
-    position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px;
-    background: radial-gradient(900px 600px at 50% 30%, rgba(40,52,100,.92), rgba(8,11,26,.96));
-  }
-  .ul-card {
-    position: relative; width: min(380px, 100%); padding: 26px 22px 20px; text-align: center; overflow: hidden;
-    border-radius: 24px; color: #eef2fb; background: linear-gradient(160deg, rgba(255,255,255,.10), rgba(255,255,255,.03));
-    box-shadow: inset 0 0 0 1px rgba(255,255,255,.14), 0 30px 80px rgba(0,0,0,.45); animation: ulIn .55s cubic-bezier(.2,1.2,.4,1) both;
-  }
-  .ul-card::before {
-    content: ""; position: absolute; inset: -40% -60%; pointer-events: none;
-    background: linear-gradient(105deg, transparent 42%, rgba(255,255,255,.16) 50%, transparent 58%);
-    animation: ulSweep 2.4s .4s ease-in-out infinite;
-  }
-  @keyframes ulIn { 0% { transform: translateY(24px) scale(.94); opacity: 0; } 100% { transform: none; opacity: 1; } }
-  @keyframes ulSweep { 0% { transform: translateX(-60%); } 60%, 100% { transform: translateX(60%); } }
-  .ul-kicker { font-family: var(--font); font-weight: 700; font-size: .8rem; letter-spacing: .32em; color: #c9b8ff; }
-  .ul-preview { margin: 14px auto 10px; width: 100%; height: 120px; border-radius: 16px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); }
-  .ul-preview .mock { padding: 8px 18px; border-radius: 10px; background: #fff; color: #22305e; font-family: "Andika", sans-serif; font-weight: 700; font-size: 1.5rem; }
-  .ul-preview .mock i { font-style: normal; color: #16a06a; }
-  .ul-preview.dk .mock { background: rgba(255,255,255,.08); color: #eef2fb; box-shadow: 0 0 0 1px rgba(255,255,255,.14); }
-  .ul-preview.dk .mock i { color: #6fe6a8; }
-  .ul-preview.fx { background: rgba(255,255,255,.05); position: relative; }
-  .ul-preview.fx .target { font-size: 2.4rem; min-height: 0; background: none; }
-  .ul-type { font-family: var(--ko); font-size: .85rem; color: #aab6d6; }
-  .ul-card h2 { font-family: var(--font); font-weight: 700; font-size: 2rem; margin: 2px 0 4px; color: #fff; }
-  .ul-card p { margin: 0 0 6px; font-family: var(--ko); color: #c9d3e8; }
-  .ul-why { font-size: .9rem; color: #ffd36a !important; }
-  .ul-card .btns { margin-top: 14px; }
-  .ul-card .btn { background: #fff; color: #151b30; box-shadow: 0 4px 0 #a8b2d8; }
-  .ul-card .btn.soft { background: transparent; color: #eef2fb; border-color: rgba(255,255,255,.35); box-shadow: none; }
+  .status, .live, .hint, .vsbest, .on-bg { color: var(--ink-soft); }
+  .status b, .live .pill b, .vsbest b { color: var(--ink); }
 
   /* ---- 1:1 배틀 ---- */
   .duel-card h2 small { font-size: .85rem; color: var(--ink-soft); margin-left: 6px; }
@@ -788,8 +621,8 @@ const MISS_KEEP = 40;
   .combo.broke { animation: broke .6s ease; }
   @keyframes bump { 50% { transform: scale(1.14); } }
   @keyframes broke { 0%, 40% { border-color: var(--bad); background: #ffe1e3; transform: translateX(-3px); } 20% { transform: translateX(3px); } }
-  .vsbest { color: var(--on-bg); text-align: right; white-space: nowrap; }
-  .vsbest b { font-family: var(--font); font-size: 1.2rem; color: var(--on-bg-strong); }
+  .vsbest { color: var(--ink-soft); text-align: right; white-space: nowrap; }
+  .vsbest b { font-family: var(--font); font-size: 1.2rem; color: var(--ink); }
   .vsbest.up b { color: var(--ok); }
   .vsbest.down b { color: var(--bad); }
   .stage { position: relative; }
@@ -1268,7 +1101,6 @@ const MISS_KEEP = 40;
       <div class="my-tier" id="homeTier"></div>
       <p class="tier-note" id="tierNote"></p>
       <div class="btns" style="margin-top:10px">
-        <button class="btn soft" id="skinBtn">🎨 테마 · 효과 <span id="skinCount"></span></button>
         <button class="btn soft" id="badgeBtn">🏅 배지 <span id="badgeCount"></span></button>
       </div>
     </div>
@@ -1296,7 +1128,7 @@ const MISS_KEEP = 40;
     <div class="card missions">
       <h2>오늘의 미션 <small id="missionDate"></small></h2>
       <ol class="mission-list" id="homeMissions"></ol>
-      <p class="mission-note">미션을 하나 끝낼 때마다 아직 잠긴 테마·효과 하나가 미리 열려요.</p>
+      <p class="mission-note">반 친구 모두 같은 미션이에요. 다 끝내면 XP와 배지에 도움이 돼요.</p>
     </div>
 
     <div class="status" id="netStatus">연결 중…</div>
@@ -1384,7 +1216,6 @@ const MISS_KEEP = 40;
       <div class="err" id="rSaveMsg" style="color:var(--ink-soft)"></div>
       <div class="btns" style="margin-top:12px">
         <button class="btn" id="againBtn">다시 하기</button>
-        <button class="btn soft" id="rSkinBtn">🎨 테마 · 효과</button>
         <button class="btn soft" id="homeBtn">처음으로</button>
       </div>
     </div>
@@ -1392,27 +1223,6 @@ const MISS_KEEP = 40;
       <h2>🏆 우리 반 TOP 10</h2>
       <ol class="rank" id="resultRank"></ol>
     </div>
-  </div>
-</section>
-
-<!-- ================= 테마 · 효과 ================= -->
-<section id="skinView" class="hidden">
-  <div class="wrap">
-    <header class="top">
-      <h1 class="four-line" style="font-family:var(--ko);font-weight:400">테마 · 효과</h1>
-      <p id="skinSub">레벨이 오르면 하나씩 열려요. 미션·스테이지·배지를 끝내면 다음 것이 미리 열려요.</p>
-    </header>
-    <div class="card">
-      <h2>배경 테마</h2>
-      <div class="skin-grid" id="themeGrid" role="group" aria-label="배경 테마"></div>
-    </div>
-    <div class="card">
-      <h2>타이핑 효과</h2>
-      <div class="skin-grid" id="fxGrid" role="group" aria-label="타이핑 효과"></div>
-      <div class="fx-stage" id="fxStage" aria-hidden="true"><div class="target" id="fxDemo"></div><p>효과를 누르면 여기서 미리 볼 수 있어요</p></div>
-    </div>
-    <div class="err" id="skinMsg" role="status"></div>
-    <button class="btn big soft" id="skinBack">돌아가기</button>
   </div>
 </section>
 
@@ -1490,19 +1300,6 @@ const MISS_KEEP = 40;
 <!-- 소리 켜기/끄기 -->
 <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" title="소리 끄기"></button>
 
-<!-- 테마 · 효과 해금 알림 -->
-<div class="unlock hidden" id="unlock" role="dialog" aria-modal="true" aria-labelledby="ulName">
-  <div class="ul-card">
-    <div class="ul-kicker">UNLOCKED</div>
-    <div class="ul-preview" id="ulPreview"></div>
-    <div class="ul-type" id="ulType"></div>
-    <h2 id="ulName"></h2>
-    <p id="ulDesc"></p>
-    <p class="ul-why" id="ulWhy"></p>
-    <div class="btns"><button class="btn" id="ulUse" type="button">지금 적용하기</button><button class="btn soft" id="ulOk" type="button">확인</button></div>
-  </div>
-</div>
-
 <!-- 1:1 배틀 안내 (상대가 나가거나 연결이 끊겼을 때) -->
 <div class="duel-toast hidden" id="duelToast" role="alert"></div>
 
@@ -1559,7 +1356,7 @@ const MISS_KEEP = 40;
         <button class="btn danger" id="resetBtn">🗑 이 반 초기화</button>
         <button class="btn danger" id="resetAllBtn">⚠ 전체 반 초기화</button>
       </div>
-      <p class="tp-note">초기화는 기록(랭킹·티어·열린 테마·배지·팀 점수·반 목표 점수)을 지워요. 단어 세트와 목표 설정은 그대로예요. 되돌릴 수 없어요!<br>
+      <p class="tp-note">초기화는 기록(랭킹·티어·배지·팀 점수·반 목표 점수)을 지워요. 단어 세트와 목표 설정은 그대로예요. 되돌릴 수 없어요!<br>
         지우기 직전에 <b>백업 CSV가 자동으로 내려받아져요</b> (전체 초기화는 모든 반이 한 파일에).</p>
     </section>
     <div class="err" id="tpMsg"></div>
@@ -1619,57 +1416,6 @@ function tierBadge(t, extra = '', cls = '') {
 function tierHTML(p, cls = '') {
   const pts = tierPoints(p);
   return tierBadge(tierOf(pts), ` · 티어 점수 ${fmt(pts)}`, cls);
-}
-
-/* ---------- 테마 · 타이핑 효과 ---------- */
-const COSMETICS = [...THEMES.map(t => ({ ...t, type: 'theme' })), ...EFFECTS.map(e => ({ ...e, type: 'fx' }))];
-const COS_BY_ID = Object.fromEntries(COSMETICS.map(c => [c.id, c]));
-const themeOf = id => THEMES.find(t => t.id === id) || THEMES[0];
-const fxOf = id => EFFECTS.find(e => e.id === id) || EFFECTS[0];
-const isOpen = (c, lv, skins) => c.lv <= lv || !!(skins && skins[c.id]);
-const openCount = (lv, skins) => COSMETICS.filter(c => isOpen(c, lv, skins)).length;
-// 미션·스테이지·배지 보상: 아직 잠긴 것 중 레벨이 가장 낮은 것 하나 (같으면 테마 먼저) — 지금 레벨 + REWARD_LEVEL_AHEAD까지만
-const lockedNext = (lv, skins) => COSMETICS.filter(c => !isOpen(c, lv, skins)).sort((a, b) => a.lv - b.lv || (a.type === 'theme' ? -1 : 1))[0] || null;
-function nextReward(lv, skins) {
-  const c = lockedNext(lv, skins);
-  return c && c.lv <= lv + REWARD_LEVEL_AHEAD ? c : null;
-}
-// 미리 보기 칸 (테마: 배경 위에 글자 카드 · 효과: 글자)
-function previewHTML(c, big) {
-  if (c.type === 'theme') return `<span class="mock">ty<i>pe</i></span>`;
-  return big ? '' : `<span class="demo">Aa</span>`;
-}
-function previewClass(c) {
-  return c.type === 'theme' ? `th-${c.id}${c.dark ? ' dk' : ''}` : 'fx';
-}
-// 지금 화면에 테마·효과 입히기
-function applyLook(themeId, fxId) {
-  const t = themeOf(themeId), f = fxOf(fxId), cl = document.body.classList;
-  [...cl].forEach(k => { if (/^(theme|fx)-/.test(k)) cl.remove(k); });
-  cl.toggle('dark', !!t.dark);
-  if (t.id !== THEMES[0].id) cl.add('theme-' + t.id);
-  cl.add('fx-' + f.id);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = t.dark ? '#111522' : '#f2f7ff';
-}
-// 한 문제를 끝냈을 때의 효과 (box: 효과를 그릴 칸, text: 끝낸 글자)
-const calmMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-function fxBurst(box, fxId, text) {
-  if (!box || calmMotion()) return;
-  let layer = box.querySelector(':scope > .fxp-layer');
-  if (!layer) { layer = document.createElement('div'); layer.className = 'fxp-layer'; layer.setAttribute('aria-hidden', 'true'); box.appendChild(layer); }
-  const add = (cls, style, html) => { const e = document.createElement('i'); e.className = cls; if (style) e.style.cssText = style; if (html) e.textContent = html; layer.appendChild(e); setTimeout(() => e.remove(), 1100); };
-  if (fxId === 'spark') {
-    const colors = ['#ffd166', '#ff6b9a', '#6fe6a8', '#5cc2ff', '#c08bff'];
-    for (let i = 0; i < 14; i++) {
-      const a = (i / 14) * Math.PI * 2 + Math.random() * .4, d = 50 + Math.random() * 70;
-      add('fxp-spark', `--x:50%;--y:45%;--dx:${Math.cos(a) * d}px;--dy:${Math.sin(a) * d}px;--c:${colors[i % colors.length]}`);
-    }
-  } else if (fxId === 'ripple') {
-    add('fxp-ring'); add('fxp-ring r2');
-  } else if (fxId === 'comet') {
-    add('fxp-comet', '', text);
-  }
 }
 
 /* ---------- 레벨 · 오늘의 미션 ---------- */
@@ -1758,9 +1504,8 @@ function topMisses(list, n = 10) {
   return Object.keys(tot).sort((a, b) => tot[b] - tot[a] || who[b] - who[a] || a.localeCompare(b)).slice(0, n).map(w => ({ w, c: tot[w], n: who[w] }));
 }
 
-// 한 판 결과를 내 기록(cur)에 반영: 스테이지, XP, 오늘의 미션, 배지, 테마·효과 해금
+// 한 판 결과를 내 기록(cur)에 반영: 스테이지, XP, 오늘의 미션, 배지
 // cur.plays에는 이번 판이 이미 더해져 있어야 해요
-// 돌려주는 unlocks: [{ item, kind: 'level'|'stage'|'mission'|'badge', why }] — item이 null이면 '이미 모두 열림'
 function applyGame(cur, s) {
   const day = todayKey();
   const old = (cur.missions && cur.missions[day]) || {};
@@ -1774,28 +1519,13 @@ function applyGame(cur, s) {
   if (stageUp) cur.stage = s.stage;
   const xpBefore = cur.xp || 0, gain = xpFor(s);
   cur.xp = xpBefore + gain;
-  const lvBefore = levelOf(xpBefore).lv, lvAfter = levelOf(cur.xp).lv;
-  const skins = { ...(cur.skins || {}) };
-  const unlocks = [];
-  // 레벨이 올라서 열린 것
-  COSMETICS.filter(c => c.lv > lvBefore && c.lv <= lvAfter && !skins[c.id])
-    .forEach(c => unlocks.push({ item: c, kind: 'level', why: `레벨 ${c.lv} 달성` }));
-  // 보상으로 하나씩 미리 열기
-  const reward = (kind, why, src) => {
-    const c = nextReward(lvAfter, skins);
-    if (c) skins[c.id] = true;
-    unlocks.push({ item: c, kind, why, src });
-  };
-  if (stageUp) reward('stage', `${s.stage}단계 통과`);
-  newly.forEach(m => reward('mission', `미션 완료: ${m.text}`, m));
-  // 배지 (위에서 연 것까지 센 다음 확인해요)
+  const lvAfter = levelOf(cur.xp).lv;
   cur.badges = { ...(cur.badges || {}) };
-  const g = { s, plays: cur.plays || 0, lv: lvAfter, stage: cur.stage || 0,
-              missions: Object.keys(today.done).length, got: openCount(lvAfter, skins) };
+  const g = { s, plays: cur.plays || 0, lv: lvAfter, stage: cur.stage || 0, missions: Object.keys(today.done).length };
   const badges = BADGES.filter(b => { try { return !cur.badges[b.id] && b.check(g); } catch (e) { return false; } });
-  badges.forEach(b => { cur.badges[b.id] = true; reward('badge', `새 배지: ${b.title}`, b); });
-  cur.skins = Object.keys(skins).length ? skins : null;
-  return { newly, unlocks, gain, xpBefore, xpAfter: cur.xp, stageUp, badges };
+  badges.forEach(b => { cur.badges[b.id] = true; });
+  cur.skins = null; cur.theme = null; cur.fx = null;     // 예전 테마·효과 기록은 지워요
+  return { newly, gain, xpBefore, xpAfter: cur.xp, stageUp, badges };
 }
 /* ---------- 팀 대항전 · 반 전체 목표 · 성장 MVP ---------- */
 const TEAMS = TEAM_NAMES.slice(0, 6).map((name, i) => ({ no: i + 1, name, color: TEAM_COLORS[i] || '#888' }));
@@ -2073,7 +1803,7 @@ paintSoundBtn();
 $('soundBtn').onclick = () => { Sound.unlock(); Sound.toggle(); paintSoundBtn(); };
 
 function show(id) {
-  ['home', 'play', 'result', 'skinView', 'badgeView', 'teacher', 'duel'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['home', 'play', 'result', 'badgeView', 'teacher', 'duel'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   window.scrollTo(0, 0);
 }
 
@@ -2160,8 +1890,7 @@ function initTeacher() {
   $('tpClass').textContent = CLASS_NAME;
   $('tpSet').innerHTML = WORD_SETS.map(w => `<option value="${esc(w.id)}">${esc(w.name)}</option>`).join('');
   $('tvLegend').innerHTML = `<span>티어 ${TIERS.map(t => tierBadge(t)).join(' ')}</span>` +
-    `<span>티어 점수 = 최고 점수 + 판 수 × ${TIER_RULES.perPlay} + 1:1 배틀 승리</span>` +
-    `<span>🎨 레벨이 오르면 테마·효과가 열려요</span>`;
+    `<span>티어 점수 = 최고 점수 + 판 수 × ${TIER_RULES.perPlay} + 1:1 배틀 승리</span>`;
   const st = $('tvStatus');
   let unsub = null;
   let ev = {}, battle = {}, goalNode = {}, liveList = [], players = [], serverOffset = 0;
@@ -2522,13 +2251,11 @@ function initStudent() {
   let me = null;                        // { num, name, key }
   const fromVal = v => ({ best: v.best || 0, xp: v.xp || 0, missions: v.missions || {},
                          plays: v.plays || 0, stage: v.stage || 0, badges: v.badges || {}, title: v.title || '',
-                         skins: v.skins || {}, theme: v.theme || '', fx: v.fx || '', tp: v.tp || 0, wins: v.wins || 0 });
+                         tp: v.tp || 0, wins: v.wins || 0 });
   let remote = fromVal({});             // Firebase에 저장된 내 기록
-  let local = saved.local || {};        // 연습 모드(오프라인)용: { key: { best, xp, skins, … } }
+  let local = saved.local || {};        // 연습 모드(오프라인)용: { key: { best, xp, … } }
   let lastTop = [];
   let meUnsub = null, rankUnsub = null;
-  const LOOK_KEY = 'typing-game:look';  // 이 기기에서 고른 테마·효과 (모든 반 공통)
-  let look = (() => { try { return JSON.parse(localStorage.getItem(LOOK_KEY) || '{}') || {}; } catch (e) { return {}; } })();
   const mine = () => fb.ready ? remote : fromVal((me && local[me.key]) || {});
   const unlocked = () => Math.min(STAGES.length, (mine().stage || 0) + 1);
   const playStage = () => wantStage ? Math.min(wantStage, unlocked()) : unlocked();     // 실제로 할 단계
@@ -2559,7 +2286,7 @@ function initStudent() {
     $('stageInfo').innerHTML = cur <= cleared
       ? `${cur}단계 <b>${esc(st.name)}</b> · 통과한 단계예요. 다시 연습해도 좋아요!`
       : `${cur}단계 <b>${esc(st.name)}</b> · <b>${st.pass}</b>점을 넘기면 ` +
-        (cur < STAGES.length ? `${cur + 1}단계가 열려요` : '모든 단계 통과!') + ' (처음 통과하면 테마·효과 하나가 열려요)';
+        (cur < STAGES.length ? `${cur + 1}단계가 열려요` : '모든 단계 통과!');
   }
   $('stagePick').onclick = e => {
     const b = e.target.closest('.stg'); if (!b || b.disabled) return;
@@ -2572,7 +2299,6 @@ function initStudent() {
     const nb = BADGES.filter(b => my.badges && my.badges[b.id]).length;
     $('badgeCount').textContent = `${nb}/${BADGES.length}`;
     const L = levelOf(my.xp);
-    $('skinCount').textContent = `${openCount(L.lv, my.skins)}/${COSMETICS.length}`;
     // 내 티어 · 다음 티어까지
     const pts = tierPoints(my), t = tierOf(pts), nx = TIERS[TIERS.indexOf(t) + 1];
     $('homeTier').innerHTML = tierBadge(t, ` · 티어 점수 ${fmt(pts)}`, 'big') + (nx
@@ -2580,7 +2306,6 @@ function initStudent() {
       : '<small>최고 티어예요! 👑</small>');
     $('tierNote').textContent = `티어 점수 ${fmt(pts)} = 최고 점수 ${fmt(my.best)} + 판 수 × ${TIER_RULES.perPlay}` +
       (my.tp ? ` + 배틀 ${fmt(Math.min(my.tp, TIER_RULES.battleMax))} (${my.wins || 0}승)` : ' + 1:1 배틀 승리');
-    refreshLook();
     $('homeLevel').innerHTML = `<span class="lv">Lv.${L.lv}</span>
       <div class="goalbar" title="다음 레벨까지"><i style="width:${L.into / L.need * 100}%"></i></div>
       <small>${L.into} / ${L.need} XP</small>`;
@@ -2695,7 +2420,6 @@ function initStudent() {
     meUnsub = onValue(ref(fb.db, `${BASE}/players/${me.key}`), s => {
       remote = fromVal(s.val() || {});
       renderMini();
-      if (!$('skinView').classList.contains('hidden')) renderSkins();
       if (!$('badgeView').classList.contains('hidden')) renderBadges();
     });
   }
@@ -2720,115 +2444,6 @@ function initStudent() {
   ['num', 'nick'].forEach(id => $(id).addEventListener('change', () => { if (!setMe()) $('homeErr').textContent = ''; }));
   if (saved.num && saved.nick) setMe();
 
-  /* ---------- 테마 · 효과 ---------- */
-  // 고른 테마·효과: 이 기기(localStorage) + 기록이 있으면 Firebase에도 저장해서 다른 기기에서도 이어져요
-  function lookNow() {
-    const my = mine(), lv = levelOf(my.xp).lv;
-    const t = themeOf(my.theme || look.theme), f = fxOf(my.fx || look.fx);
-    return { theme: isOpen(t, lv, my.skins) ? t.id : THEMES[0].id, fx: isOpen(f, lv, my.skins) ? f.id : EFFECTS[0].id };
-  }
-  function refreshLook() { const l = lookNow(); applyLook(l.theme, l.fx); }
-  async function chooseLook(type, id) {
-    const kind = type === 'theme' ? 'theme' : 'fx';
-    look[kind] = id;
-    try { localStorage.setItem(LOOK_KEY, JSON.stringify(look)); } catch (e) {}
-    $('skinMsg').textContent = '';
-    if (me && !fb.ready) {
-      const L = local[me.key] || (local[me.key] = { best: 0 });
-      L[kind] = id; persist();
-    } else if (me && fb.ready && remote.plays > 0) {
-      const before = remote[kind];
-      remote[kind] = id;
-      fb.api.set(fb.api.ref(fb.db, `${BASE}/players/${me.key}/${kind}`), id).catch(e => {
-        console.error(e); remote[kind] = before;
-        $('skinMsg').textContent = '이 기기에는 적용했지만 서버에 저장하지 못했어요 (인터넷 또는 보안 규칙 확인)';
-      });
-    } else if (me && fb.ready) {
-      remote[kind] = id;          // 첫 판 전: 이 기기에만 저장 (첫 판을 하면 그때부터 서버에도 남아요)
-    }
-    refreshLook();
-    if (!$('skinView').classList.contains('hidden')) renderSkins();
-  }
-  // 효과 미리 보기: 글자를 하나씩 맞게 치는 모습 → 끝나면 효과
-  let demoT = 0;
-  function playDemo(el, box, fxId, word = 'great') {
-    clearTimeout(demoT);
-    box.classList.forEach(k => { if (/^fx-/.test(k)) box.classList.remove(k); });
-    box.classList.add('fx-' + fxId);
-    let i = 0;
-    const step = () => {
-      i++;
-      el.innerHTML = [...word].map((ch, k) => `<span class="${k < i ? 'ok' : 'rest'}${k === i - 1 ? ' new' : ''}">${esc(ch)}</span>`).join('');
-      if (i < word.length) demoT = setTimeout(step, 110);
-      else fxBurst(box, fxId, word);
-    };
-    step();
-  }
-  const FX_DEMO = { classic: 'Aa', glow: 'Aa', pop: 'Aa', spark: '✦ Aa ✦', ripple: '◎ Aa', comet: 'Aa ☄', prism: 'Aa' };
-  let skinReturn = 'home', skinHasMe = false;
-  function renderSkins() {
-    const my = skinHasMe ? mine() : fromVal({}), lv = levelOf(my.xp).lv, cur = skinHasMe ? lookNow() : { theme: THEMES[0].id, fx: EFFECTS[0].id };
-    $('skinSub').textContent = skinHasMe
-      ? `${me.num}번 ${me.name} · Lv.${lv} · ${openCount(lv, my.skins)}/${COSMETICS.length}개 열림. 레벨이 오르면 하나씩 열리고, 미션·스테이지·배지를 끝내면 다음 것이 미리 열려요.`
-      : '이름을 입력하면 내 테마·효과를 고를 수 있어요';
-    const tile = c => {
-      const open = skinHasMe && isOpen(c, lv, my.skins), on = (c.type === 'theme' ? cur.theme : cur.fx) === c.id;
-      const st = on ? '사용 중' : open ? '눌러서 고르기' : `🔒 Lv.${c.lv}에 열려요`;
-      const pv = c.type === 'theme' ? previewHTML(c) : `<span class="demo d-${c.id}">${FX_DEMO[c.id] || 'Aa'}</span>`;
-      return `<button type="button" class="skin" data-id="${esc(c.id)}" ${open ? `aria-pressed="${on}"` : 'disabled'}>
-        <span class="pv ${previewClass(c)}" aria-hidden="true">${pv}</span>
-        <span class="nm">${esc(c.name)}</span><span class="ds">${esc(c.desc || '')}</span><span class="st">${st}</span></button>`;
-    };
-    $('themeGrid').innerHTML = THEMES.map(t => tile(COS_BY_ID[t.id])).join('');
-    $('fxGrid').innerHTML = EFFECTS.map(e => tile(COS_BY_ID[e.id])).join('');
-  }
-  const onSkin = e => {
-    const b = e.target.closest('.skin'); if (!b || b.disabled) return;
-    const c = COS_BY_ID[b.dataset.id]; if (!c) return;
-    chooseLook(c.type, c.id);
-    if (c.type === 'fx') playDemo($('fxDemo'), $('fxStage'), c.id);
-  };
-  $('themeGrid').onclick = onSkin;
-  $('fxGrid').onclick = onSkin;
-  function openSkins(from) {
-    skinHasMe = !setMe();
-    skinReturn = from;
-    $('skinMsg').textContent = '';
-    renderSkins();
-    show('skinView');
-    playDemo($('fxDemo'), $('fxStage'), lookNow().fx);
-  }
-  $('skinBtn').onclick = () => openSkins('home');
-  $('rSkinBtn').onclick = () => openSkins('result');
-  $('skinBack').onclick = () => { clearTimeout(demoT); show(skinReturn); };
-
-  // 새로 열린 테마·효과를 하나씩 보여 줘요
-  function showUnlocks(list, done) {
-    list = list.filter(u => u.item);
-    const box = $('unlock');
-    let back = null;
-    const next = () => {
-      const u = list.shift();
-      if (!u) { box.classList.add('hidden'); (back || $('againBtn')).focus(); if (done) done(); return; }
-      const c = u.item, pv = $('ulPreview');
-      pv.className = 'ul-preview ' + previewClass(c);
-      pv.innerHTML = c.type === 'theme' ? `<span class="mock">ty<i>pe</i></span>` : '<div class="target" id="ulDemo"></div>';
-      $('ulType').textContent = c.type === 'theme' ? '배경 테마' : '타이핑 효과';
-      $('ulName').textContent = c.name;
-      $('ulDesc').textContent = c.desc || '';
-      $('ulWhy').textContent = u.why || '';
-      $('ulOk').textContent = list.length ? `다음 (${list.length}개 더)` : '확인';
-      box.classList.remove('hidden');
-      if (c.type === 'fx') playDemo($('ulDemo'), pv, c.id);
-      Sound.bossWin();
-      $('ulUse').onclick = () => { chooseLook(c.type, c.id); next(); };
-      $('ulOk').onclick = next;
-      $('ulUse').focus();
-    };
-    if (list.length) { back = document.activeElement; next(); }
-  }
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('unlock').classList.contains('hidden')) $('ulOk').click(); });
-
   /* ---------- 배지 모음 · 대표 칭호 ---------- */
   let badgeReturn = 'home', badgeHasMe = false;
   function renderBadges() {
@@ -2838,7 +2453,7 @@ function initStudent() {
     $('badgeNow').innerHTML = t
       ? `대표 칭호 <span class="ttl">${t.icon} ${esc(t.title)}</span><button type="button" class="linkbtn" id="titleOff">칭호 빼기</button>`
       : n ? '받은 배지를 누르면 대표 칭호가 돼요. 랭킹에서 이름 옆에 보여요!'
-          : '아직 배지가 없어요. 조건을 채우면 배지를 받고, 잠긴 테마·효과 하나가 열려요!';
+          : '아직 배지가 없어요. 조건을 채우면 배지를 받아요!';
     $('badgeGrid').innerHTML = BADGES.map(b => {
       const got = !!has[b.id], pick = got && my.title === b.id;
       return `<button type="button" class="bdg ${got ? 'got' : 'locked'} ${pick ? 'pick' : ''}" data-id="${b.id}"
@@ -2889,7 +2504,6 @@ function initStudent() {
   const mult = () => COMBO_TIERS.reduce((m, t) => combo >= t.combo ? t.mult : m, 1);
   let playing = false, counting = false, endAt = 0, tick = null, cdTimer = null;
   let mode = 'solo';                                               // 'solo' 혼자 · 'duel' 1:1 배틀
-  let lastLen = 0;                                                 // 방금 친 글자 표시(Pop 효과)용
 
   // 아이폰 '스마트 구두점'이 바꾼 글자를 원래대로: ’ → '  “ → "  … → ...  – — → -
   const norm = s => s.replace(/[\u2018\u2019\u201b\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/\u2026/g, '...').replace(/[\u2013\u2014]/g, '-').replace(/\u00a0/g, ' ');
@@ -2900,16 +2514,14 @@ function initStudent() {
     itemMissed.clear();
     if (idx >= items.length) { items = mode === 'duel' ? items : shuffle(S.items); idx = 0; }   // 배틀: 두 사람 모두 같은 순서
     target = norm(items[idx++]);
-    lastLen = 0;
     renderTarget('');
   }
   function renderTarget(v) {
     let h = '';
-    const grew = v.length > lastLen; lastLen = v.length;
     for (let i = 0; i < target.length; i++) {
       const ch = esc(target[i]);
       let cls = 'rest';
-      if (i < v.length) cls = eq(v[i], target[i]) ? (grew && i === v.length - 1 ? 'ok new' : 'ok') : 'bad';
+      if (i < v.length) cls = eq(v[i], target[i]) ? 'ok' : 'bad';
       else if (i === v.length) cls = 'cur';
       h += `<span class="${cls}">${ch}</span>`;
     }
@@ -2977,7 +2589,6 @@ function initStudent() {
       scoreChars += (target.length + 1) * mult();
       itemClean = true;
       Sound.correct();
-      fxBurst($('stage'), lookNow().fx, target);
       if (combo) bumpCombo(mult() > before);
       if (bossOn) winBoss();
       prevVal = ''; input.value = '';
@@ -3306,7 +2917,7 @@ function initStudent() {
     renderRanks(); renderGoals();
     show('result');
 
-    // 저장 (최고 점수 + XP + 오늘의 미션 + 배지 + 테마·효과 해금)
+    // 저장 (최고 점수 + XP + 오늘의 미션 + 배지)
     let out = null;
     if (!fb.ready) {
       const L = local[me.key] || (local[me.key] = { best: 0 });
@@ -3327,9 +2938,6 @@ function initStudent() {
             }
             cur.best = r.score; cur.wpm = r.wpm; cur.acc = r.acc;
           }
-          // 첫 판 전에 이 기기에서 고른 테마·효과도 함께 남겨요
-          if (!cur.theme && look.theme && look.theme !== THEMES[0].id) cur.theme = look.theme;
-          if (!cur.fx && look.fx && look.fx !== EFFECTS[0].id) cur.fx = look.fx;
           out = applyGame(cur, stats);                    // 다시 시도되면 마지막 결과가 저장된 결과예요
           if (stats.done > 0) addPlayStats(cur, r, gameMiss);
           return cur;
@@ -3361,27 +2969,15 @@ function initStudent() {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const bar = $('rXp').querySelector('.goalbar i'); if (bar) bar.style.width = (b.into / b.need * 100) + '%';
     }));
-    // 보상: 레벨 업 · 스테이지 · 미션 · 배지 → 테마·효과 해금
-    const opened = u => u.item ? `<b>🎨 ${esc(u.item.name)} 열림</b>` : lockedNext(b.lv, mine().skins) ? '<b>레벨을 올리면 더 열려요</b>' : '<b>모두 열려 있어요</b>';
-    const kindName = c => c.type === 'theme' ? '테마' : '효과';
+    // 레벨 업 · 스테이지 · 미션 · 배지
     const rows = [];
     if (up) rows.push(`<li style="justify-content:center"><span class="lvup">레벨 업! Lv.${a.lv} → Lv.${b.lv}</span></li>`);
-    o.unlocks.forEach(u => {
-      if (u.kind === 'level') rows.push(`<li><span class="ico" aria-hidden="true">🎨</span>Lv.${u.item.lv} 보상: ${kindName(u.item)} ${esc(u.item.name)}<b>열림</b></li>`);
-      else if (u.kind === 'stage') rows.push(`<li class="done"><span class="chk" aria-hidden="true"></span>${sNo}단계 통과! ` +
-        (sNo < STAGES.length ? `${sNo + 1}단계가 열렸어요` : '모든 단계를 깼어요') + opened(u) + '</li>');
-      else if (u.kind === 'mission') rows.push(`<li class="done"><span class="chk" aria-hidden="true"></span>미션 완료: ${esc(u.src.text)}${opened(u)}</li>`);
-      else if (u.kind === 'badge') rows.push(`<li><span class="ico" aria-hidden="true">${u.src.icon}</span>새 배지: ${esc(u.src.title)}${opened(u)}</li>`);
-    });
+    if (o.stageUp) rows.push(`<li class="done"><span class="chk" aria-hidden="true"></span>${sNo}단계 통과! ` +
+      (sNo < STAGES.length ? `${sNo + 1}단계가 열렸어요` : '모든 단계를 깼어요') + '</li>');
+    o.newly.forEach(m => rows.push(`<li class="done"><span class="chk" aria-hidden="true"></span>미션 완료: ${esc(m.text)}</li>`));
+    o.badges.forEach(bd => rows.push(`<li><span class="ico" aria-hidden="true">${bd.icon}</span>새 배지: ${esc(bd.title)}<b>받음</b></li>`));
     $('rMissions').innerHTML = rows.join('');
-    const got = o.unlocks.filter(u => u.item);
-    const nx = lockedNext(b.lv, mine().skins);
-    $('rGoal').innerHTML = got.length
-      ? `🎨 새로 열린 테마·효과: ${got.map(u => `<b>${esc(u.item.name)}</b>`).join(', ')} — 「테마 · 효과」에서 바꿀 수 있어요`
-      : nx ? `🎨 다음에 열릴 것: <b>${esc(nx.name)}</b> ${kindName(nx)} (Lv.${nx.lv}` +
-             (nx.lv <= b.lv + REWARD_LEVEL_AHEAD ? ' · 미션·배지를 끝내면 바로 열려요)' : ` · Lv.${nx.lv - REWARD_LEVEL_AHEAD}부터는 미션·배지로 미리 열 수 있어요)`)
-           : '🎨 모든 테마·효과를 열었어요!';
-    if (got.length) setTimeout(() => showUnlocks(got), 700);
+    $('rGoal').innerHTML = `⭐ Lv.${b.lv + 1}까지 <b>${b.need - b.into} XP</b> 남았어요`;
   }
 
   /* =====================================================================
