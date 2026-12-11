@@ -68,7 +68,32 @@ const CLASSES = [
 ];
 
 // 3) 게임 시간(초)
-const GAME_SECONDS = 60;
+const GAME_TIMES = [60, 120, 180];     // 학생이 고를 수 있는 게임 시간(초) — 랭킹도 시간별로 따로예요 (보안 규칙이 60·120·180만 허락해요)
+const DEFAULT_SECONDS = 120;            // 처음 고른 시간 (2분)
+const BATTLE_SECONDS = 60;              // 1:1 배틀 시간
+
+// 자리 연습 (완전 초보용) — 시간 제한 없음 · 랭킹에 안 들어가요 · 정확도 PLACE_PASS% 이상이면 다음 단계가 열려요
+const PLACE_PASS = 90;                  // 다음 단계가 열리는 정확도(%)
+const PLACE_ROUND = 12;                 // 한 번에 칠 개수
+const PLACE_STAGES = [
+  { name: "손가락 자리", guide: true },
+  { name: "기본 줄", items: ["f j", "ff jj", "fj fj", "d k", "dk kd", "s l", "sl ls", "a ;", "fdsa", "jkl;", "g h", "asdf jkl;", "gh fj", "sad lad", "ask a lad"] },
+  { name: "윗줄",   items: ["fr ju", "fr fr ju ju", "de ki", "sw lo", "aq ;p", "ft jy", "tree", "you", "true", "rope", "wire", "type", "quit", "pour", "your tea"] },
+  { name: "아랫줄", items: ["fv jm", "fb jn", "dc k,", "sx l.", "az ;/", "van", "man", "can", "box", "zoo", "next", "come", "nice", "music", "move, mix."] },
+  { name: "짧은 단어", items: ["the", "and", "cat", "dog", "sun", "red", "book", "milk", "fish", "jump", "kind", "game", "play", "blue", "happy", "water", "apple", "green", "music", "school", "friend", "window", "yellow", "orange"] }
+];
+// 손가락별 담당 키와 색
+const FINGERS = {
+  lp: { name: "왼손 새끼손가락", color: "#ff8fa3" }, lr: { name: "왼손 약지", color: "#ffb35c" },
+  lm: { name: "왼손 중지", color: "#f2c94c" },      li: { name: "왼손 검지", color: "#5fcf7f" },
+  ri: { name: "오른손 검지", color: "#4cc3e6" },    rm: { name: "오른손 중지", color: "#7f9cff" },
+  rr: { name: "오른손 약지", color: "#b48cff" },    rp: { name: "오른손 새끼손가락", color: "#f28ad2" },
+  th: { name: "엄지", color: "#aab4c8" }
+};
+const KEY_FINGER = { q: "lp", a: "lp", z: "lp", w: "lr", s: "lr", x: "lr", e: "lm", d: "lm", c: "lm",
+  r: "li", f: "li", v: "li", t: "li", g: "li", b: "li", y: "ri", h: "ri", n: "ri", u: "ri", j: "ri", m: "ri",
+  i: "rm", k: "rm", ",": "rm", o: "rr", l: "rr", ".": "rr", p: "rp", ";": "rp", "/": "rp", " ": "th" };
+const KB_ROWS = ["qwertyuiop", "asdfghjkl;", "zxcvbnm,./"];
 
 // 4) 대소문자 구분 여부 (false 추천: 휴대폰에서 치기 쉬워요)
 const CASE_SENSITIVE = false;
@@ -173,7 +198,7 @@ const TIERS = [
 ];
 const TIER_RULES = { perPlay: 2, playsMax: 150, battleMax: 300 };
 
-// 8) 1:1 배틀 — 방 코드 4자리 · 두 명 모두 준비하면 3-2-1 뒤 같은 문장으로 GAME_SECONDS초 대결
+// 8) 1:1 배틀 — 방 코드 4자리 · 두 명 모두 준비하면 3-2-1 뒤 같은 문장으로 BATTLE_SECONDS초 대결
 //    이긴 학생은 티어 점수 +BATTLE_WIN_TP (진 학생은 감점 없음 · 보안 규칙도 한 판에 +5까지만 허락해요)
 //    끝난 방은 BATTLE_DONE_MIN분, 오래된 방은 BATTLE_STALE_MIN분이 지나면 다음 방을 만들 때 저절로 지워져요
 const BATTLE_WIN_TP = 5;
@@ -719,6 +744,87 @@ const MISS_KEEP = 40;
   body.tv .sound-btn { display: none; }
 
   /* ---- 난이도 스테이지 (계단처럼 점점 높아지는 칸) ---- */
+  /* ---- 자리 연습 ---- */
+  .place-card { border: 2px dashed #9fd6b0; }
+  .place-card h2 small { font-size: .85rem; color: var(--ink-soft); font-weight: 400; }
+  .place-card p { margin: 4px 0 12px; font-family: var(--ko); color: var(--ink-soft); }
+  .place-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .place-top h1 { margin: 0; font-family: var(--ko); font-weight: 400; font-size: clamp(1.6rem, 5vw, 2.4rem); }
+  .place-top p { margin: 0; flex-basis: 100%; font-family: var(--ko); color: var(--ink-soft); font-size: .92rem; }
+  .pstages { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0; }
+  .pst { font: inherit; font-family: var(--ko); display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 4px; cursor: pointer;
+    border-radius: 12px; background: var(--paper); color: var(--ink); border: 2px solid var(--rule-soft); position: relative; }
+  .pst .no { font-family: var(--font); font-weight: 700; font-size: 1.2rem; line-height: 1; }
+  .pst .nm { font-size: .76rem; line-height: 1.15; word-break: keep-all; text-align: center; }
+  .pst.on { background: var(--hi); border-color: var(--ink); box-shadow: 0 3px 0 var(--ink); }
+  .pst.clear::after { content: "✓"; position: absolute; top: 2px; right: 6px; color: #16a06a; font-weight: 700; }
+  .pst:disabled { cursor: not-allowed; color: #9aa7c6; background: var(--desk); border-style: dashed; }
+  .pcard { text-align: center; }
+  .pguide { text-align: left; font-family: var(--ko); line-height: 1.6; }
+  .pguide ol { padding-left: 1.3em; margin: 6px 0 10px; }
+  .pguide kbd { font-family: var(--font); background: var(--desk); border: 1px solid var(--rule-soft); border-bottom-width: 3px; border-radius: 6px; padding: 0 6px; }
+  .fj-check { display: flex; gap: 10px; justify-content: center; margin: 10px 0 14px; font-family: var(--ko); }
+  .fj-check span { padding: 6px 14px; border-radius: 999px; background: var(--desk); border: 2px dashed var(--rule-soft); }
+  .fj-check span.ok { background: #e3f8ec; border: 2px solid #16a06a; color: #0d7a4f; }
+  .pmeta { display: flex; justify-content: space-between; font-family: var(--ko); color: var(--ink-soft); }
+  .ptarget { font-family: "Andika", sans-serif; font-weight: 700; font-size: clamp(2rem, 9vw, 3.4rem); letter-spacing: .06em; margin: 10px 0 6px; min-height: 1.3em; white-space: pre; }
+  .ptarget .ok { color: #16a06a; }
+  .ptarget .cur { background: var(--hi); border-radius: 6px; box-shadow: 0 3px 0 var(--ink); }
+  .ptarget .rest { color: #8d99b8; }
+  .ptarget .sp { display: inline-block; width: .55em; }
+  .ptarget .cur.sp::after { content: "␣"; font-size: .6em; color: var(--ink); }
+  .pinput { width: min(320px, 100%); text-align: center; font-size: 1.1rem; padding: 8px 12px; border-radius: 12px; border: 2px solid var(--rule); background: #fff; color: var(--ink); }
+  .pinput:focus { outline: 3px solid var(--hi); border-color: var(--ink); }
+  .pinput.shake { animation: shake .3s; }
+  .pfinger { margin: 10px 0 0; font-family: var(--ko); font-size: 1.15rem; }
+  .pfinger b { display: inline-block; min-width: 1.6em; padding: 0 8px; border-radius: 8px; color: #22305e; background: var(--fc, #eee); font-family: var(--font); }
+  .phint { min-height: 1.3em; margin: 4px 0 0; font-family: var(--ko); color: var(--bad); font-size: .92rem; }
+  .pres-acc { font-family: var(--font); font-weight: 700; font-size: 3.4rem; line-height: 1.1; }
+  .pres-acc small { font-size: 1rem; color: var(--ink-soft); font-family: var(--ko); font-weight: 400; display: block; }
+  .pres-msg { font-family: var(--ko); font-size: 1.1rem; }
+  .pres-msg.pass { color: #0d7a4f; }
+  .kbd-wrap { position: sticky; bottom: 0; z-index: 4; margin-top: 12px; padding: 10px 8px 12px; border-radius: 18px 18px 0 0;
+    background: rgba(255,255,255,.94); box-shadow: 0 -6px 24px rgba(34,48,94,.12); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  .hands { display: flex; justify-content: center; gap: 18%; margin-bottom: 8px; }
+  .hand { display: flex; align-items: flex-end; gap: 4px; }
+  .fg { width: clamp(12px, 3.4vw, 22px); border-radius: 999px 999px 6px 6px; background: var(--fc); opacity: .35; transition: transform .15s, opacity .15s; }
+  .fg.h1 { height: 30px; } .fg.h2 { height: 40px; } .fg.h3 { height: 46px; } .fg.h4 { height: 42px; } .fg.th { height: 22px; width: clamp(14px, 4vw, 26px); }
+  .fg.on { opacity: 1; transform: translateY(-6px); box-shadow: 0 0 0 2px #22305e, 0 0 14px var(--fc); }
+  .kbd { width: min(100%, 680px); margin: 0 auto; display: grid; gap: 5px; }
+  .krow { display: flex; gap: 5px; }
+  .krow.r2 { padding-left: 4%; } .krow.r3 { padding-left: 9%; } .krow.r4 { justify-content: center; }
+  .key { flex: 1; position: relative; display: grid; place-items: center; aspect-ratio: 1 / .95; max-height: 54px; border-radius: 8px;
+    font-family: var(--font); font-weight: 700; font-size: clamp(.8rem, 2.6vw, 1.15rem); color: #22305e;
+    background: color-mix(in srgb, var(--fc) 26%, #fff); border: 1px solid color-mix(in srgb, var(--fc) 70%, #fff); border-bottom: 4px solid var(--fc);
+    transition: transform .08s, box-shadow .15s, background .15s; }
+  .key.space { flex: 0 0 46%; aspect-ratio: auto; height: clamp(26px, 6vw, 42px); font-size: .85rem; font-family: var(--ko); }
+  .key .bump { position: absolute; bottom: 3px; left: 50%; width: 26%; height: 2px; margin-left: -13%; border-radius: 3px; background: #22305e; }
+  .key.home { box-shadow: inset 0 0 0 2px rgba(34,48,94,.18); }
+  .key.next { background: var(--fc); transform: translateY(-3px); box-shadow: 0 0 0 3px #22305e, 0 0 22px var(--fc); animation: keyGlow 1s ease-in-out infinite alternate; z-index: 1; }
+  @keyframes keyGlow { from { box-shadow: 0 0 0 3px #22305e, 0 0 10px var(--fc); } to { box-shadow: 0 0 0 3px #22305e, 0 0 26px var(--fc); } }
+  .key.good { background: #6fe6a8; }
+  .key.bad { background: #ff8a92; }
+  .key.dim { opacity: .45; }
+  .kbd-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin-top: 8px; font-family: var(--ko); font-size: .78rem; color: var(--ink-soft); }
+  .kbd-legend i { display: inline-block; width: .8em; height: .8em; border-radius: 3px; background: var(--fc); margin-right: 4px; vertical-align: -1px; }
+  .pask { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 18px; background: rgba(20,28,60,.55); }
+  .pask-card { width: min(420px, 100%); background: var(--paper); border-radius: 22px; padding: 24px 22px 20px; text-align: center; box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+  .pask-card .big { font-size: 2.6rem; }
+  .pask-card h2 { font-family: var(--ko); margin: 6px 0; }
+  .pask-card p { font-family: var(--ko); color: var(--ink-soft); line-height: 1.55; }
+  .pask-card .btns { flex-direction: column; }
+  @media (prefers-reduced-motion: reduce) { .key.next { animation: none; } }
+  .time-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; flex-wrap: wrap; }
+  .time-row .lbl { margin: 0; }
+  .time-pick { display: inline-flex; gap: 6px; }
+  .time-pick.small { margin: -4px 0 10px; }
+  .tbtn { font: inherit; font-family: var(--ko); font-size: 1rem; padding: 7px 16px; border-radius: 999px; cursor: pointer; background: var(--paper); color: var(--ink); border: 2px solid var(--rule-soft); }
+  .time-pick.small .tbtn { font-size: .88rem; padding: 4px 13px; }
+  .tbtn.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .tbtn:focus-visible { outline: 3px solid var(--hi); outline-offset: 2px; }
+  .tv-times { display: flex; gap: 8px; margin-left: auto; }
+  .tv-time { font: inherit; font-family: var(--ko); font-size: clamp(1rem, 1.6vw, 1.5rem); padding: 4px 18px; border-radius: 999px; cursor: pointer; background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.4); }
+  .tv-time.on { background: #ffd23f; color: #22305e; border-color: #ffd23f; }
   .stages { display: grid; gap: 6px; margin-top: 16px; align-items: end; }
   .stg {
     position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px;
@@ -1071,7 +1177,7 @@ const MISS_KEEP = 40;
     <header class="top">
       <a class="back" href="../index.html">English Class 목록으로</a>
       <h1 class="four-line">Typing Game</h1>
-      <p><span id="secLabel">60</span>초 동안 화면의 영어를 따라 쳐요. 틀리지 않고 이어서 치면 콤보 점수가 올라가고, 마지막 <span id="bossLabel">10</span>초에는 보스 문장이 나와요.</p>
+      <p><span id="secLabel">2분</span> 동안 화면의 영어를 따라 쳐요. 틀리지 않고 이어서 치면 콤보 점수가 올라가고, 마지막 <span id="bossLabel">10</span>초에는 보스 문장이 나와요.</p>
     </header>
 
     <div class="card class-goal hidden" id="homeGoal"></div>
@@ -1095,6 +1201,7 @@ const MISS_KEEP = 40;
       <div class="stages" id="stagePick" role="radiogroup" aria-label="난이도 단계"></div>
       <p class="stage-info" id="stageInfo"></p>
       <p class="set-info" id="setInfo"></p>
+      <div class="time-row"><span class="lbl">게임 시간</span><div class="time-pick" id="timePick" role="group" aria-label="게임 시간"></div></div>
       <div class="err" id="homeErr"></div>
       <button class="btn big" id="startBtn">게임 시작</button>
       <div class="level" id="homeLevel"></div>
@@ -1103,6 +1210,12 @@ const MISS_KEEP = 40;
       <div class="btns" style="margin-top:10px">
         <button class="btn soft" id="badgeBtn">🏅 배지 <span id="badgeCount"></span></button>
       </div>
+    </div>
+
+    <div class="card place-card" id="placeCard">
+      <h2>⌨️ 자리 연습 <small>타자가 처음이라면 여기부터</small></h2>
+      <p id="placeNote">손가락 기본 자리부터 차근차근 · 시간 제한 없음 · 랭킹에 안 들어가요</p>
+      <button class="btn soft" id="placeBtn" type="button">자리 연습 하기</button>
     </div>
 
     <div class="card duel-card" id="duelCard">
@@ -1134,7 +1247,8 @@ const MISS_KEEP = 40;
     <div class="status" id="netStatus">연결 중…</div>
 
     <div class="card">
-      <h2>🏆 우리 반 TOP 10 <small style="color:var(--ink-soft);font-size:.85rem">실시간</small></h2>
+      <h2>🏆 우리 반 TOP 10 <small style="color:var(--ink-soft);font-size:.85rem">실시간 · 시간별</small></h2>
+      <div class="time-pick small" id="rankTimes" role="group" aria-label="몇 분 게임 랭킹을 볼까요"></div>
       <ol class="rank" id="homeRank"><li class="empty">불러오는 중…</li></ol>
     </div>
 
@@ -1220,8 +1334,55 @@ const MISS_KEEP = 40;
       </div>
     </div>
     <div class="card">
-      <h2>🏆 우리 반 TOP 10</h2>
+      <h2>🏆 우리 반 TOP 10 <small style="color:var(--ink-soft);font-size:.85rem"><span id="resultRankTime"></span> 게임</small></h2>
       <ol class="rank" id="resultRank"></ol>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 자리 연습 ================= -->
+<section id="placeView" class="hidden">
+  <div class="wrap">
+    <header class="top place-top">
+      <button class="btn soft" id="placeBack" type="button">← 처음으로</button>
+      <h1>⌨️ 자리 연습</h1>
+      <p id="placeWho"></p>
+    </header>
+    <div class="pstages" id="pStages" role="group" aria-label="자리 연습 단계"></div>
+    <div class="card pcard">
+      <div id="pGuide" class="pguide hidden">
+        <h2>0단계 · 손가락 기본 자리</h2>
+        <ol>
+          <li><b>왼손 검지</b>를 <kbd>F</kbd>, <b>오른손 검지</b>를 <kbd>J</kbd> 위에 올려요. <b>F와 J에는 작은 돌기</b>가 있어서 키보드를 보지 않고도 손끝으로 찾을 수 있어요.</li>
+          <li>나머지 손가락을 옆으로 나란히: 왼손은 <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> <kbd>F</kbd>, 오른손은 <kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd> <kbd>;</kbd> 이 <b>기본 자리</b>예요. 엄지는 <kbd>Space</kbd>.</li>
+          <li>아래 키보드 그림의 <b>색</b>이 그 키를 맡은 손가락이에요. 윗줄·아랫줄 키도 같은 색 손가락으로 쳐요.</li>
+          <li>키를 친 손가락은 곧바로 <b>기본 자리로 돌아와요</b>. 화면 대신 손끝의 돌기로 자리를 찾아요.</li>
+        </ol>
+        <p style="text-align:center;margin:0">두 검지를 올려 놓고 <kbd>F</kbd>와 <kbd>J</kbd>를 한 번씩 눌러 보세요.</p>
+        <div class="fj-check" aria-live="polite"><span id="fjF">F 왼손 검지</span><span id="fjJ">J 오른손 검지</span></div>
+        <div style="text-align:center"><button class="btn big" id="pGuideNext" type="button">알겠어요 · 1단계 시작</button></div>
+      </div>
+      <div id="pDrill" class="hidden">
+        <div class="pmeta"><span id="pTitle"></span><span><span id="pProg"></span> · 정확도 <b id="pAcc">100</b>%</span></div>
+        <div class="ptarget" id="pTarget" aria-live="polite"></div>
+        <input id="pInput" class="pinput" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next" aria-label="여기에 쳐요" placeholder="여기를 누르고 쳐요">
+        <p class="pfinger" id="pFinger"></p>
+        <p class="phint" id="pHint" role="status"></p>
+      </div>
+      <div id="pResult" class="hidden">
+        <div class="pres-acc" id="pResAcc"></div>
+        <p class="pres-msg" id="pResMsg"></p>
+        <div class="btns">
+          <button class="btn" id="pNext" type="button">다음 단계</button>
+          <button class="btn soft" id="pAgain" type="button">다시 하기</button>
+          <button class="btn soft" id="pToGame" type="button">게임 하러 가기</button>
+        </div>
+      </div>
+    </div>
+    <div class="kbd-wrap" aria-hidden="true">
+      <div class="hands" id="pHands"></div>
+      <div class="kbd" id="pKbd"></div>
+      <div class="kbd-legend" id="pLegend"></div>
     </div>
   </div>
 </section>
@@ -1273,6 +1434,7 @@ const MISS_KEEP = 40;
   <div class="tv-head">
     <div style="font-size:clamp(2rem,5vw,5rem)">🏆</div>
     <h1>Typing Top 10</h1>
+    <div class="tv-times" id="tvTimes" role="tablist" aria-label="게임 시간별 랭킹"></div>
     <div class="meta"><select id="tvClass" class="tv-select" aria-label="반 고르기"></select><span class="live-dot" id="tvDot" aria-hidden="true"></span><span id="tvStatus">연결 중…</span><br><span id="tvCount"></span><br><span id="tvSet"></span></div>
   </div>
   <div class="tv-goal class-goal hidden" id="tvGoal"></div>
@@ -1299,6 +1461,19 @@ const MISS_KEEP = 40;
 
 <!-- 소리 켜기/끄기 -->
 <button class="sound-btn" id="soundBtn" type="button" aria-pressed="true" aria-label="소리 끄기" title="소리 끄기"></button>
+
+<!-- 처음 접속한 학생에게: 자리 연습부터 할까요? -->
+<div class="pask hidden" id="placeAsk" role="dialog" aria-modal="true" aria-labelledby="paTitle">
+  <div class="pask-card">
+    <div class="big" aria-hidden="true">⌨️</div>
+    <h2 id="paTitle">자리 연습부터 할까요?</h2>
+    <p>타자가 처음이라면 손가락 기본 자리부터 익히면 훨씬 빨라져요.<br>시간 제한이 없고 랭킹에도 들어가지 않아요.</p>
+    <div class="btns">
+      <button class="btn big" id="paYes" type="button">네, 자리 연습할래요</button>
+      <button class="btn soft" id="paNo" type="button">아니요, 바로 게임할래요</button>
+    </div>
+  </div>
+</div>
 
 <!-- 1:1 배틀 안내 (상대가 나가거나 연결이 끊겼을 때) -->
 <div class="duel-toast hidden" id="duelToast" role="alert"></div>
@@ -1803,7 +1978,7 @@ paintSoundBtn();
 $('soundBtn').onclick = () => { Sound.unlock(); Sound.toggle(); paintSoundBtn(); };
 
 function show(id) {
-  ['home', 'play', 'result', 'badgeView', 'teacher', 'duel'].forEach(s => $(s).classList.toggle('hidden', s !== id));
+  ['home', 'play', 'result', 'badgeView', 'teacher', 'duel', 'placeView'].forEach(s => $(s).classList.toggle('hidden', s !== id));
   window.scrollTo(0, 0);
 }
 
@@ -1863,6 +2038,28 @@ function rankDiff(top) {
   prevRanks = {}; top.forEach((p, i) => prevRanks[p.key] = i);
   return first ? new Set() : ups;
 }
+// 시간별 최고 기록: p.rk = { s60: { b: 점수, w: WPM, a: 정확도 }, s120: …, s180: … }
+// rk가 없는 예전 기록은 모두 1분 게임이라 1분 기록으로 봐요
+const rkKey = sec => 's' + sec;
+const timeName = sec => `${sec / 60}분`;
+function rkOf(p, sec) {
+  const r = p && p.rk && p.rk[rkKey(sec)];
+  if (r && r.b > 0) return r;
+  return sec === 60 && p && !p.rk && p.best > 0 ? { b: p.best, w: p.wpm || 0, a: p.acc || 0 } : null;
+}
+function topFor(list, sec, n = 10) {
+  return list.map(p => ({ p, r: rkOf(p, sec) })).filter(x => x.r)
+    .sort((x, y) => y.r.b - x.r.b || (x.p.updated || 0) - (y.p.updated || 0))
+    .slice(0, n).map(x => ({ ...x.p, rs: x.r }));
+}
+// 이번 판 결과를 시간별 기록에 넣어요 (예전 1분 기록은 처음 저장할 때 rk.s60으로 옮겨요)
+function applyRk(cur, sec, r) {
+  if (!cur.rk && (cur.best || 0) > 0) cur.rk = { s60: { b: cur.best, w: cur.wpm || 0, a: cur.acc || 0 } };
+  if (!(r.score > 0)) return;
+  cur.rk = cur.rk || {};
+  const k = rkKey(sec), old = cur.rk[k];
+  if (!old || r.score > (old.b || 0)) cur.rk[k] = { b: r.score, w: r.wpm, a: r.acc };
+}
 const MEDAL = ['🥇', '🥈', '🥉'];
 function renderRank(el, top, ups, meKey) {
   if (!top.length) { el.innerHTML = '<li class="empty">아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!</li>'; return; }
@@ -1870,7 +2067,7 @@ function renderRank(el, top, ups, meKey) {
     <li class="${p.key === meKey ? 'me' : ''} ${ups.has(p.key) ? 'up' : ''}">
       <span class="no">${MEDAL[i] || i + 1}</span>
       <span class="nm">${esc(p.num)}번 ${showName(p.name)}${tierHTML(p)}${titleHTML(p.title)}</span>
-      <span class="sc">${p.best}<span class="sub">Lv ${levelOf(p.xp).lv} · ${p.wpm} WPM · ${p.acc}%</span></span>
+      <span class="sc">${p.rs ? p.rs.b : p.best}<span class="sub">Lv ${levelOf(p.xp).lv} · ${p.rs ? p.rs.w : p.wpm} WPM · ${p.rs ? p.rs.a : p.acc}%</span></span>
     </li>`).join('');
 }
 
@@ -1945,21 +2142,34 @@ function initTeacher() {
       const all = []; snap.forEach(c => { all.push({ key: c.key, ...c.val() }); });
       sortPlayers(all);
       players = all; leagueData[CLASS_ID] = all; renderSide(); renderStats(); renderLeague();
-      const top = all.slice(0, 10);
-      const ups = rankDiff(top);
+      renderTvRank();
       const champ = all.slice().sort((a, b) => tierPoints(b) - tierPoints(a))[0];
       $('tvCount').textContent = `${CLASS_NAME} · 참여 ${all.length}명 · 플레이 ${all.reduce((s, p) => s + (p.plays || 0), 0)}회` +
         (champ ? ` · 최고 티어 ${champ.num}번 ${maskName(champ.name)} (${tierOf(tierPoints(champ)).name})` : '');
-      const el = $('tvRank');
-      if (!top.length) { el.innerHTML = '<li class="empty">학생들의 기록을 기다리는 중… ⌨️</li>'; return; }
-      el.innerHTML = top.map((p, i) => `
-        <li class="${i < 3 ? 'r' + (i + 1) : ''} ${ups.has(p.key) ? 'up' : ''}">
-          <span class="no">${MEDAL[i] || i + 1}</span>
-          <span class="nm">${esc(p.num)}번 ${showName(p.name)}${tierHTML(p)}${titleHTML(p.title)}</span>
-          <span class="sc">${p.best}<span class="sub">${p.wpm} WPM · ${p.acc}% · Lv ${levelOf(p.xp).lv}</span></span>
-        </li>`).join('');
     }, err => { st.textContent = '읽기 권한 오류: 보안 규칙을 확인하세요'; setDot('err'); console.error(err); });
   });
+
+  /* ---- 시간별 TOP 10 ---- */
+  let tvSecs = GAME_TIMES.includes(+new URLSearchParams(location.search).get('t')) ? +new URLSearchParams(location.search).get('t') : DEFAULT_SECONDS;
+  function renderTvTimes() {
+    $('tvTimes').innerHTML = GAME_TIMES.map(t => `<button type="button" role="tab" class="tv-time${t === tvSecs ? ' on' : ''}" aria-selected="${t === tvSecs}" data-t="${t}">${timeName(t)}</button>`).join('');
+  }
+  $('tvTimes').onclick = e => {
+    const b = e.target.closest('[data-t]'); if (!b) return;
+    tvSecs = +b.dataset.t; prevRanks = {}; renderTvTimes(); renderTvRank();
+  };
+  renderTvTimes();
+  function renderTvRank() {
+    const top = topFor(players, tvSecs), ups = rankDiff(top);
+    const el = $('tvRank');
+    if (!top.length) { el.innerHTML = `<li class="empty">${timeName(tvSecs)} 게임 기록을 기다리는 중… ⌨️</li>`; return; }
+    el.innerHTML = top.map((p, i) => `
+      <li class="${i < 3 ? 'r' + (i + 1) : ''} ${ups.has(p.key) ? 'up' : ''}">
+        <span class="no">${MEDAL[i] || i + 1}</span>
+        <span class="nm">${esc(p.num)}번 ${showName(p.name)}${tierHTML(p)}${titleHTML(p.title)}</span>
+        <span class="sc">${p.rs.b}<span class="sub">${p.rs.w} WPM · ${p.rs.a}% · Lv ${levelOf(p.xp).lv}</span></span>
+      </li>`).join('');
+  }
 
   /* ---- 목표 막대 · 팀 막대그래프 · Most Improved ---- */
   function renderSide() {
@@ -2125,10 +2335,10 @@ function initTeacher() {
   };
 
   // 기록만 지워요 (단어 세트 · 대항전 · 목표 설정은 그대로)
-  const RECORDS = ['players', 'live', 'battle', 'goal'];
+  const RECORDS = ['players', 'live', 'battle', 'goal', 'place'];
   const wipe = ids => Object.fromEntries(ids.flatMap(id => RECORDS.map(r => [`${id}/${r}`, null])));
   const doReset = async () => {
-    if (!confirm(`${CLASS_NAME}의 모든 기록과 캐릭터를 지울까요?\n지우기 전에 백업 CSV를 자동으로 내려받아요.\n되돌릴 수 없어요!`)) return;
+    if (!confirm(`${CLASS_NAME}의 모든 기록(자리 연습 진행 포함)을 지울까요?\n지우기 전에 백업 CSV를 자동으로 내려받아요.\n되돌릴 수 없어요!`)) return;
     const bk = await backupOrAsk([CLASS_ID]);
     if (!bk.go) { alert('취소했어요. 아무것도 지우지 않았어요.'); return; }
     try {
@@ -2165,14 +2375,14 @@ function initTeacher() {
   // groups: [{ id, list }] — 반이 여러 개면 맨 앞에 '반' 칸을 붙여요
   function csvText(groups, withClass = groups.length > 1) {
     const many = withClass;
-    const head = ['번호', '별명', '최고 점수', 'WPM', '정확도(%)', '플레이 횟수', '평균 WPM', '평균 정확도(%)', '레벨', '티어', '배틀 승리', '자주 틀린 단어'];
+    const head = ['번호', '별명', '최고 점수', 'WPM', '정확도(%)', ...GAME_TIMES.map(t => `${timeName(t)} 최고`), '플레이 횟수', '평균 WPM', '평균 정확도(%)', '레벨', '티어', '배틀 승리', '자주 틀린 단어'];
     const lines = [(many ? ['반'] : []).concat(head)];
     groups.forEach(g => {
       const cname = (CLASSES.find(c => c.id === g.id) || {}).name || g.id;
       g.list.slice().sort((a, b) => (a.num || 0) - (b.num || 0) || String(a.name).localeCompare(String(b.name))).forEach(p => {
         const a = avgOf(p);
         const miss = Object.entries(p.miss || {}).sort((x, y) => y[1] - x[1]).slice(0, 5).map(([w, c]) => `${w}(${c})`).join(' ');
-        lines.push((many ? [cname] : []).concat([p.num, p.name, p.best || 0, p.wpm || 0, p.acc || 0, p.plays || 0,
+        lines.push((many ? [cname] : []).concat([p.num, p.name, p.best || 0, p.wpm || 0, p.acc || 0, ...GAME_TIMES.map(t => (rkOf(p, t) || {}).b || 0), p.plays || 0,
           Math.round(a.wpm * 10) / 10, Math.round(a.acc * 10) / 10, levelOf(p.xp || 0).lv, tierOf(tierPoints(p)).name, p.wins || 0, miss]));
       });
     });
@@ -2233,7 +2443,6 @@ function initTeacher() {
  *  학생 화면
  * ===================================================================== */
 function initStudent() {
-  $('secLabel').textContent = GAME_SECONDS;
   // 반 고르기 (바꾸면 그 반 화면으로 다시 열어요 — 반마다 이름·기록이 따로예요)
   const cp = $('classPick');
   cp.innerHTML = CLASSES.map(c => `<option value="${esc(c.id)}" ${c.id === CLASS_ID ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -2245,11 +2454,13 @@ function initStudent() {
   if (saved.num) $('num').value = saved.num;
   if (saved.nick) $('nick').value = saved.nick;
   let wantStage = Math.min(STAGES.length, Math.max(0, saved.stage | 0));
+  let secs = GAME_TIMES.includes(saved.secs) ? saved.secs : DEFAULT_SECONDS;   // 고른 게임 시간
+  let rankSecs = secs;                                                      // 랭킹에서 보고 있는 시간
   let myTeam = saved.team >= 1 && saved.team <= TEAMS.length ? saved.team : 0;   // 고른 모둠 (0 = 아직 안 고름)
   let ev = {}, battle = {}, goalNode = {};   // 고른 단계 (0 = 열린 단계 중 가장 높은 단계)
 
   let me = null;                        // { num, name, key }
-  const fromVal = v => ({ best: v.best || 0, xp: v.xp || 0, missions: v.missions || {},
+  const fromVal = v => ({ best: v.best || 0, wpm: v.wpm || 0, acc: v.acc || 0, rk: v.rk || null, xp: v.xp || 0, missions: v.missions || {},
                          plays: v.plays || 0, stage: v.stage || 0, badges: v.badges || {}, title: v.title || '',
                          tp: v.tp || 0, wins: v.wins || 0 });
   let remote = fromVal({});             // Firebase에 저장된 내 기록
@@ -2321,23 +2532,55 @@ function initStudent() {
   }
   renderMini();
 
-  function renderRanks() {
-    const ups = rankDiff(lastTop);
-    renderRank($('homeRank'), lastTop, ups, me?.key);
-    renderRank($('resultRank'), lastTop, ups, me?.key);
+  function renderTimes() {
+    const btns = (cur, attr) => GAME_TIMES.map(t => `<button type="button" class="tbtn${t === cur ? ' on' : ''}" ${attr}="${t}" aria-pressed="${t === cur}">${timeName(t)}</button>`).join('');
+    $('timePick').innerHTML = btns(secs, 'data-sec');
+    $('rankTimes').innerHTML = btns(rankSecs, 'data-rk');
+    $('secLabel').textContent = timeName(secs);
+    $('resultRankTime').textContent = timeName(rankSecs);
   }
+  $('timePick').onclick = e => {
+    const b = e.target.closest('[data-sec]'); if (!b) return;
+    secs = +b.dataset.sec; persist();
+    if (rankSecs !== secs) setRankSecs(secs); else renderTimes();
+  };
+  $('rankTimes').onclick = e => { const b = e.target.closest('[data-rk]'); if (b) setRankSecs(+b.dataset.rk); };
+  function setRankSecs(t) { rankSecs = t; prevRanks = {}; renderTimes(); subRanks(); }
+  renderTimes();
 
-  whenReady(() => {
+  function renderRanks() {
+    const offline = !fb.ready && me ? [{ key: me.key, num: me.num, name: me.name, ...mine() }] : null;
+    const top = offline ? topFor(offline, rankSecs) : lastTop;
+    const ups = rankDiff(top);
+    renderRank($('homeRank'), top, ups, me?.key);
+    renderRank($('resultRank'), top, ups, me?.key);
+  }
+  // 시간별 TOP 10: rk/s{초}/b 순서로 10명 (1분은 rk가 없는 예전 기록도 best 순서로 함께 받아요)
+  let rankParts = {};
+  function subRanks() {
+    if (!fb.ready) { renderRanks(); return; }
     const { ref, query, orderByChild, limitToLast, onValue } = fb.api;
     if (rankUnsub) rankUnsub();
-    rankUnsub = onValue(query(ref(fb.db, BASE + '/players'), orderByChild('best'), limitToLast(10)), snap => {
+    const sec = rankSecs, paths = [`rk/${rkKey(sec)}/b`].concat(sec === 60 ? ['best'] : []);
+    rankParts = {}; lastTop = [];
+    $('homeRank').innerHTML = '<li class="empty">불러오는 중…</li>';
+    const offs = paths.map(path => onValue(query(ref(fb.db, BASE + '/players'), orderByChild(path), limitToLast(10)), snap => {
+      if (sec !== rankSecs) return;
       const arr = []; snap.forEach(c => { arr.push({ key: c.key, ...c.val() }); });
-      lastTop = sortPlayers(arr);
+      rankParts[path] = arr;
+      const byKey = {}; Object.values(rankParts).flat().forEach(p => { byKey[p.key] = p; });
+      lastTop = topFor(Object.values(byKey), sec);
       renderRanks();
     }, err => {
       console.error(err);
       $('homeRank').innerHTML = '<li class="empty">읽기 권한 오류: 보안 규칙을 확인하세요</li>';
-    });
+    }));
+    rankUnsub = () => offs.forEach(u => u());
+  }
+
+  whenReady(() => {
+    const { ref, onValue } = fb.api;
+    subRanks();
     if (me) watchMe();
     onValue(ref(fb.db, BASE + '/event'), s => { ev = s.val() || {}; renderTeam(); renderGoals(); renderStages(); }, e => console.error(e));
     onValue(ref(fb.db, BASE + '/battle'), s => { battle = s.val() || {}; renderTeam(); }, e => console.error(e));
@@ -2425,7 +2668,7 @@ function initStudent() {
   }
 
   function persist() {
-    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, stage: wantStage, team: myTeam, local }));
+    localStorage.setItem(LS_KEY, JSON.stringify({ num: me?.num, nick: me?.name, stage: wantStage, team: myTeam, secs, local }));
   }
 
   function setMe() {
@@ -2504,6 +2747,7 @@ function initStudent() {
   const mult = () => COMBO_TIERS.reduce((m, t) => combo >= t.combo ? t.mult : m, 1);
   let playing = false, counting = false, endAt = 0, tick = null, cdTimer = null;
   let mode = 'solo';                                               // 'solo' 혼자 · 'duel' 1:1 배틀
+  let runSecs = DEFAULT_SECONDS;                                   // 이번 판 시간(초)
 
   // 아이폰 '스마트 구두점'이 바꾼 글자를 원래대로: ’ → '  “ → "  … → ...  – — → -
   const norm = s => s.replace(/[\u2018\u2019\u201b\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"').replace(/\u2026/g, '...').replace(/[\u2013\u2014]/g, '-').replace(/\u00a0/g, ' ');
@@ -2532,7 +2776,7 @@ function initStudent() {
   }
   function correctPrefix(v) { let i = 0; while (i < v.length && i < target.length && eq(v[i], target[i])) i++; return i; }
   function calc() {
-    const elapsed = Math.min(GAME_SECONDS, GAME_SECONDS - Math.max(0, (endAt - performance.now()) / 1000));
+    const elapsed = Math.min(runSecs, runSecs - Math.max(0, (endAt - performance.now()) / 1000));
     const mins = Math.max(elapsed, 1) / 60;
     const chars = doneChars + correctPrefix(prevVal);
     const wpm = Math.round(chars / 5 / mins);
@@ -2666,8 +2910,8 @@ function initStudent() {
     const m = mult(), el = $('combo');
     el.innerHTML = `콤보 <b>${combo}</b>` + (m > 1 ? ` <span class="mult">×${m}</span>` : '');
     el.classList.toggle('hot', m > 1);
-    const vs = $('vsBest'), best = mine().best || 0;
-    const elapsed = GAME_SECONDS - Math.max(0, (endAt - performance.now()) / 1000);
+    const vs = $('vsBest'), best = (rkOf(mine(), runSecs) || {}).b || 0;
+    const elapsed = runSecs - Math.max(0, (endAt - performance.now()) / 1000);
     vs.className = 'vsbest';
     if (mode === 'duel') {                                           // 배틀: 상대와 점수 차
       const o = duelOpp();
@@ -2807,6 +3051,7 @@ function initStudent() {
     }
     Sound.unlock();              // 버튼을 누른 순간에 소리를 켜야 브라우저가 허락해요
     mode = duel ? 'duel' : 'solo';
+    runSecs = duel ? BATTLE_SECONDS : secs;
     if (duel) {
       sNo = 0; S = { name: '1:1 배틀', kind: 'sentences', items: duel.items, boss: [], bossBonus: 0, pass: 0 };
       $('liveStage').innerHTML = '⚔️ <b>배틀</b>';
@@ -2821,7 +3066,7 @@ function initStudent() {
     typed = correct = doneChars = doneCount = 0; prevVal = ''; lastDone = '';
     combo = maxCombo = scoreChars = 0; itemClean = true; gameMiss = {};
     input.value = ''; input.classList.remove('shake');
-    $('timer').textContent = GAME_SECONDS; $('timer').classList.remove('low'); $('timeBar').style.width = '100%';
+    $('timer').textContent = runSecs; $('timer').classList.remove('low'); $('timeBar').style.width = '100%';
     $('liveWpm').textContent = 0; $('liveAcc').textContent = 100; $('liveDone').textContent = 0;
     $('comboPop').classList.remove('show');
     $('duelBar').classList.toggle('hidden', !duel);
@@ -2835,11 +3080,11 @@ function initStudent() {
     const cd = $('countdown'); cd.classList.remove('hidden');
     const go = () => {
       cd.innerHTML = '<span>GO!</span>'; counting = false; playing = true; input.value = '';
-      // 배틀: 서버 시각으로 startAt + GAME_SECONDS초에 두 사람이 함께 끝나요
-      endAt = performance.now() + (duel ? Math.max(1000, duel.startAt + GAME_SECONDS * 1000 - duelNow()) : GAME_SECONDS * 1000);
+      // 배틀: 서버 시각으로 startAt + BATTLE_SECONDS초에 두 사람이 함께 끝나요
+      endAt = performance.now() + (duel ? Math.max(1000, duel.startAt + runSecs * 1000 - duelNow()) : runSecs * 1000);
       cdTimer = setTimeout(() => cd.classList.add('hidden'), 500);
       tick = setInterval(onTick, 100);
-      lastSec = GAME_SECONDS; hurried = false;
+      lastSec = runSecs; hurried = false;
       Sound.startMusic();
       if (duel) duelSyncNow(); else startRace();
       input.focus();
@@ -2874,7 +3119,7 @@ function initStudent() {
     lastSec = sec;
     $('timer').textContent = sec;
     $('timer').classList.toggle('low', left <= 10);
-    $('timeBar').style.width = (left / GAME_SECONDS * 100) + '%';
+    $('timeBar').style.width = (left / runSecs * 100) + '%';
     if (mode === 'duel') duelTick();
     if (left <= 0) endGame();
     else if ((left * 10 | 0) % 5 === 0) updateLive();
@@ -2898,12 +3143,13 @@ function initStudent() {
     const bossLeft = bossOn ? `${correctPrefix(prevVal)}/${target.length}` : '';
     const clearedBefore = mine().stage || 0;
     $('stage').classList.remove('boss', 'boss-in');
-    const before = mine().best;
+    const before = (rkOf(mine(), runSecs) || {}).b || 0;      // 이 시간의 최고 점수
     const best = Math.max(before, r.score);
     $('rScore').textContent = r.score;
     $('rWpm').textContent = r.wpm; $('rAcc').textContent = r.acc + '%'; $('rDone').textContent = doneCount; $('rCombo').textContent = maxCombo;
     $('rNewBest').innerHTML = r.score > before && r.score > 0 ? '<span class="stamp" role="img" aria-label="최고 기록! 참 잘했어요">참<br>잘했어요<small>최고 기록</small></span>' : '';
-    $('rBest').textContent = `내 최고 점수: ${best}점`;
+    $('rBest').textContent = `${timeName(runSecs)} 최고 점수: ${best}점` + (Math.max(mine().best || 0, r.score) > best ? ` · 전체 최고 ${Math.max(mine().best || 0, r.score)}점` : '');
+    if (rankSecs !== runSecs) setRankSecs(runSecs);
     $('rGoal').innerHTML = '';
     $('rXp').innerHTML = ''; $('rMissions').innerHTML = '';
     // 단계 · 보스 결과
@@ -2921,9 +3167,10 @@ function initStudent() {
     let out = null;
     if (!fb.ready) {
       const L = local[me.key] || (local[me.key] = { best: 0 });
-      L.best = best; L.plays = (L.plays || 0) + 1;
+      applyRk(L, runSecs, r);
+      L.best = Math.max(L.best || 0, r.score); L.plays = (L.plays || 0) + 1;
       out = applyGame(L, stats);
-      persist(); renderMini();
+      persist(); renderMini(); renderRanks();
       if (fb.error) $('rSaveMsg').textContent = '연습 모드라 랭킹에 저장되지 않았어요.';
     } else {
       $('rSaveMsg').textContent = '저장 중…';
@@ -2931,6 +3178,7 @@ function initStudent() {
         const res = await fb.api.runTransaction(fb.api.ref(fb.db, `${BASE}/players/${me.key}`), cur => {
           cur = cur || { best: 0, wpm: 0, acc: 0, plays: 0 };
           cur.name = me.name; cur.num = me.num; cur.plays = (cur.plays || 0) + 1; cur.updated = Date.now();
+          applyRk(cur, runSecs, r);                     // 시간별 최고 기록 (best보다 먼저 — 예전 1분 기록을 옮겨요)
           if (r.score > (cur.best || 0)) {
             if ((cur.best || 0) > 0) {                    // 첫 기록은 '성장'으로 세지 않아요
               const day = todayKey(), from = cur.improve && cur.improve.day === day ? cur.improve.from : cur.best;
@@ -3332,6 +3580,199 @@ function initStudent() {
   };
 
   $('startBtn').onclick = () => startGame();
+  /* =====================================================================
+   *  자리 연습 — 키보드 그림 · 손가락 안내 · 단계별 연습 (시간 제한 없음, 랭킹 X)
+   *  진행 상황: 이 기기(localStorage) + 이름을 정했으면 Firebase typing/{반}/place/{학생}
+   * ===================================================================== */
+  const PLACE_LS = 'typing-game:place', PLACE_ASKED = 'typing-game:placeAsked';
+  const P = { st: 0, items: [], i: 0, pos: 0, typed: 0, ok: 0, fj: {} };
+  const placeRemote = {};
+  const keyName = k => k === ' ' ? 'Space' : k.toUpperCase();
+  function placeStore() { try { return JSON.parse(localStorage.getItem(PLACE_LS) || '{}') || {}; } catch (e) { return {}; } }
+  function placeSave(o) { try { localStorage.setItem(PLACE_LS, JSON.stringify(o)); } catch (e) {} }
+  const placeId = () => me ? `${CLASS_ID}:${me.key}` : 'guest';
+  function placeLv() { return Math.max(placeStore()[placeId()] || 0, me ? (placeRemote[me.key] || 0) : 0); }
+  function placeSet(lv) {                      // lv = 통과한 단계 수 (0단계 안내를 보면 1)
+    const st = placeStore(), id = placeId();
+    st[id] = Math.max(st[id] || 0, lv, me ? placeRemote[me.key] || 0 : 0); placeSave(st);
+    const want = st[id];
+    if (me && fb.ready && (placeRemote[me.key] || 0) < want) {
+      const key = me.key;
+      fb.api.set(fb.api.ref(fb.db, `${BASE}/place/${key}`), { lv: want, updated: fb.api.serverTimestamp() })
+        .then(() => { placeRemote[key] = Math.max(placeRemote[key] || 0, want); })
+        .catch(e => console.warn('자리 연습 저장 실패', e));
+    }
+    renderPlaceCard();
+  }
+  async function placeSync() {
+    if (!me) return;
+    const st = placeStore();
+    if (st.guest) { st[placeId()] = Math.max(st[placeId()] || 0, st.guest); delete st.guest; placeSave(st); }   // 이름 정하기 전 진행을 내 이름으로
+    if (fb.ready) {
+      try { const v = (await fb.api.get(fb.api.ref(fb.db, `${BASE}/place/${me.key}`))).val(); placeRemote[me.key] = (v && v.lv) || 0; }
+      catch (e) { console.warn(e); }
+    }
+    if (placeLv() > 0) placeSet(placeLv());
+  }
+  function renderPlaceCard() {
+    const lv = placeLv(), n = PLACE_STAGES.length;
+    $('placeNote').textContent = lv >= n ? '🎉 자리 연습을 모두 마쳤어요! 언제든 다시 연습할 수 있어요.'
+      : lv > 0 ? `진행: ${lv}/${n}단계 통과 · 다음은 ${lv}단계 「${PLACE_STAGES[lv].name}」`
+      : '손가락 기본 자리부터 차근차근 · 시간 제한 없음 · 랭킹에 안 들어가요';
+    $('placeBtn').textContent = lv > 0 && lv < n ? '자리 연습 이어서 하기' : '자리 연습 하기';
+  }
+  // 키보드 그림 · 손 그림 · 색 안내
+  (function buildKeyboard() {
+    const key = k => `<span class="key${'asdfjkl;'.includes(k) ? ' home' : ''}" data-k="${esc(k)}" style="--fc:${FINGERS[KEY_FINGER[k]].color}">${esc(keyName(k))}${k === 'f' || k === 'j' ? '<i class="bump"></i>' : ''}</span>`;
+    $('pKbd').innerHTML = KB_ROWS.map((r, i) => `<div class="krow r${i + 1}">${[...r].map(key).join('')}</div>`).join('') +
+      `<div class="krow r4"><span class="key space" data-k=" " style="--fc:${FINGERS.th.color}">Space (엄지)</span></div>`;
+    const fg = (id, h) => `<i class="fg ${h}" data-f="${id}" style="--fc:${FINGERS[id].color}" title="${FINGERS[id].name}"></i>`;
+    $('pHands').innerHTML = `<div class="hand">${fg('lp', 'h1')}${fg('lr', 'h2')}${fg('lm', 'h3')}${fg('li', 'h4')}${fg('th', 'th')}</div>` +
+      `<div class="hand">${fg('th', 'th')}${fg('ri', 'h4')}${fg('rm', 'h3')}${fg('rr', 'h2')}${fg('rp', 'h1')}</div>`;
+    $('pLegend').innerHTML = ['lp', 'lr', 'lm', 'li', 'ri', 'rm', 'rr', 'rp'].map(id => `<span><i style="--fc:${FINGERS[id].color}"></i>${FINGERS[id].name.replace('손가락', '')}</span>`).join('');
+  })();
+  function lightKey(ch) {
+    $('pKbd').querySelectorAll('.key.next').forEach(k => k.classList.remove('next'));
+    $('pHands').querySelectorAll('.fg.on').forEach(k => k.classList.remove('on'));
+    if (ch == null) { $('pFinger').innerHTML = ''; return; }
+    const f = KEY_FINGER[ch];
+    $('pKbd').querySelector(`.key[data-k="${CSS.escape(ch)}"]`)?.classList.add('next');
+    $('pHands').querySelectorAll(`.fg[data-f="${f}"]`).forEach(k => k.classList.add('on'));
+    $('pFinger').innerHTML = f ? `<span style="--fc:${FINGERS[f].color}">${FINGERS[f].name}로 <b>${esc(keyName(ch))}</b></span>` : `<b>${esc(keyName(ch))}</b>`;
+  }
+  function flashKey(ch, cls) {
+    const k = $('pKbd').querySelector(`.key[data-k="${CSS.escape(ch)}"]`);
+    if (!k) return;
+    k.classList.add(cls); setTimeout(() => k.classList.remove(cls), 180);
+  }
+  function renderPlaceStages() {
+    const lv = placeLv();
+    $('pStages').innerHTML = PLACE_STAGES.map((st, i) => `<button type="button" class="pst${i === P.st ? ' on' : ''}${i < lv ? ' clear' : ''}" data-st="${i}" ${i > lv ? 'disabled' : ''} aria-pressed="${i === P.st}">
+      <span class="no">${i > lv ? '🔒' : i}</span><span class="nm">${esc(st.name)}</span></button>`).join('');
+    $('placeWho').textContent = (me ? `${me.num}번 ${me.name} · 진행 상황이 내 이름으로 저장돼요` : '이름을 정하면 진행 상황이 내 이름으로 저장돼요 (지금은 이 기기에만 저장)') +
+      ` · 정확도 ${PLACE_PASS}% 이상이면 다음 단계가 열려요`;
+  }
+  $('pStages').onclick = e => { const b = e.target.closest('[data-st]'); if (b && !b.disabled) placeStart(+b.dataset.st); };
+  function placeView(part) { ['pGuide', 'pDrill', 'pResult'].forEach(id => $(id).classList.toggle('hidden', id !== part)); }
+  function placeStart(st) {
+    P.st = st; renderPlaceStages();
+    $('pKbd').querySelectorAll('.key').forEach(k => k.classList.remove('dim'));
+    if (PLACE_STAGES[st].guide) {
+      P.fj = {}; $('fjF').classList.remove('ok'); $('fjJ').classList.remove('ok');
+      placeView('pGuide'); lightKey(null);
+      $('pKbd').querySelectorAll('.key').forEach(k => k.classList.toggle('dim', !'asdfjkl; '.includes(k.dataset.k)));
+      $('pGuideNext').focus();
+      return;
+    }
+    const list = PLACE_STAGES[st].items;
+    P.items = st === PLACE_STAGES.length - 1 ? list.slice().sort(() => Math.random() - .5).slice(0, PLACE_ROUND) : list.slice(0, PLACE_ROUND);
+    P.i = P.pos = P.typed = P.ok = 0;
+    $('pTitle').textContent = `${st}단계 · ${PLACE_STAGES[st].name}`;
+    $('pHint').textContent = '';
+    placeView('pDrill'); renderDrill();
+    const inp = $('pInput'); inp.value = ''; inp.focus();
+  }
+  function renderDrill() {
+    const t = P.items[P.i] || '';
+    $('pTarget').innerHTML = [...t].map((ch, k) => {
+      const cls = (k < P.pos ? 'ok' : k === P.pos ? 'cur' : 'rest') + (ch === ' ' ? ' sp' : '');
+      return `<span class="${cls}">${ch === ' ' ? '' : esc(ch)}</span>`;
+    }).join('');
+    $('pProg').textContent = `${Math.min(P.i + 1, P.items.length)} / ${P.items.length}`;
+    $('pAcc').textContent = P.typed ? Math.round(P.ok / P.typed * 100) : 100;
+    lightKey(t[P.pos]);
+  }
+  function placeChar(ch) {
+    if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(ch)) { $('pHint').textContent = '한글이 입력되고 있어요. 한/영 키(휴대폰은 🌐)를 눌러 영어로 바꿔 주세요.'; return; }
+    if ($('pDrill').classList.contains('hidden')) return;
+    const t = P.items[P.i]; if (!t) return;
+    const c = ch.toLowerCase(), exp = t[P.pos];
+    P.typed++;
+    if (c === exp) {
+      P.ok++; P.pos++; flashKey(c, 'good'); $('pHint').textContent = '';
+      if (P.pos >= t.length) {
+        P.i++; P.pos = 0; Sound.correct();
+        if (P.i >= P.items.length) { placeFinish(); return; }
+      }
+    } else {
+      flashKey(c, 'bad'); Sound.wrong();
+      const inp = $('pInput'); inp.classList.remove('shake'); void inp.offsetWidth; inp.classList.add('shake');
+      $('pHint').textContent = `앗, ${keyName(exp)}를 쳐야 해요. 빛나는 키를 보세요!`;
+    }
+    renderDrill();
+  }
+  $('pInput').addEventListener('input', e => {
+    const inp = e.target, v = inp.value;
+    if (/[ㄱ-ㅎㅏ-ㅣ가-힣]/.test(v)) { placeChar(v); inp.value = ''; return; }
+    if (e.isComposing) return;
+    inp.value = '';
+    for (const ch of v) placeChar(ch);
+  });
+  function placeFinish() {
+    lightKey(null);
+    const acc = Math.round(P.ok / Math.max(1, P.typed) * 100), pass = acc >= PLACE_PASS, last = P.st >= PLACE_STAGES.length - 1;
+    if (pass) placeSet(P.st + 1);
+    renderPlaceStages();
+    $('pResAcc').innerHTML = `${acc}%<small>정확도 (${P.ok}/${P.typed}타)</small>`;
+    const msg = $('pResMsg');
+    msg.className = 'pres-msg' + (pass ? ' pass' : '');
+    msg.textContent = !pass ? `정확도가 ${PLACE_PASS}% 이상이면 다음 단계가 열려요. 빠르기보다 정확하게, 천천히 다시 해 봐요!`
+      : last ? '🎉 자리 연습을 모두 마쳤어요! 이제 게임에 도전해 봐요.' : `통과! ${P.st + 1}단계 「${PLACE_STAGES[P.st + 1].name}」 연습이 열렸어요.`;
+    $('pNext').classList.toggle('hidden', !pass || last);
+    placeView('pResult');
+    if (pass) Sound.bossWin();
+    (pass && !last ? $('pNext') : last && pass ? $('pToGame') : $('pAgain')).focus();
+  }
+  $('pNext').onclick = () => placeStart(P.st + 1);
+  $('pAgain').onclick = () => placeStart(P.st);
+  $('pToGame').onclick = () => { lightKey(null); show('home'); $('startBtn').focus(); };
+  $('placeBack').onclick = () => { lightKey(null); show('home'); };
+  $('pGuideNext').onclick = () => { placeSet(1); placeStart(1); };
+  document.addEventListener('keydown', e => {
+    if ($('placeView').classList.contains('hidden')) return;
+    if (!$('pDrill').classList.contains('hidden')) {   // 연습 중인데 입력 칸 밖을 눌렀어도 그대로 쳐져요
+      if (document.activeElement !== $('pInput') && e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); $('pInput').focus(); placeChar(e.key); }
+      return;
+    }
+    if ($('pGuide').classList.contains('hidden')) return;
+    const k = (e.key || '').toLowerCase();
+    if (k === 'f' || k === 'j') {
+      P.fj[k] = true; flashKey(k, 'good');
+      $(k === 'f' ? 'fjF' : 'fjJ').classList.add('ok');
+      if (P.fj.f && P.fj.j) $('pGuideNext').focus();
+    }
+  });
+  async function openPlace() {
+    Sound.unlock();
+    setMe();                                       // 이름이 맞게 써 있으면 내 이름으로 저장 (아니면 이 기기에만)
+    await placeSync();
+    const lv = placeLv();
+    show('placeView');
+    placeStart(Math.min(lv, PLACE_STAGES.length - 1));
+  }
+  $('placeBtn').onclick = openPlace;
+  ['num', 'nick'].forEach(id => $(id).addEventListener('change', () => { if (!setMe()) placeSync().then(renderPlaceCard); }));
+  renderPlaceCard();
+  // 처음 접속한 학생에게 한 번 물어봐요
+  if (!localStorage.getItem(PLACE_ASKED) && !saved.nick) {
+    const ask = $('placeAsk');
+    const close = yes => {
+      try { localStorage.setItem(PLACE_ASKED, '1'); } catch (e) {}
+      ask.classList.add('hidden');
+      if (yes) openPlace(); else $('num').focus();
+    };
+    $('paYes').onclick = () => close(true);
+    $('paNo').onclick = () => close(false);
+    ask.addEventListener('keydown', e => { if (e.key === 'Escape') close(false); });
+    let tries = 0;
+    const wait = setInterval(() => {               // 로딩 화면이 사라지고 첫 화면이 보이면 물어봐요
+      tries++;
+      if (tries < 4 || !$('boot').hidden || $('home').classList.contains('hidden')) return;
+      clearInterval(wait);
+      ask.classList.remove('hidden'); $('paYes').focus();
+    }, 300);
+  }
+
   $('againBtn').onclick = () => startGame();
   $('homeBtn').onclick = () => show('home');
   $('nick').addEventListener('keydown', e => { if (e.key === 'Enter') startGame(); });
