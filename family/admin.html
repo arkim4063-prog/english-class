@@ -268,6 +268,9 @@
           손글씨 뜻이 없는 단어는 영영풀이를 보고 사전 뜻을 넣어 줘요(표에 따로 표시돼요).
           표에서 고치거나 지운 다음 저장하세요.</p>
         <p class="note">사진은 글자를 읽는 데만 한 번 보내고, <b>어디에도 저장하지 않아요</b>(Firebase에도, 이 기기에도). 아이 얼굴이나 이름이 나오지 않게 단어 부분만 찍어 주세요.</p>
+        <div class="row" style="margin-top:12px">
+          <label class="f" style="flex:1 1 260px">사용할 AI 모델 <span>(서버가 붐비면 다른 모델로 자동으로 바꿔요)</span><select id="aiModelSel"></select></label>
+        </div>
         <div class="photo-btns" style="margin-top:12px">
           <label><input type="file" id="camInput" accept="image/*" capture="environment"><span class="btn">📸 사진 찍기</span></label>
           <label><input type="file" id="fileInput" accept="image/*" multiple><span class="btn light">🖼️ 사진 고르기 (여러 장)</span></label>
@@ -506,6 +509,11 @@
   // 모델 이름은 Firebase 콘솔 「AI Logic」에서 쓸 수 있는 것으로 바꿀 수 있어요. 첫 번째가 안 되면 다음 것을 써요.
   // 2026-12-09 공식 문서(firebase.google.com/docs/ai-logic/models) 확인: 둘 다 Gemini Developer API의 정식(stable) 모델, 종료일 없음, 결제 없이 사용 가능.
   const AI_MODELS = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  const AI_MODEL_LABEL = { 'gemini-3.8-flash': 'gemini-3.8-flash (더 정확)', 'gemini-3.5-flash-lite': 'gemini-3.5-flash-lite (빠름 · 덜 붐빔)' };
+  // 서버 과부하(503/429 OVERLOADED)일 때: 다른 모델로 바로 바꾸고, 모든 모델이 붐비면 이만큼 기다렸다가 다시 보내요.
+  // 같은 모델로 다시 보내는 건 최대 2번(2초 뒤, 5초 뒤)까지 — 끝없이 다시 보내지 않아요.
+  const OVERLOAD_WAITS = [2000, 5000];
+  const AI_MODEL_KEY = 'family-admin-ai-model';
   // (선택) App Check를 켰다면 reCAPTCHA Enterprise 사이트 키를 여기에 넣어요. 비워 두면 App Check 없이 써요.
   // 이 페이지(AI 사진 읽기)에서만 켜져요. 타자 게임·단어 A/B는 App Check 없이 Realtime Database를 쓰므로
   // 콘솔에서 Realtime Database의 App Check「시행(Enforce)」은 켜지 마세요 (켜면 그 앱들이 막혀요).
@@ -570,11 +578,12 @@ RULES:
         }
         const m = await import(FW.FB_URL + 'firebase-ai.js');
         const ai = m.getAI(fb.app, { backend: new m.GoogleAIBackend() });
-        // 모델 × 생각 설정마다 하나씩 — 잘 된 조합은 기억해 두고 다음 사진부터 바로 써요
-        return AI_MODELS.map(model => THINKING.map(thinkingConfig => m.getGenerativeModel(ai, { model, generationConfig: {
+        // 모델 × 생각 설정마다 하나씩(쓸 때 만들어요) — 잘 된 생각 설정은 모델마다 기억해 두고 다음 사진부터 바로 써요
+        const made = {};
+        return (model, j) => made[model + '|' + j] || (made[model + '|' + j] = m.getGenerativeModel(ai, { model, generationConfig: {
           maxOutputTokens: 8192, temperature: 0.1,
           responseMimeType: 'application/json', responseJsonSchema: RESPONSE_SCHEMA,
-          ...(thinkingConfig ? { thinkingConfig } : {}) } })));
+          ...(THINKING[j] ? { thinkingConfig: THINKING[j] } : {}) } }));
       })();
       aiP.catch(() => { aiP = null; });
     }
@@ -621,32 +630,73 @@ RULES:
     else if (/api-not-enabled|SERVICE_DISABLED|has not been used|is disabled|genai config not found/i.test(t)) why = 'Firebase 콘솔에서 AI Logic(Gemini Developer API) 설정이 아직 끝나지 않았어요.';
     else if (/PERMISSION_DENIED|\b403\b/i.test(t)) why = '권한이 없어서 거절됐어요.';
     else if (/not found|\b404\b/i.test(t)) why = '모델을 찾지 못했어요. AI_MODELS의 모델 이름을 확인해 주세요.';
+    else if (isOverloaded(err)) why = 'AI 서버가 붐벼요. 다른 모델로도 다시 시도했지만 모두 붐볐어요. 잠시 뒤에 「다시 시도」를 누르거나, 위에서 다른 모델을 골라 주세요.';
     else if (/quota|\b429\b|RESOURCE_EXHAUSTED/i.test(t)) why = 'AI 사용량 한도에 걸렸어요. 잠시 뒤에 다시 해 주세요.';
     else if (/SAFETY|blocked/i.test(t)) why = 'AI가 이 사진을 읽지 않았어요. 단어 부분만 다시 찍어 주세요.';
     else why = 'AI가 사진을 읽지 못했어요. 인터넷 연결을 확인하고 다시 해 주세요.';
     return why + ' (원래 오류: ' + raw.slice(0, 400) + ')';
   }
-  let aiPick = null;   // 잘 된 [모델 번호, 생각 설정 번호]
-  async function readPhoto(b64) {
-    const grid = await aiModels();
-    const order = aiPick ? [aiPick] : [];
-    grid.forEach((row, i) => row.forEach((_, j) => { if (!aiPick || aiPick[0] !== i || aiPick[1] !== j) order.push([i, j]); }));
-    const skipModel = new Set();
+  // 서버 과부하(사용량 한도와 다름): GEMINI_DEVELOPER_OVERLOADED, 503 UNAVAILABLE, "overloaded", "high demand"
+  function isOverloaded(err) {
+    const t = aiRawError(err).replace(/https?:\/\/\S+/g, ' ');
+    return /OVERLOADED|overloaded|\bUNAVAILABLE\b|\b503\b|high demand|try again later/i.test(t);
+  }
+  const isQuota = err => /quota|RESOURCE_EXHAUSTED/i.test(aiRawError(err)) && !isOverloaded(err);
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  // 고른 모델을 먼저, 나머지 모델은 붐빌 때 쓸 예비로
+  function modelChoice() { let v = ''; try { v = localStorage.getItem(AI_MODEL_KEY) || ''; } catch (e) {} return AI_MODELS.includes(v) ? v : 'auto'; }
+  let aiWorking = null;            // 「자동」일 때: 지난번에 잘 된 모델부터
+  const thinkPick = {};            // 모델별로 잘 된 생각 설정 번호
+  function modelOrder() {
+    const c = modelChoice(), first = c !== 'auto' ? c : (aiWorking || AI_MODELS[0]);
+    return [first, ...AI_MODELS.filter(x => x !== first)];
+  }
+  // 한 모델로 한 번 보내기(생각 설정만 바꿔 가며). 모델 이름 문제면 'skip'을 던져요
+  async function tryModel(get, model, b64) {
+    const js = thinkPick[model] != null ? [thinkPick[model], ...THINKING.keys()].filter((v, k, a) => a.indexOf(v) === k) : [...THINKING.keys()];
     let last;
-    for (const [i, j] of order) {
-      if (skipModel.has(i)) continue;
+    for (const j of js) {
       try {
-        const r = await grid[i][j].generateContent([PROMPT, { inlineData: { mimeType: 'image/jpeg', data: b64 } }]);
+        const r = await get(model, j).generateContent([PROMPT, { inlineData: { mimeType: 'image/jpeg', data: b64 } }]);
         const text = r.response.text();
-        aiPick = [i, j];
+        thinkPick[model] = j;
         return text;
       } catch (e) {
         last = e;
-        const t = String(e && e.message);
-        if (/thinking/i.test(t)) continue;                                                                   // 이 생각 설정을 안 받는 모델 → 다음 설정
-        if (/not found|404|not supported|unsupported model|is not available/i.test(t)) { skipModel.add(i); continue; }   // 모델 이름 문제 → 다음 모델
+        if (/thinking/i.test(String(e && e.message))) continue;   // 이 생각 설정을 안 받는 모델 → 다음 설정
         throw e;
       }
+    }
+    throw last;
+  }
+  // onNote(문구): 「서버가 붐벼서 다른 모델로…」 같은 진행 상황을 화면에 보여줘요
+  async function readPhoto(b64, onNote) {
+    const get = await aiModels();
+    const order = modelOrder();
+    const dead = new Set();       // 모델 이름 문제·한도 초과 → 이번 사진에선 다시 안 써요
+    let last;
+    // 1회차 + 기다렸다 다시(최대 2번). 한 회차 안에서는 붐비면 바로 다음 모델로 넘어가요
+    for (let round = 0; round <= OVERLOAD_WAITS.length; round++) {
+      let busy = false;
+      for (const model of order) {
+        if (dead.has(model)) continue;
+        try {
+          const text = await tryModel(get, model, b64);
+          if (modelChoice() === 'auto') aiWorking = model;
+          return { text, model };
+        } catch (e) {
+          last = e;
+          const t = String(e && e.message);
+          if (isOverloaded(e)) { busy = true; onNote && onNote(`${model} 서버가 붐벼요 → 다른 모델로 바꿔 보는 중`); continue; }
+          if (/not found|404|not supported|unsupported model|is not available/i.test(t) || isQuota(e)) { dead.add(model); continue; }
+          throw e;
+        }
+      }
+      if (!busy || round === OVERLOAD_WAITS.length) break;
+      const w = OVERLOAD_WAITS[round];
+      onNote && onNote(`모든 모델 서버가 붐벼요 → ${w / 1000}초 뒤 다시 보내요 (${round + 1}/${OVERLOAD_WAITS.length})`);
+      await sleep(w);
+      onNote && onNote('');
     }
     throw last;
   }
@@ -660,8 +710,8 @@ RULES:
       <li class="shot ${s.status}">
         ${s.thumb ? `<img src="${s.thumb}" alt="${shotLabel(s)} 미리 보기">` : '<img alt="">'}
         <b>${shotLabel(s)}</b>
-        <span class="st" data-time="${s.n}">${{ prep: '준비 중', wait: '기다리는 중', reading: `읽는 중… ${s.t0 ? ((performance.now() - s.t0) / 1000).toFixed(0) : 0}초`,
-          ok: `단어 ${s.count}개 · ${(s.secs || 0).toFixed(1)}초`, fail: '읽지 못했어요' + (s.secs ? ` · ${s.secs.toFixed(1)}초` : '') }[s.status]}</span>
+        <span class="st" data-time="${s.n}">${{ prep: '준비 중', wait: '기다리는 중', reading: `읽는 중… ${s.t0 ? ((performance.now() - s.t0) / 1000).toFixed(0) : 0}초${s.note ? ' · ' + s.note : ''}`,
+          ok: `단어 ${s.count}개 · ${(s.secs || 0).toFixed(1)}초${s.model ? ' · ' + s.model : ''}`, fail: '읽지 못했어요' + (s.secs ? ` · ${s.secs.toFixed(1)}초` : '') }[s.status]}</span>
         ${s.status === 'fail' ? `<span class="st" style="font-size:.8rem">${esc(s.err)}</span><button class="x" type="button" data-retry="${s.n}">다시 시도</button>` : ''}
       </li>`).join('');
   }
@@ -683,16 +733,17 @@ RULES:
   async function readShot(s) {
     s.status = 'reading'; s.t0 = performance.now(); s.secs = 0; renderShots();
     try {
-      const text = await readPhoto(s.b64);
+      const { text, model } = await readPhoto(s.b64, note => { s.note = note; progress(); });
+      s.model = model; s.note = '';
       s.secs = (performance.now() - s.t0) / 1000;
       s.count = mergeCands(parseAI(text), s.n);
       s.status = 'ok'; s.b64 = null;                         // 다 읽은 사진은 바로 버려요
-      $('rawText').textContent += `── ${shotLabel(s)} (${s.secs.toFixed(1)}초) ──\n${text.trim()}\n\n`;
+      $('rawText').textContent += `── ${shotLabel(s)} (${s.secs.toFixed(1)}초 · ${model}) ──\n${text.trim()}\n\n`;
       renderCands();
     } catch (err) {
       console.error(err);
       s.secs = (performance.now() - s.t0) / 1000;
-      s.status = 'fail'; s.err = aiErrorText(err);
+      s.status = 'fail'; s.note = ''; s.err = aiErrorText(err);
     }
     renderShots(); progress();
   }
@@ -708,7 +759,7 @@ RULES:
     const part = reading.length * (1 - Math.exp(-longest / 10)) * .9;
     $('ocrBar').style.width = (act.length ? (done + part) / act.length * 100 : 0) + '%';
     // 읽는 중인 사진의 초시계만 고쳐요(목록 전체를 다시 그리지 않게)
-    reading.forEach(s => { const el = $('shots').querySelector(`[data-time="${s.n}"]`); if (el) el.textContent = `읽는 중… ${((now - s.t0) / 1000).toFixed(0)}초`; });
+    reading.forEach(s => { const el = $('shots').querySelector(`[data-time="${s.n}"]`); if (el) el.textContent = `읽는 중… ${((now - s.t0) / 1000).toFixed(0)}초${s.note ? ' · ' + s.note : ''}`; });
   }
   // 기다리는 사진을 모두 한꺼번에(병렬로) 보내요
   async function runQueue() {
@@ -744,6 +795,14 @@ RULES:
     }
     return added;
   }
+  // 모델 고르기 — 이 기기에 기억해요
+  (function initModelSel() {
+    const sel = $('aiModelSel');
+    sel.innerHTML = `<option value="auto">자동 (${AI_MODELS[0]} 먼저, 붐비면 바꿈)</option>` +
+      AI_MODELS.map(x => `<option value="${x}">${esc(AI_MODEL_LABEL[x] || x)}</option>`).join('');
+    sel.value = modelChoice();
+    sel.addEventListener('change', () => { try { localStorage.setItem(AI_MODEL_KEY, sel.value); } catch (e) {} aiWorking = null; });
+  })();
   async function onPhoto(e) {
     let files = [...(e.target.files || [])]; e.target.value = '';
     if (!files.length) return;
