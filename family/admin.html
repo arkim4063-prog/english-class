@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
 <script src="../assets/site.js" defer></script>
-<script src="words-core.js?v=2"></script>
+<script src="words-core.js?v=3"></script>
 <style>
   :root {
     --desk: #f2f7ff; --paper: #fff; --ink: #22305e; --ink-soft: #56658c;
@@ -256,7 +256,7 @@
           </div>
           <div class="row" style="margin-top:10px">
             <button class="btn light" type="button" id="aLookup">영영풀이 찾기</button>
-            <button class="btn" type="submit">이 레슨에 추가</button>
+            <button class="btn" type="submit" id="addBtn">이 레슨에 추가</button>
           </div>
         </form>
         <p class="msg" id="addMsg" role="status" hidden></p>
@@ -299,6 +299,7 @@
             <button class="btn light" type="button" id="fillDefsBtn">영영풀이 자동 채우기</button>
             <button class="btn" type="button" id="saveCandsBtn">저장</button>
             <button class="btn light" type="button" id="clearCandsBtn">취소</button>
+            <p class="note" id="saveTarget" style="flex-basis:100%;margin:0"></p>
           </div>
           <p class="msg" id="reviewMsg" role="status" hidden></p>
         </div>
@@ -323,6 +324,12 @@
   const R = p => fb.api.ref(fb.db, p);
   const lesson = () => lessons.find(l => l.id === lessonId);
   const photoLesson = () => lessons.find(l => l.id === photoLessonId);   // 사진 단어를 저장할 단원
+  const fullName = L => L ? (L.book ? L.book + ' - ' : '') + L.title : '';
+  // 위에서 레슨을 바꾸면(고르기·새 레슨) 사진 단어를 저장할 단원도 같이 바꿔요
+  function useLesson(id) {
+    lessonId = id; photoLessonId = id;
+    try { localStorage.setItem('family-admin-lesson-' + kid, id); } catch (e) {}
+  }
   function show(el, text, kind) { el.hidden = !text; el.textContent = text || ''; if (kind) el.className = 'msg ' + kind; }
   function fail(el, e) {
     console.error(e);
@@ -377,12 +384,13 @@
     $('seedCard').hidden = has;
     $('lessonCard').hidden = !has; $('addCard').hidden = !has; $('photoCard').hidden = !has;
     if (!has) { loadDefaults(kid).then(d => { const n = d.lessons.reduce((s, l) => s + l.words.length, 0); $('seedNote').textContent = `지금 아이 화면은 앱에 들어 있는 기본 단어(레슨 ${d.lessons.length}개 · ${n}단어)를 써요. 「기본 단어 올리기」를 누르면 이 단어들을 Firebase로 옮겨서 여기서 고칠 수 있어요.`; }); return; }
-    if (!lesson()) lessonId = lessons[lessons.length - 1].id;
+    if (!lesson()) lessonId = FW.latestLesson(lessons).id;          // 가장 높은 번호의 레슨
     $('lessonSel').innerHTML = lessons.map(l => `<option value="${esc(l.id)}">${esc((l.book ? l.book + ' - ' : '') + l.title)} (${l.words.length}단어)</option>`).join('');
     $('lessonSel').value = lessonId;
     if (!photoLesson()) photoLessonId = lessonId;
     $('photoLesson').innerHTML = $('lessonSel').innerHTML;
     $('photoLesson').value = photoLessonId;
+    $('addBtn').textContent = `「${lesson().title}」에 추가`;
     $('lessonCount').textContent = `레슨 ${lessons.length}개 · 단어 ${lessons.reduce((s, l) => s + l.words.length, 0)}개`;
     $('bookList').innerHTML = [...new Set(lessons.map(l => l.book).filter(Boolean))].map(b => `<option value="${esc(b)}">`).join('');
     const L = lesson();
@@ -397,8 +405,8 @@
     markDuplicates();
   }
   $('lessonSel').addEventListener('change', () => {
-    lessonId = $('lessonSel').value;
-    try { localStorage.setItem('family-admin-lesson-' + kid, lessonId); } catch (e) {}
+    useLesson($('lessonSel').value);
+    if (!$('reviewBox').hidden) cands.forEach(c => { c.on = !(c.word && has(c.word, c.pos, photoLesson())); c.dup = undefined; });
     render();
   });
   $('wordRows').addEventListener('click', async e => {
@@ -424,7 +432,8 @@
     const order = lessons.reduce((m, l) => Math.max(m, l.order || 0), 0) + 1;
     try {
       await fb.api.set(R(path(id)), { book: book || '단어장', title, order, updated: fb.api.serverTimestamp() });
-      lessonId = id; try { localStorage.setItem('family-admin-lesson-' + kid, id); } catch (e2) {}
+      useLesson(id);
+      if (!$('reviewBox').hidden) cands.forEach(c => { c.on = true; c.dup = undefined; });   // 새 레슨은 비어 있어요
       render();
       $('newLessonForm').hidden = true; $('wordTable').hidden = false; $('nlTitle').value = '';
       show($('lessonMsg'), `「${title}」 레슨을 만들었어요. 이제 단어를 넣어 주세요. (단어가 하나도 없는 레슨은 아이 화면에 안 보여요)`, 'ok');
@@ -511,15 +520,17 @@
     list.forEach(w => { upd['words/' + newId('w')] = { word: clean(w.word).slice(0, 60), kor: clean(w.kor).slice(0, 120), pos: w.pos || '', def: clean(w.def).slice(0, 300), order: ++order }; });
     await fb.api.update(R(path(L.id)), upd);
   }
-  const has = (w, L = lesson()) => !!L && L.words.some(x => x.word.toLowerCase() === clean(w).toLowerCase());
+  // 이미 있는 단어 = 영어 단어와 품사가 둘 다 같을 때만 (light 명사 '빛'과 light 형용사 '가벼운'은 따로 저장돼요)
+  const has = (w, pos, L = lesson()) => !!L && L.words.some(x => FW.wordKey(x.word, x.pos) === FW.wordKey(w, pos));
   $('addForm').addEventListener('submit', async e => {
     e.preventDefault();
     const w = { word: $('aWord').value, kor: $('aKor').value, pos: $('aPos').value, def: $('aDef').value };
     if (!clean(w.word) || !clean(w.kor)) return;
-    if (has(w.word) && !confirm(`"${clean(w.word)}"는 이미 이 레슨에 있어요. 그래도 추가할까요?`)) return;
+    const L = lesson(); if (!L) return;
+    if (has(w.word, w.pos, L) && !confirm(`"${clean(w.word)}"${w.pos ? ` (${w.pos})` : ''}는 이미 「${L.title}」에 있어요. 그래도 추가할까요?`)) return;
     try {
-      await saveWords([w]);
-      show($('addMsg'), `"${clean(w.word)}"를 추가했어요.`, 'ok');
+      await saveWords([w], L);
+      show($('addMsg'), `"${clean(w.word)}"를 「${fullName(L)}」에 추가했어요.`, 'ok');
       $('aWord').value = $('aKor').value = $('aDef').value = ''; $('aPos').value = ''; $('aWord').focus();
     } catch (err) { fail($('addMsg'), err); }
   });
@@ -557,7 +568,7 @@ FOR EACH VOCABULARY ENTRY RETURN:
 RULES:
 - Only words printed (or clearly written) on the page as vocabulary entries. Never invent words.
 - Ignore page titles, instructions, example sentences, exercises, page numbers, dates, grading marks, check marks and doodles.
-- Keep the order of the page (column by column, top to bottom). Do not repeat the same English word.
+- Keep the order of the page (column by column, top to bottom). Do not repeat the same English word with the same part of speech. If the same word appears as different parts of speech (e.g. light noun and light adj), return each as its own entry with its own pos and meaning.
 - If the page has no vocabulary entries, return an empty list.`;
   // 답의 모양(JSON) — 영영풀이에 쉼표가 들어가도 섞이지 않게 JSON으로 받아요
   const RESPONSE_SCHEMA = {
@@ -798,15 +809,14 @@ RULES:
       }
     }
   }
-  // 같은 단어는 한 번만 — 앞 사진에서 뜻이 비어 있었으면 뒤 사진의 뜻으로 채워요
+  // 같은 단어(영어 단어 + 품사)는 한 번만 — 앞 사진에서 뜻이 비어 있었으면 뒤 사진의 뜻으로 채워요
   function mergeCands(found, n) {
     let added = 0;
     cands = cands.filter(c => clean(c.word) || clean(c.kor));      // 직접 넣으려던 빈 줄은 정리
     for (const f of found) {
-      const same = cands.find(c => clean(c.word).toLowerCase() === f.word.toLowerCase());
+      const same = cands.find(c => FW.wordKey(c.word, c.pos) === FW.wordKey(f.word, f.pos));
       if (same) {
         if (f.kor && (!clean(same.kor) || (same.korAI && !f.korAI))) { same.kor = f.kor; same.korAI = f.korAI; }   // 손글씨 뜻을 사전 뜻보다 먼저
-        if (!same.pos && f.pos) same.pos = f.pos;
         if (!clean(same.def) && f.def) same.def = f.def;
         continue;
       }
@@ -826,7 +836,7 @@ RULES:
     let files = [...(e.target.files || [])]; e.target.value = '';
     if (!files.length) return;
     if (!isTeacher()) { alert('선생님 계정으로 로그인해야 AI를 쓸 수 있어요.'); return; }
-    if (!photoLesson()) photoLessonId = lessonId;
+    if (!photoLesson() || (!shots.length && !cands.length)) photoLessonId = lessonId;   // 새 묶음은 위에서 고른 레슨으로
     const room = MAX_SHOTS - shots.length;
     if (room <= 0) { alert(`사진은 한 번에 ${MAX_SHOTS}장까지예요. 지금 표를 저장하거나 취소한 뒤에 더 올려 주세요.`); return; }
     if (files.length > room) { alert(`사진은 한 번에 ${MAX_SHOTS}장까지예요. 앞의 ${room}장만 읽을게요.`); files = files.slice(0, room); }
@@ -874,7 +884,7 @@ RULES:
       if (!/[A-Za-z]/.test(word) || /[가-힣]/.test(word) || word.split(' ').length > 6) continue;
       let pos = POS_OK.has(e.pos) ? e.pos : '';
       for (const [re, p] of POS_KO) if (re.test(kor)) { if (!pos) pos = p; kor = kor.replace(re, ''); break; }
-      const key = word.toLowerCase();
+      const key = FW.wordKey(word, pos);
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ word, kor, pos, def: clean(String(e.definition || '')).slice(0, 300), on: true, korAI: !!kor && e.kor_source === 'dictionary' });
@@ -893,7 +903,7 @@ RULES:
       if (!/[A-Za-z]/.test(word) || /[가-힣]/.test(word) || word.split(' ').length > 6) continue;
       let pos = '';
       for (const [re, p] of POS_KO) if (re.test(kor)) { pos = p; kor = kor.replace(re, ''); break; }
-      const key = word.toLowerCase();
+      const key = FW.wordKey(word, pos);
       if (seen.has(key)) continue;
       seen.add(key);
       out.push({ word, kor, pos, def: '', on: true });
@@ -906,8 +916,12 @@ RULES:
     document.querySelectorAll('#cands tr.main').forEach(row => {
       const i = +row.dataset.i, c = cands[i]; if (!c) return;
       const tag = $('cands').querySelector(`tr.sub[data-i="${i}"] .tag`);
-      const dup = c.word && has(c.word, photoLesson());
-      const msg = !clean(c.word) ? '영어 단어를 써 주세요' : !clean(c.kor) ? '한글 뜻을 써 주세요' : dup ? '이미 이 레슨에 있는 단어예요'
+      const dup = !!c.word && has(c.word, c.pos, photoLesson());
+      if (c.dup !== undefined && c.dup !== dup) c.on = !dup;          // 단어나 품사를 고쳐서 중복 여부가 바뀌면 체크도 같이
+      c.dup = dup;
+      row.querySelector('[data-k=on]').checked = c.on;
+      const msg = !clean(c.word) ? '영어 단어를 써 주세요' : !clean(c.kor) ? '한글 뜻을 써 주세요'
+        : dup ? `이미 이 레슨에 있는 단어예요 (같은 품사${c.pos ? ' ' + c.pos : ' 없음'}) — 품사가 다르면 따로 저장돼요`
         : c.korAI ? '손글씨 뜻이 없어서 AI가 사전 뜻을 넣었어요 — 확인해 주세요' : '';
       tag.textContent = msg; tag.hidden = !msg; tag.classList.toggle('dup', (dup || !!c.korAI) && !!clean(c.kor));
       row.classList.toggle('off', !c.on);
@@ -917,13 +931,14 @@ RULES:
     $('candCount').textContent = `(${cands.length}개 중 ${n}개 선택)`;
     const L = photoLesson();
     $('saveCandsBtn').textContent = `선택한 ${n}개를 「${L ? L.title : ''}」에 저장`;
+    $('saveTarget').textContent = L ? `저장할 곳: 단어장 ${FW.KIDS[kid].label} · ${fullName(L)}` : '';
     $('saveCandsBtn').disabled = !n;
   }
   function renderCands() {
     $('reviewBox').hidden = false;
     const a = document.activeElement, fr = a && $('cands').contains(a) && a.closest('tr');
     const keep = fr && { i: fr.dataset.i, k: a.dataset.k, s: a.selectionStart, e: a.selectionEnd };
-    cands.forEach(c => { if (!c.seen && c.word && has(c.word, photoLesson())) c.on = false; c.seen = true; });
+    cands.forEach(c => { if (!c.seen && c.word && has(c.word, c.pos, photoLesson())) c.on = false; c.seen = true; });
     $('cands').innerHTML = cands.map((c, i) => `
       <tr class="main" data-i="${i}">
         <td class="chk"><label><input type="checkbox" data-k="on" ${c.on ? 'checked' : ''} aria-label="${i + 1}번 저장하기"></label></td>
@@ -945,7 +960,7 @@ RULES:
   }
   $('photoLesson').addEventListener('change', () => {
     photoLessonId = $('photoLesson').value;
-    cands.forEach(c => { c.on = !(c.word && has(c.word, photoLesson())); });
+    cands.forEach(c => { c.on = !(c.word && has(c.word, c.pos, photoLesson())); c.dup = undefined; });
     markDuplicates();
   });
   $('cands').addEventListener('input', e => {
@@ -992,6 +1007,8 @@ RULES:
     if (running) { show($('reviewMsg'), '아직 사진을 읽는 중이에요. 다 읽은 뒤에 저장해 주세요.', 'info'); return; }
     const left = shots.filter(s => s.status === 'fail').length;
     if (left && !confirm(`읽지 못한 사진이 ${left}장 있어요. 그 사진은 빼고 저장할까요?`)) return;
+    // 어느 레슨에 들어가는지 저장 전에 한 번 더 확인해요
+    if (!confirm(`단어장 ${FW.KIDS[kid].label} 「${fullName(L)}」에 단어 ${pick.length}개를 저장합니다.\n\n맞으면 「확인」, 다른 레슨이면 「취소」를 누르고 「저장할 단원」을 바꿔 주세요.`)) return;
     $('saveCandsBtn').disabled = true;
     try {
       await saveWords(pick, L);

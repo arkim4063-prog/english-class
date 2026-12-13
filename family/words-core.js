@@ -52,6 +52,21 @@
 
   /* ---------- 데이터 모양 ---------- */
   const byOrder = (x, y) => (x.order || 0) - (y.order || 0);
+  // 글자 속 숫자는 숫자 크기로 비교해요 → Lesson 2 < Lesson 10
+  const natural = (a, b) => String(a || '').localeCompare(String(b || ''), 'en', { numeric: true, sensitivity: 'base' });
+  // 레슨 순서: 책 이름 → 레슨 이름(숫자 크기) → 올린 순서
+  const byLesson = (x, y) => natural(x.book, y.book) || natural(x.title, y.title) || byOrder(x, y);
+  // 레슨 이름의 마지막 숫자 (Lesson 6 → 6). 숫자가 없으면 -1
+  const lessonNum = l => { const m = String(l.title || '').match(/(\d+)(?!.*\d)/); return m ? +m[1] : -1; };
+  // 가장 높은 번호의 레슨 (같으면 목록에서 뒤에 있는 것)
+  function latestLesson(lessons) {
+    let best = null;
+    lessons.forEach(l => { if (!best || lessonNum(l) >= lessonNum(best)) best = l; });
+    return best;
+  }
+  // 같은 단어 = 영어 단어(대소문자·띄어쓰기 무시)와 품사가 둘 다 같을 때만. light(noun)과 light(adj)는 다른 단어예요
+  const normWord = s => String(s || '').replace(/\s+/g, ' ').trim().toLowerCase();
+  const wordKey = (word, pos) => normWord(word) + '|' + String(pos || '');
   function toLessons(val) {
     return Object.entries(val || {}).map(([id, l]) => ({
       id, book: l.book || '', title: l.title || id, order: +l.order || 0,
@@ -59,7 +74,7 @@
         .map(([wid, w]) => ({ id: wid, word: String(w.word || ''), kor: String(w.kor || ''), pos: w.pos || '', def: w.def || '', order: +w.order || 0 }))
         .filter(w => w.word)
         .sort((x, y) => byOrder(x, y) || x.word.localeCompare(y.word))
-    })).sort((x, y) => byOrder(x, y) || x.title.localeCompare(y.title));
+    })).sort(byLesson);
   }
   const cacheKey = kid => 'family-words-' + kid;
 
@@ -76,14 +91,14 @@
         try { localStorage.setItem(cacheKey(kid), JSON.stringify({ at: Date.now(), lessons })); } catch (e) {}
         return { lessons, source: 'firebase' };
       }
-      return { lessons: defaults.lessons, source: 'builtin' };      // 아직 Firebase에 단어를 올리지 않았어요
+      return { lessons: [...defaults.lessons].sort(byLesson), source: 'builtin' };      // 아직 Firebase에 단어를 올리지 않았어요
     } catch (e) {
       console.warn('Firebase 단어를 불러오지 못했어요', e);
       try {
         const saved = JSON.parse(localStorage.getItem(cacheKey(kid)) || 'null');
-        if (saved && saved.lessons && saved.lessons.length) return { lessons: saved.lessons, source: 'saved', at: saved.at };
+        if (saved && saved.lessons && saved.lessons.length) return { lessons: [...saved.lessons].sort(byLesson), source: 'saved', at: saved.at };
       } catch (e2) {}
-      return { lessons: defaults.lessons, source: 'offline' };
+      return { lessons: [...defaults.lessons].sort(byLesson), source: 'offline' };
     }
   }
 
@@ -131,12 +146,9 @@
     const res = await loadLessons(kid, defaults);
     const lessons = res.lessons;
     select.innerHTML = optionsHTML(lessons);
-    const keys = [...select.options].map(o => o.value);
-    let key = null;
-    try { key = localStorage.getItem('family-lesson-' + kid); } catch (e) {}
-    if (!keys.includes(key)) key = keys.includes(defaults.defaultKey) ? defaults.defaultKey : (lessons[lessons.length - 1] || {}).id;
+    // 앱을 열면 언제나 가장 높은 번호의 레슨부터 (Lesson 6까지 있으면 Lesson 6)
+    const key = (latestLesson(lessons) || {}).id;
     select.value = key;
-    select.addEventListener('change', () => { try { localStorage.setItem('family-lesson-' + kid, select.value); } catch (e) {} });
     if (status) {
       const n = lessons.reduce((s, l) => s + l.words.length, 0);
       status.textContent = {
@@ -150,5 +162,5 @@
     return res;
   }
 
-  window.FamilyWords = { FB_URL, TEACHER_UID, KIDS, firebase, currentUser, toLessons, loadLessons, optionsHTML, wordsFor, labelFor, examPool, start, esc };
+  window.FamilyWords = { FB_URL, TEACHER_UID, KIDS, firebase, currentUser, toLessons, loadLessons, optionsHTML, latestLesson, wordKey, natural, wordsFor, labelFor, examPool, start, esc };
 })();

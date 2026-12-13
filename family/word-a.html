@@ -19,7 +19,7 @@
   <meta name="robots" content="noindex, nofollow" />
   <script src="../assets/site.js" defer></script>
   <script src="data-a.js"></script>
-  <script src="words-core.js"></script>
+  <script src="words-core.js?v=3"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet" />
@@ -1137,8 +1137,12 @@
       matchedPairsInRound = 0;
 
       const cards = [];
+      // 같은 영어 단어가 품사만 다르게 두 번 나오면(light 명사·형용사) 품사를 같이 보여 줘요
+      const sameWord = {};
+      slice.forEach(item => { const k = item.word.toLowerCase(); sameWord[k] = (sameWord[k] || 0) + 1; });
       slice.forEach(item => {
-        cards.push({ id: item.id, text: item.word, type: 'word', item });
+        const dupWord = sameWord[item.word.toLowerCase()] > 1 && item.pos;
+        cards.push({ id: item.id, text: dupWord ? `${item.word} (${item.pos})` : item.word, type: 'word', item });
         cards.push({ id: item.id, text: item.kor, type: 'kor', item });
       });
 
