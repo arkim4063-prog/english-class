@@ -162,5 +162,87 @@
     return res;
   }
 
-  window.FamilyWords = { FB_URL, TEACHER_UID, KIDS, firebase, currentUser, toLessons, loadLessons, optionsHTML, latestLesson, wordKey, natural, wordsFor, labelFor, examPool, start, esc };
+  /* ---------- 품사 약자 ---------- */
+  // noun → n, verb → v, adjective → adj, adverb → adv … (모르는 품사는 그대로 보여 줘요)
+  const POS_ABBR = { noun: 'n', n: 'n', verb: 'v', v: 'v', adjective: 'adj', adj: 'adj', adverb: 'adv', adv: 'adv',
+    preposition: 'prep', prep: 'prep', conjunction: 'conj', conj: 'conj', pronoun: 'pron', pron: 'pron',
+    interjection: 'interj', interj: 'interj', phrase: 'phr', phr: 'phr' };
+  const posAbbr = pos => { const p = String(pos || '').trim().toLowerCase().replace(/\.$/, ''); return POS_ABBR[p] || p; };
+  // 같은 영어 단어가 다른 품사로 두 번 이상 나오는 단어들 (소문자로)
+  function multiPosWords(words) {
+    const seen = {};
+    words.forEach(w => { const k = normWord(w.word); (seen[k] = seen[k] || new Set()).add(posAbbr(w.pos)); });
+    return new Set(Object.keys(seen).filter(k => seen[k].size > 1));
+  }
+
+  /* ---------- 빈칸 만들기 ---------- */
+  // 단어마다 빈칸 3~4개 (짧은 단어는 더 적게). 첫 글자는 보여 줘요 (firstLetter: false면 첫 글자도 빈칸이 될 수 있어요).
+  // 목록에 있는 다른 단어와 헷갈리지 않게 골라요: 보이는 글자만으로 다른 단어도 들어맞으면 그 빈칸 모양은 쓰지 않아요.
+  // 같은 단어(품사만 다름)는 같은 빈칸 모양을 쓰고 품사 약자로 구분해요.
+  function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function rng(seed) { let a = seed || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const isLetter = c => /[a-z]/i.test(c);
+  function combos(arr, k, out = [], start = 0, cur = []) {
+    if (out.length > 4000) return out;
+    if (cur.length === k) { out.push(cur.slice()); return out; }
+    for (let i = start; i <= arr.length - (k - cur.length); i++) { cur.push(arr[i]); combos(arr, k, out, i + 1, cur); cur.pop(); }
+    return out;
+  }
+  // 보이는 글자가 모두 같고 글자 수·띄어쓰기도 같으면 → 이 빈칸 모양으로는 두 단어를 구분할 수 없어요
+  function fits(pattern, blanks, other) {
+    if (other.length !== pattern.length) return false;
+    for (let i = 0; i < pattern.length; i++) {
+      if (blanks.has(i)) { if (!isLetter(other[i])) return false; continue; }
+      if (pattern[i].toLowerCase() !== other[i].toLowerCase()) return false;
+    }
+    return true;
+  }
+  const maskText = (word, blanks) => Array.from(word).map((c, i) => blanks.has(i) ? '_' : c).join('');
+  function blankMasks(words, opts = {}) {
+    const firstLetter = opts.firstLetter !== false;
+    const uniq = [];
+    words.forEach(w => { const k = normWord(w.word); if (!uniq.some(u => u.key === k)) uniq.push({ key: k, word: w.word.replace(/\s+/g, ' ').trim() }); });
+    const byKey = {}, used = new Set();
+    uniq.forEach(u => {
+      const word = u.word;
+      const letters = [];
+      for (let i = 0; i < word.length; i++) if (isLetter(word[i])) letters.push(i);
+      const first = letters[0];
+      const candidates = letters.filter(i => i !== first);       // 첫 글자를 뺀 나머지
+      // 빈칸 수: 7글자 이상 4개 · 5~6글자 3개 · 그보다 짧으면 2글자는 남겨요 (bind → b_n_)
+      const n = letters.length;
+      const want = Math.max(1, Math.min(n >= 7 ? 4 : n >= 5 ? 3 : n - 2, candidates.length));
+      const others = uniq.filter(o => o.key !== u.key).map(o => o.word);
+      const rand = rng(hashStr(u.key));
+      let best = null;
+      // hideFirst: 첫 글자 힌트를 끄면 첫 글자도 빈칸 (빈칸 수는 그대로 — 첫 글자 + 나머지 k-1개)
+      const search = hideFirst => {
+        for (let k = want; k >= 1 && !(best && best.clash === 0); k--) {
+          const pool = combos(candidates, hideFirst ? k - 1 : k).map(c => hideFirst ? [first, ...c] : c);
+          pool.forEach(c => { c.r = rand(); });
+          pool.sort((a, b) => a.r - b.r);
+          for (const c of pool) {
+            const blanks = new Set(c);
+            const text = maskText(word, blanks);
+            const clash = others.filter(o => fits(word, blanks, o)).length * 10 + (used.has(text.toLowerCase()) ? 1 : 0);
+            // 빈칸이 줄어드는 건 다른 방법이 없을 때만
+            const score = clash * 100 + (want - k);
+            if (!best || score < best.score) best = { score, clash, blanks, text };
+            if (clash === 0) break;
+          }
+        }
+      };
+      search(!firstLetter && n > 0);
+      // 첫 글자만 다른 단어(race · pace)는 첫 글자를 가리면 구분이 안 돼요 → 그 단어만 첫 글자를 보여 줘요
+      if (best && best.clash > 0 && !firstLetter) { best = null; search(false); }
+      if (!best) best = { blanks: new Set(), text: word };
+      used.add(best.text.toLowerCase());
+      byKey[u.key] = best;
+    });
+    const out = {};
+    words.forEach(w => { const b = byKey[normWord(w.word)]; out[w.id] = { blanks: b.blanks, text: b.text, word: w.word.replace(/\s+/g, ' ').trim() }; });
+    return out;
+  }
+
+  window.FamilyWords = { FB_URL, TEACHER_UID, KIDS, firebase, currentUser, toLessons, loadLessons, optionsHTML, latestLesson, wordKey, natural, wordsFor, labelFor, examPool, start, esc, posAbbr, multiPosWords, blankMasks };
 })();
