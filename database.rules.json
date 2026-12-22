@@ -194,6 +194,78 @@
         "$other": { ".validate": false }
       }
     },
+    "goldenbell": {
+      "$cls": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        ".validate": "$cls.matches(/^c[1-9]$/)",
+        "state": {
+          ".validate": "newData.hasChildren(['phase', 'rid', 'round', 'updated'])",
+          "phase":   { ".validate": "newData.val() === 'lobby' || newData.val() === 'question' || newData.val() === 'reveal' || newData.val() === 'end'" },
+          "rid":     { ".validate": "newData.isString() && newData.val().matches(/^r[0-9]{1,4}$/)" },
+          "round":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+          "total":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+          "qi":      { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+          "order":   { ".validate": "newData.isString() && newData.val().length <= 4000 && newData.val().matches(/^[0-9,]*$/)" },
+          "kind":    { ".validate": "newData.isString() && newData.val().length <= 20" },
+          "text":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 200" },
+          "choices": {
+            "$i": { ".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 80" }
+          },
+          "lim":     { ".validate": "newData.isNumber() && newData.val() >= 3 && newData.val() <= 60" },
+          "startAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "endsAt":  { ".validate": "newData.isNumber() && newData.val() > newData.parent().child('startAt').val() && newData.val() <= newData.parent().child('startAt').val() + 60000" },
+          "correct": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+          "stats": {
+            "allWrong": { ".validate": "newData.isBoolean()" },
+            "$k": { ".validate": "$k.matches(/^(c[0-3]|none|out|alive)$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" }
+          },
+          "rv":      { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+          "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$other":  { ".validate": false }
+        },
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "newData.hasChildren(['num', 'name', 'alive', 'joined'])",
+            "num":    { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
+            "name":   { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+            "alive":  { ".validate": "newData.isBoolean() && (auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' || (data.exists() ? newData.val() === data.val() : (newData.val() === false || !root.child('goldenbell').child($cls).child('state').exists() || root.child('goldenbell').child($cls).child('state').child('phase').val() === 'lobby')))" },
+            "joined": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "out":    { ".validate": "newData.isNumber() && (auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' || newData.val() === data.val())" },
+            "rev":    { ".validate": "newData.isNumber() && (auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' || newData.val() === data.val())" },
+            "$other": { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "goldenbellAns": {
+      "$cls": {
+        ".read": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        "$rid": {
+          "$uid": {
+            ".read": "auth != null && auth.uid === $uid",
+            ".write": "auth != null && auth.uid === $uid && !data.exists() && newData.exists()",
+            ".validate": "newData.hasChildren(['c', 't']) && $cls.matches(/^c[1-9]$/) && root.child('goldenbell').child($cls).child('state').child('rid').val() === $rid && root.child('goldenbell').child($cls).child('state').child('phase').val() === 'question' && root.child('goldenbell').child($cls).child('players').child($uid).child('alive').val() === true && now >= root.child('goldenbell').child($cls).child('state').child('startAt').val() - 1000 && now <= root.child('goldenbell').child($cls).child('state').child('endsAt').val() + 2000",
+            "c": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+            "t": { ".validate": "newData.val() === now" },
+            "$other": { ".validate": false }
+          }
+        }
+      }
+    },
+    "goldenbellKey": {
+      "$cls": {
+        ".read": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        ".validate": "$cls.matches(/^c[1-9]$/) && newData.hasChildren(['rid', 'c'])",
+        "rid": { ".validate": "newData.isString() && newData.val().matches(/^r[0-9]{1,4}$/)" },
+        "c":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 3" },
+        "$other": { ".validate": false }
+      }
+    },
     "family": {
       ".read": "auth != null",
       ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
