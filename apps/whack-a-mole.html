@@ -116,18 +116,26 @@ const HARD_WORDS = [
 ];
 
 // 5) 단계 설정 — 위에서부터 1단계, 2단계 …
-//    한 문제마다 정답 1마리 + 오답 여러 마리가 무작위 구멍에서, 무작위 순서·간격으로 튀어나와요 (정답은 절대 맨 처음에 안 나와요)
-//    moles: 한 문제에 나오는 단어 두더지 수 (정답 포함, 4~8)    hard: 어려운 단어가 문제로 나올 확률 (0.1 = 10%)
-//    gap: 두더지가 하나씩 나오는 간격의 최댓값(초)    show: 마지막 두더지가 나온 뒤 모두 함께 나와 있는 시간(초) — 작을수록 빨라요
-//    bomb: 폭탄 두더지가 함께 나올 확률    goal: 다음 단계로 가려면 이 단계에서 맞힐 단어 수 (마지막 단계는 0)
+//    한글 뜻 하나가 question초 동안 유지되고, 그동안 두더지가 구멍에서 하나씩 올라왔다가 내려가요.
+//    정답 두더지는 자리를 바꿔 가며 여러 번 올라와요 (맨 처음 올라오는 두더지는 절대 정답이 아니에요).
+//    question: 한 문제 시간(초)                   stay: 두더지가 머무는 시간 [최소, 최대](초) — 1초보다 짧게 하지 마세요
+//    every: 다음 두더지가 올라오는 간격 [최소, 최대](초)   upMax: 동시에 올라와 있을 수 있는 두더지 수 (최대 9)
+//    words: 한 문제에 쓰는 단어 수 (정답 1 + 오답, 4~8)    hard: 어려운 단어가 문제로 나올 확률 (0.1 = 10%)
+//    bomb: 오답 대신 폭탄 두더지가 올라올 확률            goal: 다음 단계로 가려면 이 단계에서 맞힐 단어 수 (마지막 단계는 0)
 const LEVELS = [
-  { moles: 4, hard: 0.10, gap: 0.35, show: 3.4, bomb: 0.05, goal: 4 },
-  { moles: 4, hard: 0.20, gap: 0.32, show: 3.1, bomb: 0.08, goal: 5 },
-  { moles: 5, hard: 0.30, gap: 0.30, show: 2.9, bomb: 0.10, goal: 5 },
-  { moles: 5, hard: 0.40, gap: 0.27, show: 2.6, bomb: 0.12, goal: 6 },
-  { moles: 6, hard: 0.50, gap: 0.24, show: 2.4, bomb: 0.14, goal: 6 },
-  { moles: 6, hard: 0.60, gap: 0.20, show: 2.2, bomb: 0.15, goal: 0 },
+  { question: 10,  stay: [2.0, 2.5], every: [0.8, 1.25], upMax: 3, words: 4, hard: 0.10, bomb: 0.05, goal: 4 },
+  { question: 9.5, stay: [1.9, 2.3], every: [0.75, 1.2], upMax: 3, words: 4, hard: 0.20, bomb: 0.07, goal: 5 },
+  { question: 9,   stay: [1.7, 2.1], every: [0.7, 1.1],  upMax: 3, words: 5, hard: 0.30, bomb: 0.08, goal: 5 },
+  { question: 8.5, stay: [1.5, 1.9], every: [0.6, 1.0],  upMax: 3, words: 5, hard: 0.40, bomb: 0.10, goal: 6 },
+  { question: 8,   stay: [1.3, 1.7], every: [0.55, 0.9], upMax: 3, words: 6, hard: 0.50, bomb: 0.10, goal: 6 },
+  { question: 7.5, stay: [1.1, 1.5], every: [0.5, 0.8],  upMax: 3, words: 6, hard: 0.60, bomb: 0.12, goal: 0 },
 ];
+// 정답 두더지가 한 문제 동안 올라오는 횟수 [최소, 최대]  ·  정답 두더지 사이에 오답이 몇 번 끼는지 [최소, 최대]
+const CORRECT_POPS = [2, 4];
+const CORRECT_SPACING = [1, 3];
+// 시간 안에 못 맞히면 정답을 보여 주는 시간(초)  ·  문제와 문제 사이 쉬는 시간(초)
+const ANSWER_SHOW = 1.8;
+const REST = 0.5;
 
 // 6) 점수 — 정답 = BASE × 콤보 배수 (도전 두더지는 × HARD_MULT)
 //    오답: WRONG점 감점, 도전 두더지 오답: HARD_WRONG점 감점 (점수는 0 아래로 내려가지 않아요)
@@ -135,10 +143,8 @@ const LEVELS = [
 const SCORE = { BASE: 10, HARD_MULT: 3, WRONG: 5, HARD_WRONG: 2, BOMB_SEC: 3 };
 // 콤보 배수: 연속으로 맞힌 수가 at 이상이면 x배
 const COMBO_STEPS = [{ at: 3, x: 1.5 }, { at: 6, x: 2 }, { at: 10, x: 3 }];
-// 정답을 못 누르고 이만큼 두더지가 숨어 버리면 '놓친 단어'로 넘어가요 (그 전에는 같은 문제를 새로 섞어서 다시 내요)
-const ESCAPES = 2;
-// 한 판이 끝나고 다음 두더지들이 나올 때까지 쉬는 시간(초)
-const REST = 0.45;
+
+
 
 // 7) 별명에 쓸 수 없는 말 (타자 게임과 같아요 — 띄어쓰기·숫자·기호를 끼워 넣어도 찾아내요)
 const BLOCKED_WORDS = [
@@ -273,6 +279,9 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   .prompt .k { font-family: var(--ko); font-size: clamp(1.9rem, 9vw, 2.6rem); line-height: 1.15; }
   .prompt .k.swap { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
   .prompt.hard { background: linear-gradient(90deg, transparent 30px, #f7a7ab 30px, #f7a7ab 32px, transparent 32px), #fff8d9; box-shadow: 0 4px 0 #f1d27a, inset 0 0 0 2px #e8b931; }
+  .qbar { position: absolute; left: 44px; right: 14px; bottom: 6px; height: 5px; border-radius: 4px; background: var(--rule-soft); overflow: hidden; }
+  .qbar i { position: absolute; inset: 0; background: var(--ink-soft); transform-origin: left; border-radius: 4px; }
+  .qbar.low i { background: var(--red); }
   .prompt .badge { display: none; font-family: var(--ko); font-size: .85rem; background: #ffc928; color: #4d3800; border-radius: 999px; padding: 0 10px; }
   .prompt.hard .badge { display: inline-block; }
   @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
@@ -285,9 +294,11 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   .mwrap { position: absolute; left: 0; right: 0; top: 0; bottom: 12%; overflow: hidden; border-radius: 0 0 45% 45% / 0 0 14% 14%; }
   .mole {
     position: absolute; left: 0; right: 0; bottom: 0; height: 100%; padding: 0; border: 0; background: none; cursor: pointer;
-    transform: translateY(108%); transition: transform .16s ease-out; touch-action: manipulation; -webkit-touch-callout: none;
+    transform: translateY(108%); transition: transform .2s cubic-bezier(.5, 0, .9, .5); touch-action: manipulation; -webkit-touch-callout: none;
   }
-  .hole.up .mole { transform: translateY(0); transition-timing-function: cubic-bezier(.3, 1.4, .6, 1); }
+  .hole.up .mole { transform: translateY(0); transition: transform .32s cubic-bezier(.25, 1.5, .55, 1); }
+  .hole.reveal .sign { background: var(--ok-bg); border-color: var(--ok); box-shadow: 0 3px 0 var(--ok); }
+  .hole.reveal .mole { animation: hot .8s ease-in-out infinite; }
   .mole svg { position: absolute; left: 50%; bottom: 25%; width: min(88%, 140px); transform: translateX(-50%); overflow: visible; }
   .mole .helmet { display: none; }
   .hole.hard .mole .helmet { display: inline; }
@@ -322,7 +333,7 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   @keyframes spark { to { transform: translate(var(--dx), var(--dy)) scale(.2); opacity: 0; } }
   .center-msg { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); z-index: 6; pointer-events: none; text-align: center; white-space: nowrap;
     font-size: clamp(2rem, 10vw, 3.6rem); background: rgba(255,255,255,.88); border-radius: 18px; padding: 0 18px; animation: cpop .45s cubic-bezier(.3, 1.6, .5, 1); }
-  .center-msg small { display: block; font-family: var(--ko); font-weight: 400; font-size: .34em; color: var(--ink-soft); line-height: 1.5; padding-bottom: 6px; }
+  .center-msg small { display: block; font-family: var(--ko); font-weight: 400; font-size: .4em; color: var(--ink-soft); line-height: 1.5; padding-bottom: 6px; }
   @keyframes cpop { from { transform: translate(-50%, -50%) scale(.5); opacity: 0; } }
   .overlay { position: absolute; inset: 0; z-index: 8; display: grid; place-items: center; background: rgba(242, 247, 255, .9); text-align: center; font-family: var(--ko); border-radius: 22px; }
   .overlay h2 { font-family: var(--font); font-size: 2.6rem; margin: 0; }
@@ -435,6 +446,7 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
     <div class="tinfo"><span>남은 시간 <b id="hTime">60</b>초 <span id="hMinus"></span></span><span id="hCombo" class="combo ko"></span><span id="hHits">맞힌 단어 0</span></div>
     <div id="prompt" class="prompt" aria-live="polite">
       <div><span class="lab">이 뜻의 영어 단어는?</span> <span class="badge">🪖 도전 단어 · 점수 x3</span><div class="k" id="pK">…</div></div>
+      <span class="qbar" aria-hidden="true"><i id="qFill"></i></span>
     </div>
     <div id="board" class="board"></div>
   </div>
@@ -799,20 +811,21 @@ for (let i = 0; i < 9; i++) {
   board.appendChild(h);
   const o = { el: h, mole, sign: h.querySelector('.sign'), state: 'empty', w: '', kind: 'normal', correct: false };
   H.push(o);
-  mole.addEventListener('pointerdown', e => { e.preventDefault(); tap(o); });
+  // 올라오는 중이어도 맞힐 수 있게 구멍 칸 전체를 눌러도 돼요
+  h.addEventListener('pointerdown', e => { if (o.state !== 'up') return; e.preventDefault(); tap(o); });
 }
 // 키보드: 숫자 1~9 (아래 줄이 1·2·3, 숫자 키패드와 같은 배치)
 const KEYPAD = [6, 7, 8, 3, 4, 5, 0, 1, 2];
 
 const G = { on: false, paused: false, t: 0, left: GAME_SECONDS, score: 0, level: 1, lvHits: 0, hits: 0, taps: 0, combo: 0, maxCombo: 0,
-            target: null, escapes: 0, round: null, nextRoundAt: 0, recent: [], review: new Map(), last: 0, raf: 0, lastSec: -1 };
+            target: null, q: null, nextQAt: 0, recent: [], review: new Map(), last: 0, raf: 0, lastSec: -1 };
 const lv = () => LEVELS[Math.min(G.level, LEVELS.length) - 1];
 const comboX = c => COMBO_STEPS.reduce((x, s) => (c >= s.at ? s.x : x), 1);
 
 function startGame() {
   show('game');
   Object.assign(G, { on: true, paused: false, t: 0, left: GAME_SECONDS, score: 0, level: 1, lvHits: 0, hits: 0, taps: 0, combo: 0, maxCombo: 0,
-    target: null, escapes: 0, round: null, nextRoundAt: .9, recent: [], review: new Map(), last: performance.now(), lastSec: -1 });
+    target: null, q: null, nextQAt: .9, recent: [], review: new Map(), last: performance.now(), lastSec: -1 });
   H.forEach(h => { h.state = 'empty'; h.el.className = 'hole'; });
   board.querySelectorAll('.overlay, .center-msg, .fx, .spark').forEach(e => e.remove());
   Sound.setTempo(1); Sound.startMusic();
@@ -844,12 +857,21 @@ function step(dt) {
   $('timebar').classList.toggle('warn', left <= 10);
   if (sec !== G.lastSec) { G.lastSec = sec; $('hTime').textContent = sec; if (sec <= 5 && sec > 0) Sound.tick(); }
   if (G.left <= 0) { gameOver(); return; }
-  // 한 문제 = 한 판: 정해 둔 순서와 시간에 맞춰 두더지가 나오고, 시간이 되면 모두 들어가요
-  const R = G.round;
-  if (R) {
-    if (!R.solved) R.items.forEach(it => { if (!it.shown && G.t >= R.start + it.at) { it.shown = true; showMole(it); } });
-    if (G.t >= R.start + R.end) endRound();
-  } else if (G.t >= G.nextRoundAt) startRound();
+  // 한 문제: 정해 둔 시간표대로 두더지가 하나씩 올라왔다가 내려가요
+  const Q = G.q;
+  if (Q) {
+    const qt = G.t - Q.start;
+    if (!Q.done) {
+      Q.pops.forEach(p => {
+        if (!p.shown && qt >= p.at) { p.shown = true; showMole(p); }
+        if (p.shown && !p.gone && qt >= p.at + p.stay) { p.gone = true; if (H[p.hole].pop === p) hide(H[p.hole]); }
+      });
+      const rest = Math.max(0, 1 - qt / Q.end);
+      $('qFill').style.transform = `scaleX(${rest})`;
+      $('qFill').parentElement.classList.toggle('low', rest < .3);
+      if (qt >= Q.end) timeUp();
+    } else if (Q.timeout && G.t >= Q.nextAt) newTarget();
+  } else if (G.t >= G.nextQAt) startQuestion();
 }
 // 새 문제(한글 뜻): 단계가 오를수록 어려운 단어가 더 자주 나와요
 function newTarget() {
@@ -859,17 +881,17 @@ function newTarget() {
   if (!pool.length) pool = useHard ? HARD : BASIC;
   G.target = pool[Math.floor(Math.random() * pool.length)];
   G.recent.push(G.target.w); if (G.recent.length > Math.min(12, BASIC.length - 1)) G.recent.shift();
-  G.escapes = 0;
   const pk = $('pK');
   pk.textContent = G.target.k; pk.classList.remove('swap'); void pk.offsetWidth; pk.classList.add('swap');
   $('prompt').classList.toggle('hard', G.target.hard);
+  $('qFill').style.transform = 'scaleX(1)'; $('qFill').parentElement.classList.remove('low');
   // 앞 문제의 두더지는 모두 들어가요
-  G.round = null;
-  H.forEach(h => { if (h.state === 'up') hide(h); });
-  G.nextRoundAt = Math.max(G.nextRoundAt, G.t + REST);
+  G.q = null;
+  H.forEach(h => { if (h.state === 'up' || h.state === 'hit') hide(h); });
+  G.nextQAt = Math.max(G.nextQAt, G.t + REST);
 }
 
-/* ---- 한 판 만들기 (화면과 상관없는 순수 함수라서 테스트로 확인할 수 있어요) ---- */
+/* ---- 한 문제의 시간표 만들기 (화면과 상관없는 순수 함수라서 테스트로 확인할 수 있어요) ---- */
 const shuffle = (a, rnd = Math.random) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const meaningParts = k => String(k).split(/[\s,·/()]+/).filter(Boolean);
 // 오답 고르기: ① 준비한 헷갈리는 단어(철자·뜻 비슷) → 모자라면 ② 같은 단어 목록의 다른 단어 → ③ 다른 목록
@@ -891,51 +913,99 @@ function pickDistractors(tg, need, rnd = Math.random) {
   take((tg.hard ? BASIC : HARD).map(d => d.w), true);
   return out;
 }
-// 순서: 정답은 2번째~마지막 중 무작위 자리 (맨 처음은 절대 아님) · 구멍: 9개 중 무작위 · 간격: 무작위
-function buildRound(tg, L, rnd = Math.random) {
-  const n = Math.max(4, Math.min(8, L.moles | 0));
-  const wrong = pickDistractors(tg, n - 1, rnd);
+const between = ([a, b], rnd) => a + (b - a) * rnd();
+const ri = ([a, b], rnd) => a + Math.floor(rnd() * (b - a + 1));
+// 시간표: 두더지마다 올라오는 시각·머무는 시간·구멍이 모두 무작위예요.
+//   · 맨 처음 두더지는 늘 오답 · 정답은 오답 1~3마리마다 다른 구멍에서 다시 올라와요 · 오답은 모두 한 번 이상 나와요
+//   · 동시에 올라와 있는 두더지는 upMax마리까지 · 한 구멍에는 한 마리만
+function buildQuestion(tg, L, rnd = Math.random) {
+  // 조건(정답 CORRECT_POPS[0]번 이상, 오답이 모두 한 번 이상)을 지키는 시간표가 나올 때까지 다시 만들어요
+  let best = null;
+  for (let i = 0; i < 40; i++) {
+    const q = scheduleOnce(tg, L, rnd);
+    if (q.ok) return q;
+    if (!best || q.score > best.score) best = q;
+  }
+  return best;
+}
+function scheduleOnce(tg, L, rnd) {
+  const nWords = Math.max(4, Math.min(8, L.words | 0)), upMax = Math.max(1, Math.min(9, L.upMax | 0));
+  const stay = [Math.max(1, L.stay[0]), Math.max(1, L.stay[0], L.stay[1])];
+  const wrong = pickDistractors(tg, nWords - 1, rnd);
   const kind = tg.hard ? 'hard' : 'normal';
-  const seq = wrong.map(w => ({ w, correct: false, kind }));
-  const pos = 1 + Math.floor(rnd() * seq.length);          // 1 … 오답 수  →  절대 0(맨 처음)이 아니에요
-  seq.splice(pos, 0, { w: tg.w, correct: true, kind });
-  if (rnd() < L.bomb && seq.length < 9) seq.splice(Math.floor(rnd() * (seq.length + 1)), 0, { w: '💣 BOMB', correct: false, kind: 'bomb' });
-  const holes = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8], rnd);
-  let at = 0;
-  const items = seq.map((it, i) => { if (i) at += L.gap * (.35 + .65 * rnd()); return { ...it, hole: holes[i], at }; });
-  return { items, end: at + L.show };
+  const pops = [];
+  let t = .25 + rnd() * .35, deck = [], nCorrect = 0, untilCorrect = ri(CORRECT_SPACING, rnd), lastCorrectHole = -1;
+  const unseen = new Set(wrong);
+  while (true) {
+    // 동시에 upMax마리가 넘지 않게: 꽉 차 있으면 먼저 들어가는 두더지를 기다려요
+    let active = pops.filter(p => p.at + p.stay > t);
+    while (active.length >= upMax) { t = Math.min(...active.map(p => p.at + p.stay)) + .05 + rnd() * .2; active = pops.filter(p => p.at + p.stay > t); }
+    const left = L.question - t;
+    if (left < stay[0] + .05) break;                                 // 끝까지 다 머물 시간이 없으면 그만 올라와요
+    const correctUp = active.some(p => p.correct);
+    const mustCorrect = nCorrect < CORRECT_POPS[0] && left < (CORRECT_POPS[0] - nCorrect) * (stay[0] + .6) + 1;   // 정답이 모자라면 꼭 나와요
+    let it;
+    if (pops.length > 0 && !correctUp && (untilCorrect <= 0 || mustCorrect) && nCorrect < CORRECT_POPS[1]) {
+      it = { w: tg.w, correct: true, kind };
+      nCorrect++; untilCorrect = ri(CORRECT_SPACING, rnd);
+    } else {
+      if (rnd() < L.bomb && pops.length > 0 && !unseen.size) it = { w: '💣 BOMB', correct: false, kind: 'bomb' };
+      else {
+        if (!deck.length) deck = shuffle(wrong, rnd);
+        // 아직 안 나온 오답을 먼저
+        let w = deck.find(x => unseen.has(x)) || deck[0];
+        deck.splice(deck.indexOf(w), 1); unseen.delete(w);
+        it = { w, correct: false, kind };
+      }
+      untilCorrect--;
+    }
+    // 구멍: 비어 있고(들어가는 중인 것도 피해요), 정답은 앞에 나온 자리와 다른 곳
+    const busy = new Set(pops.filter(p => p.at + p.stay + .35 > t).map(p => p.hole));
+    let free = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(h => !busy.has(h) && !(it.correct && h === lastCorrectHole));
+    if (!free.length) free = [0, 1, 2, 3, 4, 5, 6, 7, 8].filter(h => !busy.has(h));
+    const hole = free[Math.floor(rnd() * free.length)];
+    if (it.correct) lastCorrectHole = hole;
+    const st = Math.min(between(stay, rnd), left);                   // 늘 stay[0]초 이상 머물러요
+    pops.push({ ...it, hole, at: t, stay: st });
+    t += between(L.every, rnd);
+  }
+  const ok = nCorrect >= CORRECT_POPS[0] && !unseen.size;
+  return { words: [tg.w, ...wrong], pops, end: L.question, ok, score: Math.min(nCorrect, CORRECT_POPS[0]) * 10 - unseen.size };
 }
-function startRound() {
-  G.round = { ...buildRound(G.target, lv()), start: G.t, solved: false };
+function startQuestion() {
+  G.q = { ...buildQuestion(G.target, lv()), start: G.t, done: false };
 }
-function showMole(it) {
-  const h = H[it.hole];
-  h.w = it.w; h.kind = it.kind; h.correct = it.correct; h.state = 'up';
-  h.sign.textContent = it.w;
-  const len = it.w.length;
-  h.sign.style.setProperty('--fs', it.kind === 'bomb' ? .9 : len <= 5 ? 1 : len <= 7 ? .88 : len <= 9 ? .76 : len <= 11 ? .66 : .58);
-  h.el.className = 'hole' + (it.kind === 'hard' ? ' hard' : it.kind === 'bomb' ? ' bomb' : '');
+function showMole(p) {
+  const h = H[p.hole];
+  h.pop = p; h.w = p.w; h.kind = p.kind; h.correct = p.correct; h.state = 'up';
+  h.sign.textContent = p.w;
+  const len = p.w.length;
+  h.sign.style.setProperty('--fs', p.kind === 'bomb' ? .9 : len <= 5 ? 1 : len <= 7 ? .88 : len <= 9 ? .76 : len <= 11 ? .66 : .58);
+  h.el.className = 'hole' + (p.kind === 'hard' ? ' hard' : p.kind === 'bomb' ? ' bomb' : '');
   void h.el.offsetWidth;
   h.el.classList.add('up');
   Sound.up();
 }
-function endRound() {
-  const R = G.round;
-  G.round = null;
+// 시간 안에 못 맞혔어요 → 정답 두더지를 잠깐 보여 주고 다음 문제로
+function timeUp() {
+  const Q = G.q;
+  Q.done = true; Q.timeout = true; Q.nextAt = G.t + ANSWER_SHOW;
   H.forEach(h => { if (h.state === 'up') hide(h); });
-  if (!R || R.solved || !G.on) return;
-  G.escapes++;
-  if (G.escapes >= ESCAPES) {          // 정답 두더지를 놓쳤어요 → 다시 볼 단어, 다음 문제
-    addReview(G.target, null);
-    G.combo = 0; hud();
-    centerMsg('놓쳤어요', `${G.target.k} = ${G.target.w}`, 1000);
-    newTarget();
-  } else G.nextRoundAt = G.t + REST;    // 같은 문제를 새로 섞어서 한 번 더
+  addReview(G.target, null);
+  G.combo = 0; hud();
+  Sound.bad();
+  centerMsg('시간 끝!', `정답: ${G.target.w} (${G.target.k})`, ANSWER_SHOW * 1000);
+  setTimeout(() => {
+    if (G.q !== Q || !G.on) return;
+    const h = H[[0, 1, 2, 6, 7, 8].find(i => H[i].state === 'empty') ?? 7];   // 가운데 글자를 가리지 않는 줄에
+    showMole({ w: G.target.w, correct: false, kind: G.target.hard ? 'hard' : 'normal', hole: H.indexOf(h) });
+    h.state = 'hit'; h.el.classList.add('reveal');
+  }, 250);
 }
 function hide(h) {
   if (h.state !== 'up' && h.state !== 'hit') return;
-  h.state = 'down'; h.el.classList.remove('up');
-  setTimeout(() => { if (h.state === 'down') { h.state = 'empty'; h.el.className = 'hole'; } }, 220);
+  h.state = 'down'; h.pop = null; h.el.classList.remove('up');
+  setTimeout(() => { if (h.state === 'down') { h.state = 'empty'; h.el.className = 'hole'; } }, 240);
 }
 function addReview(d, picked) {
   const key = norm(d.w);
@@ -960,7 +1030,7 @@ function tap(h) {
   }
   G.taps++;
   if (h.correct && norm(h.w) === norm(G.target.w)) {
-    if (G.round) G.round.solved = true;
+    if (G.q) G.q.done = true;
     G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.hits++; G.lvHits++;
     const pts = Math.round(SCORE.BASE * comboX(G.combo) * (G.target.hard ? SCORE.HARD_MULT : 1));
     G.score += pts;
@@ -972,7 +1042,7 @@ function tap(h) {
     if (L.goal && G.lvHits >= L.goal && G.level < LEVELS.length) {
       G.level++; G.lvHits = 0;
       Sound.level(); Sound.setTempo(G.level);
-      centerMsg(`Level ${G.level}`, `두더지 ${Math.max(4, Math.min(8, lv().moles))}마리 · 도전 ${Math.round(lv().hard * 100)}% · 더 빨라져요!`, 1200);
+      centerMsg(`Level ${G.level}`, `문제 ${lv().question}초 · 도전 ${Math.round(lv().hard * 100)}% · 더 빨라져요!`, 1200);
     }
     hud();
     setTimeout(() => hide(h), 260);
