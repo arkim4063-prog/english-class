@@ -376,6 +376,54 @@
         "$other": { ".validate": false }
       }
     },
+    "monster": {
+      "$cls": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",
+        ".validate": "$cls.matches(/^c[1-9]$/)",
+        "players": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.hasChildren(['num', 'name', 'stage', 'best', 'plays', 'updated']) && (auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' || !data.exists() || newData.child('stage').val() > data.child('stage').val() || (newData.child('stage').val() === data.child('stage').val() && newData.child('best').val() >= data.child('best').val()))",
+            "num":     { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
+            "name":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+            "stage":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+            "best":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+            "words":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "plays":   { ".validate": "newData.isNumber() && ((auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' && newData.val() >= 0) || (!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))" },
+            "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other":  { ".validate": false }
+          }
+        },
+        "raid": {
+          ".validate": "newData.hasChildren(['rid', 'phase', 'hp', 'sec', 'updated'])",
+          "rid":     { ".validate": "newData.isString() && newData.val().matches(/^r[0-9a-z]{1,16}$/)" },
+          "phase":   { ".validate": "newData.val() === 'lobby' || newData.val() === 'fight' || newData.val() === 'win' || newData.val() === 'end'" },
+          "hp":      { ".validate": "newData.isNumber() && newData.val() >= 100 && newData.val() <= 1000000" },
+          "sec":     { ".validate": "newData.isNumber() && newData.val() >= 30 && newData.val() <= 1800" },
+          "startAt": { ".validate": "newData.isNumber() && newData.val() <= now + 60000" },
+          "endsAt":  { ".validate": "newData.isNumber() && newData.val() > newData.parent().child('startAt').val() && newData.val() <= newData.parent().child('startAt').val() + 1800000" },
+          "winAt":   { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+          "$other":  { ".validate": false }
+        },
+        "raidDmg": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.hasChildren(['rid', 'num', 'name', 'group', 'dmg', 'hits', 'updated']) && newData.child('rid').val() === root.child('monster').child($cls).child('raid').child('rid').val() && (((root.child('monster').child($cls).child('raid').child('phase').val() === 'lobby' || root.child('monster').child($cls).child('raid').child('phase').val() === 'fight') && newData.child('dmg').val() === 0 && (!data.exists() || data.child('rid').val() !== newData.child('rid').val() || data.child('dmg').val() === 0)) || ((root.child('monster').child($cls).child('raid').child('phase').val() === 'fight' || root.child('monster').child($cls).child('raid').child('phase').val() === 'win') && now >= root.child('monster').child($cls).child('raid').child('startAt').val() && now <= root.child('monster').child($cls).child('raid').child('endsAt').val() + 5000))",
+            "rid":     { ".validate": "newData.isString()" },
+            "num":     { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
+            "name":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+            "group":   { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 10" },
+            "dmg":     { ".validate": "newData.isNumber() && newData.val() >= 0 && ((!data.exists() || data.parent().child('rid').val() !== newData.parent().child('rid').val()) ? newData.val() <= 400 : (newData.val() >= data.val() && newData.val() <= data.val() + 400))" },
+            "hits":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "updated": { ".validate": "newData.isNumber() && newData.val() <= now && (!data.exists() || newData.val() >= data.val() + 800)" },
+            "$other":  { ".validate": false }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
     "family": {
       ".read": "auth != null",
       ".write": "auth != null && auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2'",

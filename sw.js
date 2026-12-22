@@ -6,11 +6,11 @@
  * - Firebase(랭킹), GitHub API, QR 라이브러리 같은 바깥 서비스는 건드리지 않아요.
  * 파일을 바꿨는데 휴대폰에 옛 그림이 보이면 아래 VERSION 숫자를 올려 주세요.
  */
-const VERSION = 'v1.14.0';
+const VERSION = 'v1.15.0';
 const CACHE = 'english-class-' + VERSION;
 const CORE = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
-  'apps/typing-game.html', 'apps/frindle-quiz.html', 'apps/goldenbell.html', 'apps/word-rain.html', 'apps/whack-a-mole.html',
+  'apps/typing-game.html', 'apps/frindle-quiz.html', 'apps/goldenbell.html', 'apps/word-rain.html', 'apps/whack-a-mole.html', 'apps/monster-battle.html',
   'guide/student.html', 'guide/teacher.html',
   'assets/site.js', 'assets/icons/site.svg', 'assets/icons/typing.svg', 'assets/icons/quiz.svg',
   'assets/icons/icon-192.png', 'assets/icons/favicon-32.png'
