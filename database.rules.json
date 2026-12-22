@@ -395,6 +395,34 @@
             "$other":  { ".validate": false }
           }
         },
+        "playersEasy": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.hasChildren(['num', 'name', 'stage', 'best', 'plays', 'updated']) && (auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' || !data.exists() || newData.child('stage').val() > data.child('stage').val() || (newData.child('stage').val() === data.child('stage').val() && newData.child('best').val() >= data.child('best').val()))",
+            "num":     { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
+            "name":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+            "stage":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+            "best":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+            "words":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "plays":   { ".validate": "newData.isNumber() && ((auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' && newData.val() >= 0) || (!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))" },
+            "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other":  { ".validate": false }
+          }
+        },
+        "playersHard": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid && newData.exists()",
+            ".validate": "newData.hasChildren(['num', 'name', 'stage', 'best', 'plays', 'updated']) && (auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' || !data.exists() || newData.child('stage').val() > data.child('stage').val() || (newData.child('stage').val() === data.child('stage').val() && newData.child('best').val() >= data.child('best').val()))",
+            "num":     { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 40" },
+            "name":    { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 10" },
+            "stage":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 999" },
+            "best":    { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000000" },
+            "words":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000" },
+            "plays":   { ".validate": "newData.isNumber() && ((auth.uid === 'VtpuyjXbMoUugDeyzkoxSY1EQQr2' && newData.val() >= 0) || (!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))" },
+            "updated": { ".validate": "newData.isNumber() && newData.val() <= now" },
+            "$other":  { ".validate": false }
+          }
+        },
         "raid": {
           ".validate": "newData.hasChildren(['rid', 'phase', 'hp', 'sec', 'updated'])",
           "rid":     { ".validate": "newData.isString() && newData.val().matches(/^r[0-9a-z]{1,16}$/)" },
