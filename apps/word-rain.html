@@ -94,7 +94,14 @@ const ICE = { rate: 0.06, sec: 5, slow: 0.3 };      // 얼음 단어: sec초 동
 // 7) 하트 수
 const HEARTS = 3;
 
-// 8) 별명에 쓸 수 없는 말 (타자 게임과 같아요 — 띄어쓰기·숫자·기호를 끼워 넣어도 찾아내요)
+// 8) 1:1 배틀 — 같은 반 친구와 방 코드 4자리로 대결해요 (배틀 결과는 랭킹·최고 기록에 들어가지 않아요)
+//    seconds: 배틀 시간(초) — 먼저 하트를 다 잃으면 지고, 시간이 끝나면 점수로 승패
+//    startLevel: 시작 단계 · levelEvery: 몇 초마다 한 단계씩 오를지
+//    attackEvery: 콤보가 이만큼 쌓일 때마다 상대에게 공격 · attackWords: 한 번에 보내는 공격 단어 수
+//    doneMin / staleMin: 끝난 방은 doneMin분, 오래된 방은 staleMin분 뒤에 지워요 (보안 규칙과 같은 값이에요. 바꾸면 규칙도 바꿔 주세요)
+const DUEL = { seconds: 120, startLevel: 2, levelEvery: 20, attackEvery: 5, attackWords: 2, doneMin: 5, staleMin: 20 };
+
+// 9) 별명에 쓸 수 없는 말 (타자 게임과 같아요 — 띄어쓰기·숫자·기호를 끼워 넣어도 찾아내요)
 const BLOCKED_WORDS = [
   "씨발", "시발", "씨바", "시바", "씨빨", "ㅅㅂ", "ㅆㅂ", "ㅅㅃ", "씹", "병신", "븅신", "빙신", "ㅂㅅ", "좆", "존나", "졸라", "ㅈㄴ",
   "개새", "새끼", "섀끼", "쌔끼", "ㅅㄲ", "미친", "미쳤", "ㅁㅊ", "지랄", "ㅈㄹ", "꺼져", "닥쳐", "엿먹", "느금", "니애미", "니미",
@@ -322,6 +329,67 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   .modal .acts { margin: 0; justify-content: flex-end; }
   .toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 80; background: var(--ink-dark); color: #fff; padding: 10px 18px; border-radius: 999px; font-family: var(--ko); max-width: 90vw; text-align: center; }
 
+  /* ---- 1:1 배틀 ---- */
+  .duel-note { margin: 0 0 12px; font-family: var(--ko); color: var(--ink-soft); font-size: .95rem; }
+  .duel-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+  .duel-acts > .btn { flex: 1 1 150px; }
+  .duel-join { flex: 1 1 220px; display: flex; gap: 8px; }
+  .duel-join input { flex: 1; min-width: 0; font: inherit; font-size: 1.2rem; font-weight: 700; text-align: center; letter-spacing: .3em; border: 2px solid var(--rule); border-radius: 12px; padding: 6px 10px; color: var(--ink); }
+  .duel-join input:focus { outline: none; border-color: var(--ink); }
+  .linkbtn { background: none; border: 0; color: var(--ink-soft); text-decoration: underline; font-family: var(--ko); cursor: pointer; font-size: .95rem; }
+  .room-card { text-align: center; }
+  .room-code { display: block; font-family: var(--font); font-size: clamp(3rem, 15vw, 4.6rem); letter-spacing: .14em; line-height: 1.1; margin: 2px 0; }
+  .room-msg { margin: 6px 0 14px; font-family: var(--ko); color: var(--ink-soft); min-height: 1.5em; }
+  .room-msg.warn { color: var(--bad); }
+  .duel-vs { display: grid; grid-template-columns: 1fr auto 1fr; gap: 10px; align-items: stretch; margin-bottom: 16px; }
+  .duel-vs .vs { align-self: center; font-weight: 700; font-size: 1.3rem; color: var(--ink-soft); }
+  .dslot { border: 2px dashed var(--rule); border-radius: 16px; padding: 12px 8px; font-family: var(--ko); display: grid; place-items: center; min-height: 104px; line-height: 1.45; }
+  .dslot .who { font-size: .85rem; color: var(--ink-soft); }
+  .dslot .nm { font-size: 1.15rem; color: var(--ink); }
+  .dslot .rd { display: inline-block; margin-top: 4px; font-size: .9rem; border-radius: 999px; padding: 0 10px; background: var(--rule-soft); }
+  .dslot.ready { border-style: solid; border-color: var(--ok); background: var(--ok-bg); }
+  .dslot.ready .rd { background: var(--ok); color: #fff; }
+  .dslot.empty { color: var(--ink-soft); }
+  .dots::after { content: ""; animation: dots 1.4s steps(4) infinite; }
+  @keyframes dots { 0% { content: ""; } 25% { content: "."; } 50% { content: ".."; } 75% { content: "..."; } }
+  .duel-out { font-weight: 700; font-size: clamp(2.6rem, 12vw, 4rem); line-height: 1.1; margin: 6px 0 2px; }
+  .duel-out.win { color: var(--ok); } .duel-out.lose { color: var(--ink-soft); } .duel-out.draw, .duel-out.none { color: #b07d00; }
+  .duel-score { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 12px; }
+  .duel-score div { padding: 10px; border-radius: 14px; background: var(--desk); font-family: var(--ko); }
+  .duel-score b { display: block; font-family: var(--font); font-size: 2rem; }
+  .duel-score small { color: var(--ink-soft); }
+  .duel-score .w { box-shadow: inset 0 0 0 3px var(--ok); }
+  body:not(.in-duel) .duel-only { display: none !important; }
+  body.in-duel #koBtn ~ #pauseBtn { font-size: 1rem; }
+  .stat.time.warn { background: var(--bad-bg); color: var(--bad); }
+  .arena { flex: 1; min-height: 0; display: flex; gap: 10px; }
+  .arena #field { flex: 1; }
+  .opp { width: 190px; flex: none; align-self: flex-start; background: var(--paper); border-radius: 16px; padding: 12px; box-shadow: 0 3px 0 var(--rule-soft); font-family: var(--ko); text-align: center; border: 2px solid #ffd0b8; }
+  .opp .vs { font-family: var(--font); font-weight: 700; color: #b93a14; font-size: .9rem; }
+  .opp .nm { font-size: 1.05rem; margin: 2px 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .opp .hp { font-size: 1.3rem; letter-spacing: 1px; }
+  .opp .sc { font-family: var(--font); font-weight: 700; font-size: 1.8rem; line-height: 1.2; }
+  .opp .cb { color: #b93a14; min-height: 1.4em; }
+  .opp .st { font-size: .85rem; color: var(--ink-soft); }
+  .opp.off { opacity: .5; }
+  .opp.hit { animation: shake .45s; }
+  .word.atk { background: #fff0ee; border-color: #c0303a; box-shadow: 0 3px 0 #c0303a, 0 0 12px rgba(238, 75, 85, .55); }
+  .word.atk::before { content: "⚔️"; font-size: .85em; }
+  #game.shake .arena { animation: quake .5s; }
+  @keyframes quake { 15% { transform: translate(-6px, 3px) rotate(-.4deg); } 30% { transform: translate(6px, -3px) rotate(.4deg); } 45% { transform: translate(-5px, 2px); } 60% { transform: translate(4px, -2px); } 80% { transform: translate(-2px, 1px); } }
+  @media (max-width: 700px) {
+    .arena { flex-direction: column; gap: 6px; }
+    .opp { order: -1; width: auto; align-self: stretch; display: flex; align-items: center; gap: 8px; padding: 3px 10px; border-radius: 12px; text-align: left; }
+    .opp .vs { font-size: .8rem; }
+    .opp .nm { flex: 1; min-width: 0; margin: 0; font-size: .9rem; }
+    .opp .hp { font-size: .95rem; letter-spacing: 0; }
+    .opp .sc { font-size: 1.05rem; }
+    .opp .cb { min-height: 0; font-size: .85rem; white-space: nowrap; }
+    .opp .st { display: none; }
+    .duel-vs { grid-template-columns: 1fr; }
+    .duel-vs .vs { justify-self: center; }
+  }
+
   /* 휴대폰: 글자를 조금 작게 */
   @media (max-width: 600px) {
     .word { font-size: 1.2rem; padding: 2px 9px 4px; }
@@ -340,6 +408,11 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
     .game-in { padding: 6px 6px 0; }
   }
   .stat i.lab { font-style: normal; }
+  /* 휴대폰 배틀: 위 칸을 한 줄로 (단계는 숨기고, 내 콤보는 상대 줄 아래에) */
+  @media (max-width: 600px) {
+    body.in-duel .stat i.lab, body.in-duel #lvStat { display: none; }
+    body.in-duel .combo { top: 86px; }
+  }
   @media (max-width: 380px) { .stat i.lab { display: none; } #hLevel::before { content: "Lv"; font-size: .8em; } }
   @media (prefers-reduced-motion: reduce) {
     .rank li.up, .newrec, .center-msg, .hearts.hit { animation: none !important; }
@@ -366,6 +439,19 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
     <p id="startErr" class="err-text" role="alert"></p>
     <button id="startBtn" class="btn main" type="submit" style="min-height:56px;font-size:1.25rem">▶ 게임 시작 (Enter)</button>
   </form>
+  <section class="card" id="duelCard">
+    <h2>⚔️ 친구와 1:1 배틀</h2>
+    <p class="duel-note">「배틀 만들기」를 누르면 4자리 방 코드가 생겨요. <b class="hl">같은 반</b> 친구가 그 코드를 넣으면 같은 방에서 대결해요.
+      두 사람에게 같은 단어가 같은 속도로 떨어지고, 콤보 <b id="atkN">5</b>개마다 상대에게 공격 단어를 보내요. 배틀은 랭킹 기록에 영향이 없어요.</p>
+    <div class="duel-acts">
+      <button id="duelCreate" class="btn" type="button">배틀 만들기</button>
+      <div class="duel-join">
+        <input id="duelCode" type="text" inputmode="numeric" maxlength="4" placeholder="코드 4자리" autocomplete="off" aria-label="친구의 방 코드 4자리">
+        <button id="duelJoin" class="btn" type="button">입장</button>
+      </div>
+    </div>
+    <p id="duelErr" class="err-text" role="status"></p>
+  </section>
   <section class="card">
     <h2>이렇게 해요</h2>
     <ol class="how">
@@ -388,7 +474,8 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
     <div class="hud">
       <span id="hearts" class="hearts" aria-label="하트"></span>
       <span class="stat"><i class="lab">점수 </i><b id="hScore">0</b></span>
-      <span class="stat"><i class="lab">단계 </i><b id="hLevel">1</b></span>
+      <span class="stat" id="lvStat"><i class="lab">단계 </i><b id="hLevel">1</b></span>
+      <span class="stat duel-only time">⏱ <b id="hTime">2:00</b></span>
       <span id="hCombo" class="combo"></span>
       <span class="sp"></span>
       <button id="koBtn" class="icon-btn" type="button" title="한글 뜻 보기/숨기기">가</button>
@@ -396,7 +483,10 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
       <button class="icon-btn snd" type="button" title="소리 켜기/끄기"></button>
       <button id="pauseBtn" class="icon-btn" type="button" title="잠깐 멈춤 (Esc)">⏸</button>
     </div>
-    <div id="field" aria-hidden="true"></div>
+    <div class="arena">
+      <div id="field" aria-hidden="true"></div>
+      <aside id="oppPanel" class="opp duel-only" aria-live="polite"></aside>
+    </div>
   </div>
   <form id="typeForm" class="typebar" autocomplete="off">
     <div class="typebar-in">
@@ -435,6 +525,34 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   <section class="card">
     <h2 id="rRankTitle">🏆 TOP 10</h2>
     <ol id="rRank" class="rank"></ol>
+  </section>
+</main>
+
+<!-- ================= 1:1 배틀 방 ================= -->
+<main id="room" class="wrap" hidden>
+  <header class="sheet">
+    <h1 class="four-line title" style="font-size:clamp(2rem,9vw,3rem)">1:1 Battle ⚔️</h1>
+    <p class="ko" id="roomCls"></p>
+  </header>
+  <section class="card room-card">
+    <div class="muted ko">방 코드 <button type="button" class="linkbtn" id="dCopy">복사</button></div>
+    <b class="room-code" id="dCode">----</b>
+    <p id="dMsg" class="room-msg" role="status" aria-live="polite"></p>
+    <div id="dResult" hidden>
+      <div class="duel-out" id="dOut"></div>
+      <p class="ko muted" id="dWhy" style="margin:0 0 10px"></p>
+      <div class="duel-score" id="dScore"></div>
+      <p class="ko muted" style="font-size:.9rem;margin:0 0 12px">배틀 결과는 랭킹·최고 기록에 들어가지 않아요. 져도 기록이 깎이지 않아요.</p>
+    </div>
+    <div class="duel-vs"><div id="dMe" class="dslot"></div><span class="vs">VS</span><div id="dOpp" class="dslot"></div></div>
+    <div class="acts">
+      <button id="dReady" class="btn main" type="button">준비</button>
+      <button id="dLeave" class="btn" type="button">나가기</button>
+    </div>
+  </section>
+  <section class="card" id="dReviewCard" hidden>
+    <h2>📒 다시 볼 단어</h2>
+    <div id="dReview"></div>
   </section>
 </main>
 
@@ -506,7 +624,7 @@ function badName(n) {
 const showName = n => badName(n) ? '(가려진 별명)' : esc(n);
 let toastT = 0;
 function toast(msg, ms = 2600) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms); }
-function show(id) { ['home', 'game', 'result', 'tv'].forEach(s => { $(s).hidden = s !== id; }); document.body.classList.toggle('playing', id === 'game'); scrollTo(0, 0); }
+function show(id) { ['home', 'game', 'result', 'tv', 'room'].forEach(s => { $(s).hidden = s !== id; }); document.body.classList.toggle('playing', id === 'game'); scrollTo(0, 0); }
 
 /* ---------------- 소리: 효과음 + 배경음악 (Web Audio로 만들어요) ---------------- */
 const Sound = (() => {
@@ -573,6 +691,11 @@ const Sound = (() => {
     level: () => seq([523, 659, 784, 1047, 1319], .08, 'triangle', .18),
     over: () => seq([523, 440, 349, 262], .2, 'triangle', .18),
     record: () => seq([523, 659, 784, 1047, 0, 784, 1047], .11, 'triangle', .2),
+    count: () => tone(660, .12, 'square', .1),
+    go: () => seq([784, 1047], .08, 'square', .14),
+    attack: () => seq([392, 523, 784], .05, 'sawtooth', .08),
+    attacked: () => { tone(140, .35, 'sawtooth', .14, 0, 70); tone(90, .3, 'square', .1, .05); },
+    win: () => seq([523, 659, 784, 1047, 0, 1047, 1319], .11, 'triangle', .2),
   };
 })();
 function refocus() { if (G.on && !G.paused) $('typeIn').focus({ preventScroll: true }); }
@@ -586,14 +709,29 @@ async function makeFirebaseDb() {
   const [app, A, D] = await Promise.all([import(U + 'firebase-app.js'), import(U + 'firebase-auth.js'), import(U + 'firebase-database.js')]);
   const a = app.initializeApp(firebaseConfig);
   const au = A.getAuth(a), d = D.getDatabase(a);
+  // 내 컴퓨터에서 시험할 때만: ?emu 를 붙이면 Firebase 에뮬레이터에 연결해요
+  if (P.has('emu') && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) {
+    D.connectDatabaseEmulator(d, '127.0.0.1', 9000);
+    A.connectAuthEmulator(au, 'http://127.0.0.1:9099', { disableWarnings: true });
+  }
   const r = p => p ? D.ref(d, p) : D.ref(d);
   const userCbs = [];
+  let offset = 0;
+  D.onValue(r('.info/serverTimeOffset'), s => { offset = s.val() || 0; });
   const api = {
     uid: null, user: null, TS: D.serverTimestamp(),
     listen: (p, cb, onErr) => D.onValue(r(p), s => cb(s.val()), e => { console.warn(p, e); onErr && onErr(e); }),
     get: p => D.get(r(p)).then(s => s.val()),
     set: (p, v) => D.set(r(p), v),
+    update: (p, o) => D.update(r(p), o),
     remove: p => D.remove(r(p)),
+    now: () => Date.now() + offset,
+    // 창을 닫거나 연결이 끊기면 서버가 대신 지워요. 돌려받은 함수를 부르면 취소돼요
+    removeOnDisconnect: p => { const od = D.onDisconnect(r(p)); od.remove(); return () => od.cancel().catch(() => {}); },
+    onConnected: cb => D.onValue(r('.info/connected'), s => cb(!!s.val())),
+    // updated가 before보다 오래된 방 (최대 25개)
+    oldRooms: (p, before) => D.get(D.query(r(p), D.orderByChild('updated'), D.endAt(before), D.limitToFirst(25)))
+      .then(s => { const out = []; s.forEach(c => { out.push([c.key, c.val()]); }); return out; }),
     isTeacher: () => !!(api.user && !api.user.isAnonymous),
     login: (e, pw) => A.signInWithEmailAndPassword(au, e, pw),
     logout: () => A.signOut(au),
@@ -635,7 +773,13 @@ function makeDemoDb() {
     listen(p, cb) { const s = { p, cb, last: undefined }; subs.add(s); setTimeout(notify); return () => subs.delete(s); },
     get: p => Promise.resolve(getIn(load(), p)),
     set: (p, v) => write(t => setIn(t, p, v)),
+    update: (p, o) => write(t => Object.entries(o).forEach(([k, v]) => setIn(t, (p ? p + '/' : '') + k, v))),
     remove: p => write(t => setIn(t, p, null)),
+    now: () => Date.now(),
+    removeOnDisconnect: p => { const fn = () => { const t = load(); setIn(t, p, null); localStorage.setItem(KEY, JSON.stringify(t)); bc && bc.postMessage(1); };
+      addEventListener('pagehide', fn); return () => removeEventListener('pagehide', fn); },
+    onConnected: cb => { setTimeout(() => cb(true)); return () => {}; },
+    oldRooms: (p, before) => Promise.resolve(Object.entries(getIn(load(), p) || {}).filter(([, v]) => (v.updated || 0) <= before).slice(0, 25)),
     isTeacher: () => true, login: () => Promise.resolve(), logout: () => Promise.resolve(), onUser: () => {},
   };
 }
@@ -708,30 +852,36 @@ async function watchRank(cls) {
     renderRank($('rRank'), rankData, db.uid, null);
   }, () => { $('homeRank').innerHTML = '<li class="empty">랭킹을 읽지 못했어요. 선생님께 알려 주세요.</li>'; });
 }
-function tryStart() {
+// 반·번호·별명을 확인하고 저장해요. 문제가 있으면 안내 문구를 돌려줘요
+function readForm() {
   const cls = Number($('sCls').value), num = Number($('sNum').value), name = $('sName').value.trim();
-  const err = m => { $('startErr').textContent = m; };
-  if (!clsOk(cls)) return err('반을 골라 주세요.');
-  if (!Number.isInteger(num) || num < 1 || num > MAX_NUM) return err(`번호는 1~${MAX_NUM} 사이 숫자로 써 주세요.`);
-  if (!name) return err('별명을 써 주세요.');
-  if (name.length > 10) return err('별명은 10자까지예요.');
-  if (badName(name)) return err('그 별명은 쓸 수 없어요. 다른 별명을 써 주세요.');
-  err('');
+  if (!clsOk(cls)) return '반을 골라 주세요.';
+  if (!Number.isInteger(num) || num < 1 || num > MAX_NUM) return `번호는 1~${MAX_NUM} 사이 숫자로 써 주세요.`;
+  if (!name) return '별명을 써 주세요.';
+  if (name.length > 10) return '별명은 10자까지예요.';
+  if (badName(name)) return '그 별명은 쓸 수 없어요. 다른 별명을 써 주세요.';
   Object.assign(ME, { cls, num, name });
   localStorage.setItem('wr-me', JSON.stringify(ME));
-  startGame();
+  return '';
+}
+function tryStart() {
+  const e = readForm();
+  $('startErr').textContent = e;
+  if (!e) startGame();
 }
 
 /* =====================================================================
  *  게임
  * ===================================================================== */
 const G = { on: false, paused: false, over: false, words: [], score: 0, hearts: HEARTS, level: 1, lvHits: 0, hits: 0, enters: 0, combo: 0, maxCombo: 0,
-            t: 0, spawnT: 0, freezeUntil: 0, recent: [], review: new Map(), id: 0, last: 0, raf: 0, fw: 0, fh: 0 };
+            t: 0, spawnT: 0, freezeUntil: 0, recent: [], review: new Map(), id: 0, last: 0, raf: 0, fw: 0, fh: 0,
+            mode: 'solo', sched: [], si: 0, startAt: 0, atkQ: [], cd: null, timeTxt: '' };
 const field = $('field'), input = $('typeIn');
 
-function lv() {
-  const i = Math.min(G.level, LEVELS.length) - 1, L = LEVELS[i];
-  const extra = Math.max(0, G.level - LEVELS.length);
+const lv = () => lvCfg(G.level);
+function lvCfg(level) {
+  const i = Math.min(level, LEVELS.length) - 1, L = LEVELS[i];
+  const extra = Math.max(0, level - LEVELS.length);
   if (!extra) return L;
   const f = Math.pow(.95, extra);
   return { ...L, fall: Math.max(3.5, L.fall * f), every: Math.max(.8, L.every * f) };
@@ -739,17 +889,23 @@ function lv() {
 const comboX = c => COMBO_STEPS.reduce((x, s) => (c >= s.at ? s.x : x), 1);
 const norm = s => String(s).trim().toLowerCase();
 
-function startGame() {
+// opts가 없으면 혼자 하기 · { duel: { seed, startAt } }이면 1:1 배틀 (같은 단어·같은 순서·같은 속도, 서버 시각에 맞춰 함께 시작)
+function startGame(opts) {
+  const duel = opts && opts.duel;
   show('game');
+  document.body.classList.toggle('in-duel', !!duel);
   fitViewport();
   field.innerHTML = '';
-  Object.assign(G, { on: true, paused: false, over: false, words: [], score: 0, hearts: HEARTS, level: 1, lvHits: 0, hits: 0, enters: 0, combo: 0, maxCombo: 0,
-    t: 0, spawnT: LEVELS[0].every - 1.2, freezeUntil: 0, recent: [], review: new Map(), last: performance.now() });
+  Object.assign(G, { on: true, paused: false, over: false, words: [], score: 0, hearts: HEARTS, level: duel ? DUEL.startLevel : 1, lvHits: 0, hits: 0, enters: 0, combo: 0, maxCombo: 0,
+    t: 0, spawnT: LEVELS[0].every - 1.2, freezeUntil: 0, recent: [], review: new Map(), last: performance.now(),
+    mode: duel ? 'duel' : 'solo', sched: duel ? buildSchedule(duel.seed) : [], si: 0, startAt: duel ? duel.startAt : 0, atkQ: [], cd: null, timeTxt: '' });
+  $('pauseBtn').textContent = duel ? '🏳️' : '⏸';
+  $('pauseBtn').title = duel ? '배틀에서 나가기' : '잠깐 멈춤 (Esc)';
   measureField();
   input.value = ''; input.focus({ preventScroll: true });
-  Sound.setTempo(1); Sound.startMusic();
+  Sound.setTempo(G.level); Sound.startMusic();
   hud();
-  centerMsg('Ready?', '단어를 치고 Enter!', 1400);
+  if (!duel) centerMsg('Ready?', '단어를 치고 Enter!', 1400);
   cancelAnimationFrame(G.raf);
   G.raf = requestAnimationFrame(loop);
 }
@@ -760,15 +916,36 @@ function hud() {
   $('hLevel').textContent = G.level;
   const x = comboX(G.combo);
   $('hCombo').innerHTML = G.combo >= 2 ? `<b>${G.combo}</b> 콤보${x > 1 ? `<span class="x">x${x}</span>` : ''}` : '';
+  if (G.mode === 'duel') Duel.sync();
 }
 function loop(ts) {
   const dt = Math.min(.05, (ts - G.last) / 1000);
   G.last = ts;
-  if (G.on && !G.paused) step(dt);
+  if (G.on && G.mode === 'duel') duelFrame();
+  else if (G.on && !G.paused) step(dt);
   if (G.on) G.raf = requestAnimationFrame(loop);
+}
+// 배틀: 게임 시간 = 서버 시각 - 시작 시각 (두 화면이 같은 시간에 같은 단어를 받아요)
+function duelFrame() {
+  const target = (db.now() - G.startAt) / 1000;
+  if (target < 0) {                                   // 3-2-1 카운트다운
+    G.t = target;
+    const n = Math.ceil(-target);
+    if (n !== G.cd && n <= 3) { G.cd = n; Sound.count(); centerMsg(String(n), '같은 단어가 똑같이 떨어져요', 1000); }
+    return;
+  }
+  if (G.cd !== 0) { G.cd = 0; G.t = 0; Sound.go(); centerMsg('Go!', '', 700); }
+  step(Math.min(1, Math.max(0, target - G.t)));
 }
 function step(dt) {
   G.t += dt;
+  if (G.mode === 'duel') {
+    const lvNow = duelLevelAt(G.t);
+    if (lvNow !== G.level) { G.level = lvNow; Sound.level(); Sound.setTempo(G.level); centerMsg(`Level ${G.level}`, '더 빨라져요!', 1200); hud(); }
+    const left = Math.max(0, DUEL.seconds - G.t), txt = `${Math.floor(Math.ceil(left) / 60)}:${String(Math.ceil(left) % 60).padStart(2, '0')}`;
+    if (txt !== G.timeTxt) { G.timeTxt = txt; $('hTime').textContent = txt; $('hTime').parentElement.classList.toggle('warn', left <= 10); }
+    if (G.t >= DUEL.seconds) { duelEnd('time'); return; }
+  }
   const L = lv();
   const frozen = G.t < G.freezeUntil;
   const slow = frozen ? ICE.slow : 1;
@@ -778,9 +955,14 @@ function step(dt) {
     const txt = `❄️ 얼음! ${Math.ceil(G.freezeUntil - G.t)}초`;
     if (!tag) field.insertAdjacentHTML('beforeend', `<span class="freeze-tag">${txt}</span>`); else if (tag.textContent !== txt) tag.textContent = txt;
   } else if (tag) tag.remove();
-  G.spawnT += dt * (frozen ? .5 : 1);
-  const wait = G.words.length === 0 ? Math.min(L.every, 1.2) : L.every;
-  if (G.spawnT >= wait && G.words.length < L.max) { spawn(L); G.spawnT = 0; }
+  if (G.mode === 'duel') {
+    while (G.si < G.sched.length && G.sched[G.si].t <= G.t) { const it = G.sched[G.si++]; addWord(it, it.kind, it.x, it.v); }
+    while (G.atkQ.length && G.atkQ[0] <= G.t) { G.atkQ.shift(); spawnAttack(L); }
+  } else {
+    G.spawnT += dt * (frozen ? .5 : 1);
+    const wait = G.words.length === 0 ? Math.min(L.every, 1.2) : L.every;
+    if (G.spawnT >= wait && G.words.length < L.max) { spawn(L); G.spawnT = 0; }
+  }
   for (const w of [...G.words]) {
     w.p += dt / L.fall * slow * w.v;
     if (w.p >= 1) { crash(w); if (!G.on) return; continue; }
@@ -792,26 +974,26 @@ function place(w) {
   const y = w.p * Math.max(0, G.fh - w.ht - 8);
   w.el.style.transform = `translate(${x}px, ${y}px)`;
 }
-function spawn(L) {
-  const onScreen = new Set(G.words.map(w => norm(w.w)));
-  let pool = DICT.filter(d => d.w.length <= L.maxLen && !onScreen.has(norm(d.w)));
-  const fresh = pool.filter(d => !G.recent.includes(d.w));
+// 단어 고르기 (rnd: 혼자 하기는 Math.random, 배틀은 두 사람이 같은 씨앗으로 만든 난수)
+function pickWord(L, level, rnd, exclude, recent) {
+  let pool = DICT.filter(d => d.w.length <= L.maxLen && !exclude.has(norm(d.w)));
+  const fresh = pool.filter(d => !recent.includes(d.w));
   if (fresh.length) pool = fresh;
-  if (!pool.length) return;
+  if (!pool.length) return null;
   // 단계가 오를수록 긴 단어가 더 자주 나와요
-  const minLen = Math.max(1, Math.min(L.maxLen - 3, 2 + G.level));
+  const minLen = Math.max(1, Math.min(L.maxLen - 3, 2 + level));
   const longer = pool.filter(d => d.w.length >= minLen);
-  if (longer.length && Math.random() < .6) pool = longer;
-  const d = pool[Math.floor(Math.random() * pool.length)];
-  G.recent.push(d.w); if (G.recent.length > 20) G.recent.shift();
+  if (longer.length && rnd() < .6) pool = longer;
+  const d = pool[Math.floor(rnd() * pool.length)];
+  recent.push(d.w); if (recent.length > 20) recent.shift();
+  return d;
+}
+function spawn(L) {
+  const d = pickWord(L, G.level, Math.random, new Set(G.words.map(w => norm(w.w))), G.recent);
+  if (!d) return;
   const r = Math.random();
   const frozen = G.t < G.freezeUntil, iceOn = G.words.some(w => w.kind === 'ice');
   const kind = r < ICE.rate && !frozen && !iceOn ? 'ice' : r < ICE.rate + BONUS.rate ? 'bonus' : 'normal';
-  const el = document.createElement('div');
-  el.className = 'word' + (kind !== 'normal' ? ' ' + kind : '');
-  el.innerHTML = `<span class="t">${esc(d.w)}</span><small>${esc(d.k)}</small>`;
-  field.appendChild(el);
-  const w = { id: ++G.id, w: d.w, k: d.k, kind, el, p: 0, v: .9 + Math.random() * .2, wd: el.offsetWidth, ht: el.offsetHeight, x: .5 };
   // 위쪽에 있는 단어와 겹치지 않는 자리를 골라요
   const tops = G.words.filter(o => o.p < .3);
   let bestX = Math.random(), bestD = -1;
@@ -820,10 +1002,51 @@ function spawn(L) {
     const dist = tops.length ? Math.min(...tops.map(o => Math.abs(cand - o.x))) : 1;
     if (dist > bestD) { bestD = dist; bestX = cand; }
   }
-  w.x = bestX;
+  addWord(d, kind, bestX, .9 + Math.random() * .2);
+}
+function addWord(d, kind, x, v) {
+  const el = document.createElement('div');
+  el.className = 'word' + (kind !== 'normal' ? ' ' + kind : '');
+  el.innerHTML = `<span class="t">${esc(d.w)}</span><small>${esc(d.k)}</small>`;
+  field.appendChild(el);
+  const w = { id: ++G.id, w: d.w, k: d.k, kind, el, p: 0, v, wd: el.offsetWidth, ht: el.offsetHeight, x };
   G.words.push(w);
   highlight();
   place(w);
+}
+/* ---- 배틀용: 씨앗(seed)이 같으면 두 화면에 같은 단어가 같은 순서·같은 시각에 나와요 ---- */
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+const duelLevelAt = t => DUEL.startLevel + Math.floor(Math.max(0, t) / DUEL.levelEvery);
+function buildSchedule(seed) {
+  const rnd = seeded(seed), out = [], recent = [];
+  let t = .5, lastIce = -99;
+  while (t < DUEL.seconds) {
+    const level = duelLevelAt(t), L = lvCfg(level);
+    const d = pickWord(L, level, rnd, new Set(recent.slice(-6).map(norm)), recent);
+    if (!d) break;
+    const k = rnd();
+    let kind = k < ICE.rate && t - lastIce > 12 ? 'ice' : k < ICE.rate + BONUS.rate ? 'bonus' : 'normal';
+    if (kind === 'ice') lastIce = t;
+    out.push({ t, w: d.w, k: d.k, kind, x: rnd(), v: .9 + rnd() * .2 });
+    t += L.every;
+  }
+  return out;
+}
+// 상대가 보낸 공격 단어 (빨간 테두리, 조금 더 빨리 떨어져요)
+function spawnAttack(L) {
+  const d = pickWord(L, G.level, Math.random, new Set(G.words.map(w => norm(w.w))), G.recent);
+  if (d) addWord(d, 'atk', Math.random(), 1.25);
+}
+function receiveAttack(n) {
+  if (!G.on || G.mode !== 'duel' || n <= 0) return;
+  const start = Math.max(G.t, 0);
+  for (let i = 0; i < n * DUEL.attackWords; i++) G.atkQ.push(start + .3 + i * .6);
+  const g = $('game'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+  Sound.attacked();
+  centerMsg('⚔️ 공격!', `상대가 단어 ${n * DUEL.attackWords}개를 보냈어요`, 1100);
 }
 function addReview(w, typed) {
   const key = norm(w.w);
@@ -841,7 +1064,7 @@ function crash(w) {
   $('hearts').classList.remove('hit'); void $('hearts').offsetWidth; $('hearts').classList.add('hit');
   Sound.crash();
   hud();
-  if (G.hearts <= 0) gameOver();
+  if (G.hearts <= 0) { if (G.mode === 'duel') duelEnd('dead'); else gameOver(); }
 }
 function removeWord(w) { G.words = G.words.filter(o => o !== w); }
 function burst(w, text, color) {
@@ -867,9 +1090,11 @@ function hit(w) {
   w.el.classList.add('boom'); setTimeout(() => w.el.remove(), 360);
   if (w.kind === 'bonus') Sound.bonus(); else if (w.kind === 'ice') Sound.ice(); else Sound.pop();
   if (w.kind === 'ice') { G.freezeUntil = G.t + ICE.sec; centerMsg('❄️ Freeze!', `${ICE.sec}초 동안 느려져요`, 1100); }
-  if (G.combo > 0 && G.combo % 5 === 0) { Sound.combo(); if (w.kind !== 'ice') centerMsg(`${G.combo} Combo!`, comboX(G.combo) > 1 ? `점수 x${comboX(G.combo)}` : '', 900); }
+  const atk = G.mode === 'duel' && G.combo > 0 && G.combo % DUEL.attackEvery === 0;
+  if (atk) { Sound.combo(); Duel.sendAttack(); centerMsg(`${G.combo} Combo!`, `⚔️ 상대에게 공격 단어 ${DUEL.attackWords}개!`, 1000); }
+  else if (G.combo > 0 && G.combo % 5 === 0) { Sound.combo(); if (w.kind !== 'ice') centerMsg(`${G.combo} Combo!`, comboX(G.combo) > 1 ? `점수 x${comboX(G.combo)}` : '', 900); }
   const L = lv();
-  if (L.goal && G.lvHits >= L.goal) {
+  if (G.mode !== 'duel' && L.goal && G.lvHits >= L.goal) {
     G.level++; G.lvHits = 0;
     Sound.level(); Sound.setTempo(G.level);
     centerMsg(`Level ${G.level}`, G.level <= LEVELS.length ? '단어가 더 빨라지고 많아져요!' : '더 빨라져요!', 1500);
@@ -923,7 +1148,7 @@ field.addEventListener('pointerdown', e => { e.preventDefault(); refocus(); });
 
 /* ---- 멈춤 ---- */
 function pause() {
-  if (!G.on || G.paused) return;
+  if (!G.on || G.paused || G.mode === 'duel') return;
   G.paused = true; Sound.pauseMusic();
   field.insertAdjacentHTML('beforeend', `<div class="overlay" id="pauseOv"><div><h2>Pause</h2><p>Enter를 누르거나 아래 버튼을 눌러 계속해요</p>
     <p><button class="btn main" type="button" id="resumeBtn">▶ 계속하기</button> <button class="btn" type="button" id="quitBtn">그만하기</button></p></div></div>`);
@@ -935,13 +1160,16 @@ function resume() {
   $('pauseOv')?.remove(); G.paused = false; G.last = performance.now();
   Sound.startMusic(); refocus();
 }
-$('pauseBtn').onclick = () => (G.paused ? resume() : pause());
+$('pauseBtn').onclick = () => {
+  if (G.mode === 'duel') { if (confirm('배틀에서 나갈까요? 상대에게는 \'나갔어요\'라고 보여요.')) Duel.leave(); else refocus(); return; }
+  G.paused ? resume() : pause();
+};
 document.addEventListener('keydown', e => {
   if (!G.on) {
-    if (!$('result').hidden && e.key === 'Enter' && !e.target.closest('button, a')) { e.preventDefault(); $('againBtn').click(); }
+    if (!$('result').hidden && e.key === 'Enter' && !e.target.closest('button, a, input')) { e.preventDefault(); $('againBtn').click(); }
     return;
   }
-  if (e.key === 'Escape') { e.preventDefault(); G.paused ? resume() : pause(); }
+  if (e.key === 'Escape' && G.mode !== 'duel') { e.preventDefault(); G.paused ? resume() : pause(); }
   else if (!G.paused && e.target !== input && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('input, select')) input.focus({ preventScroll: true });
 });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
@@ -974,13 +1202,10 @@ async function showResult() {
   $('rWho').textContent = `${ME.cls}반 ${ME.num}번 ${ME.name}`;
   $('rScore').textContent = G.score.toLocaleString();
   $('rLevel').textContent = G.level; $('rHits').textContent = G.hits; $('rCombo').textContent = G.maxCombo; $('rAcc').textContent = acc + '%';
-  $('rNew').innerHTML = ''; $('rBest').textContent = '…';
+  $('rNew').innerHTML = ''; $('rBest').textContent = '…'; $('rSave').textContent = '기록을 확인하는 중…';
   // 다시 볼 단어
   const list = [...G.review.values()];
-  $('review').innerHTML = list.length
-    ? `<table class="review"><thead><tr><th>단어</th><th>뜻</th><th>내가 친 것</th></tr></thead><tbody>${list.map(r =>
-      `<tr><td class="w">${esc(r.w)}</td><td>${esc(r.k)}</td><td class="typed">${r.typed.length ? r.typed.map(esc).join(', ') : ''}${r.fell ? `<span class="muted ko">${r.typed.length ? ' · ' : ''}바닥에 떨어짐</span>` : ''}</td></tr>`).join('')}</tbody></table>`
-    : '<p class="ko muted" style="margin:0">틀리거나 놓친 단어가 없어요. 완벽해요! 🎉</p>';
+  $('review').innerHTML = reviewHtml(list);
   $('againBtn').focus();
   watchRank(ME.cls);
   await dbReady;
@@ -1008,6 +1233,345 @@ $('homeBtn').onclick = () => { show('home'); watchRank(Number($('sCls').value));
 /* =====================================================================
  *  교사 TV 화면
  * ===================================================================== */
+/* =====================================================================
+ *  1:1 배틀 — Firebase wrduel/{방 코드 4자리}  (타자 게임의 1:1 배틀과 같은 방식)
+ *  host(방을 만든 학생)가 방·시작 시각·씨앗(seed)을 정하고, guest(들어온 학생)는 자기 칸만 고쳐요.
+ *  1) 두 사람 모두 준비 → host가 state 'play', 새 판 번호(mid), seed, startAt(서버 시각 + 4초)을 올려요
+ *     → 두 화면이 같은 seed로 같은 단어 순서·같은 속도를 만들어요
+ *  2) 게임 중에는 각자 하트·점수·콤보를 올려서 상대 칸에 보여 줘요. 콤보가 쌓이면 atk를 1 올려 상대에게 공격 단어를 보내요
+ *  3) 하트를 다 잃거나 시간이 끝나면 각자 final을 올리고, 둘 다 있으면 승리·패배·무승부 (랭킹 기록은 건드리지 않아요)
+ *  4) 창을 닫으면 host는 방을, guest는 자기 칸을 지워요 (onDisconnect). 끝난 방·오래된 방은 새 방을 만들 때 정리해요
+ * ===================================================================== */
+const Duel = (() => {
+  const D = { code: '', role: '', room: null, unsub: null, connUnsub: null, cancelOD: null, heart: 0, mid: '', phase: 'off',
+              oppStale: false, starting: false, myFinal: null, seenAtk: 0, myAtk: 0, syncAt: 0, syncSig: '', syncT: 0,
+              finalWait: 0, resultMid: '', prevOppHp: null };
+  const roomPath = (p = '') => `wrduel/${D.code}${p ? '/' + p : ''}`;
+  const oppSlot = () => D.role === 'host' ? 'guest' : 'host';
+  const meS = () => D.room && D.room[D.role];
+  const opp = () => D.room && D.room[oppSlot()];
+  const myCls = () => 'c' + ME.cls;
+  const hearts = n => '❤️'.repeat(Math.max(0, n)) + '🤍'.repeat(Math.max(0, HEARTS - n));
+  const nameOf = o => o ? `${o.num}번 ${showName(o.name)}` : '상대';
+
+  function check() {
+    const e = readForm();
+    if (e) { $('duelErr').textContent = e; return false; }
+    if (!db) { $('duelErr').textContent = '1:1 배틀은 랭킹 서버에 연결되어 있어야 할 수 있어요.'; return false; }
+    $('duelErr').textContent = '';
+    return true;
+  }
+  const slotData = () => ({ uid: db.uid, name: ME.name, num: ME.num, cls: myCls(), ready: false, hearts: HEARTS, score: 0, combo: 0, atk: 0, at: db.TS });
+
+  // 끝난 방(doneMin분)과 오래된 방(staleMin분)을 지워요 — 보안 규칙도 이런 방만 지우게 허락해요
+  async function sweep() {
+    try {
+      const now = db.now(), doneBefore = now - DUEL.doneMin * 60000 - 60000, staleBefore = now - DUEL.staleMin * 60000 - 60000;
+      const list = await db.oldRooms('wrduel', doneBefore);
+      await Promise.all(list.filter(([, v]) => v && ((v.updated || 0) < staleBefore || (v.state === 'done' && (v.updated || 0) < doneBefore)))
+        .map(([k]) => db.remove(`wrduel/${k}`).catch(() => {})));
+    } catch (e) { console.warn('지난 배틀 방 정리 실패', e); }
+  }
+  async function create() {
+    if (!check()) return;
+    const btn = $('duelCreate'); btn.disabled = true;
+    $('duelErr').textContent = '방을 만드는 중…';
+    try {
+      await sweep();
+      let lastErr = null;
+      for (let i = 0; i < 6; i++) {          // 이미 쓰는 코드면 보안 규칙이 막아요 → 다른 코드로
+        D.code = String(1000 + Math.floor(Math.random() * 9000));
+        try {
+          if (db.demo && await db.get(roomPath())) throw new Error('taken');
+          await db.set(roomPath(), { code: D.code, cls: myCls(), mid: '0', state: 'lobby', created: db.TS, updated: db.TS, host: slotData() });
+          D.role = 'host';
+          enter();
+          return;
+        } catch (e) { lastErr = e; }
+      }
+      throw lastErr;
+    } catch (e) {
+      console.error(e);
+      D.code = '';
+      $('duelErr').textContent = '방을 만들지 못했어요. 인터넷을 확인해 주세요. 계속 안 되면 선생님께 보안 규칙(1:1 배틀)을 확인해 달라고 해 주세요.';
+    } finally { btn.disabled = false; }
+  }
+  async function join() {
+    if (!check()) return;
+    const code = $('duelCode').value.replace(/\D/g, '');
+    if (!/^[0-9]{4}$/.test(code)) { $('duelErr').textContent = '방 코드 4자리 숫자를 넣어 주세요.'; return; }
+    const btn = $('duelJoin'); btn.disabled = true;
+    $('duelErr').textContent = '방을 찾는 중…';
+    try {
+      D.code = code;
+      const room = await db.get(roomPath());
+      if (!room || !room.host) throw new Error('none');
+      if (room.host.uid === db.uid) throw new Error('self');
+      if (room.cls !== myCls()) throw new Error('cls:' + String(room.cls || '').replace(/\D/g, ''));
+      if (room.guest) throw new Error('full');
+      await db.set(roomPath('guest'), slotData());     // 동시에 두 명이 들어오면 보안 규칙이 한 명만 받아요
+      D.role = 'guest';
+      enter();
+    } catch (e) {
+      D.code = '';
+      const m = String(e && e.message), denied = /permission/i.test(String(e && (e.code || e.message)));
+      if (!['none', 'self', 'full'].includes(m) && !m.startsWith('cls:')) console.error(e);
+      $('duelErr').textContent = m === 'none' ? '그 코드의 방이 없어요. 코드를 다시 확인해 주세요.'
+        : m === 'self' ? '내가 만든 방이에요. 친구가 자기 기기에서 코드를 넣어야 해요.'
+        : m.startsWith('cls:') ? `다른 반(${m.slice(4)}반) 친구의 방이에요. 같은 반 친구끼리만 대결할 수 있어요.`
+        : m === 'full' || denied ? '방이 이미 가득 찼어요 (2명까지).' : '방에 들어가지 못했어요. 인터넷을 확인해 주세요.';
+    } finally { btn.disabled = false; }
+  }
+  function enter() {
+    Object.assign(D, { phase: 'lobby', mid: '', resultMid: '', room: null, oppStale: false, starting: false, myFinal: null });
+    $('duelErr').textContent = ''; $('duelCode').value = '';
+    $('dCode').textContent = D.code;
+    $('roomCls').textContent = `${ME.cls}반 · ${ME.num}번 ${ME.name}`;
+    $('dResult').hidden = true; $('dReviewCard').hidden = true;
+    // 창을 닫거나 연결이 끊기면: host는 방을 통째로, guest는 자기 칸만 지워요
+    D.cancelOD = db.removeOnDisconnect(D.role === 'host' ? roomPath() : roomPath('guest'));
+    D.unsub = db.listen(roomPath(), v => onRoom(v), () => close('방 정보를 읽지 못했어요.'));
+    let first = true;
+    D.connUnsub = db.onConnected(ok => {
+      if (first) { first = false; if (ok) return; }
+      if (D.phase === 'off') return;
+      toast(ok ? '다시 연결됐어요' : '인터넷 연결이 끊겼어요. 다시 연결되면 이어서 해요.', 3500);
+    });
+    clearInterval(D.heart);
+    D.heart = setInterval(heartbeat, 5000);
+    show('room');
+    render();
+  }
+  // 5초마다 '아직 있어요' — 상대가 16초 넘게 소식이 없으면 연결이 끊긴 것으로 봐요
+  function heartbeat() {
+    if (!D.room || D.phase === 'off') return;
+    const upd = { [`${D.role}/at`]: db.TS };
+    if (D.role === 'host' && D.room.state !== 'done') upd.updated = db.TS;
+    db.update(roomPath(), upd).catch(() => {});
+    const o = opp();
+    if (!o || !o.at) return;
+    const stale = db.now() - o.at > 16000;
+    if (stale && !D.oppStale) { D.oppStale = true; toast('상대의 연결이 끊긴 것 같아요. 잠깐 기다려 볼게요…', 4000); }
+    else if (!stale && D.oppStale) { D.oppStale = false; toast('상대가 다시 연결됐어요'); }
+    if (D.phase === 'play') renderOpp(); else render();
+  }
+  function onRoom(v) {
+    if (D.phase === 'off') return;
+    const prev = D.room;
+    D.room = v;
+    if (!v || !v.host) {                    // 방이 사라졌어요 (방장이 나갔거나, 오래돼서 정리됨)
+      close(D.role === 'guest' ? '방을 만든 친구가 나가서 배틀이 끝났어요.' : '배틀 방이 닫혔어요.');
+      return;
+    }
+    const o = opp();
+    if (prev && prev[oppSlot()] && !o) {    // 상대가 나갔어요 (나가기 · 창 닫기 · 연결 끊김)
+      const wasPlaying = D.phase === 'play' || D.phase === 'wait';
+      if (G.on && G.mode === 'duel') stopGame();
+      D.phase = 'lobby'; D.mid = ''; D.oppStale = false;
+      $('dResult').hidden = true;
+      if (D.role === 'host') db.update(roomPath(), { state: 'lobby', 'host/ready': false, 'host/final': null, updated: db.TS }).catch(() => {});
+      show('room');
+      toast(wasPlaying ? '상대가 나가서 배틀이 멈췄어요. 이번 판은 승부 없음이에요.' : '상대가 방에서 나갔어요. 다른 친구가 코드를 넣으면 다시 할 수 있어요.', 4500);
+    }
+    // host: 두 사람 모두 준비했으면 새 판을 시작해요
+    if (D.role === 'host' && o && v.host.ready && o.ready && v.state !== 'play') startMatch();
+    // 새 판이 시작됐으면 게임 화면으로
+    if (v.state === 'play' && v.mid && v.mid !== D.mid && o && typeof v.seed === 'number') begin(v);
+    if (D.phase === 'play' && o && v.mid === D.mid) {
+      if ((o.atk || 0) > D.seenAtk) { const n = o.atk - D.seenAtk; D.seenAtk = o.atk; receiveAttack(n); }
+      if (o.final && o.final.dead && G.on && G.mode === 'duel') duelEnd('oppdead');
+    }
+    const m = meS();
+    if (D.phase === 'wait' && v.mid === D.mid && m && m.final && o && o.final) showResult();
+    if (D.phase === 'play') renderOpp(); else render();
+  }
+  function startMatch() {
+    if (D.starting) return;
+    D.starting = true;
+    const mid = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    const upd = { state: 'play', mid, seed: Math.floor(Math.random() * 2147483647), startAt: Math.round(db.now() + 4000), updated: db.TS };
+    ['host', 'guest'].forEach(r => Object.assign(upd, { [`${r}/ready`]: false, [`${r}/final`]: null, [`${r}/score`]: 0, [`${r}/hearts`]: HEARTS, [`${r}/combo`]: 0, [`${r}/atk`]: 0 }));
+    db.update(roomPath(), upd)
+      .catch(e => { console.error(e); toast('배틀을 시작하지 못했어요. 다시 「준비」를 눌러 주세요.', 4000); })
+      .finally(() => { D.starting = false; });
+  }
+  function begin(v) {
+    Object.assign(D, { mid: v.mid, phase: 'play', myFinal: null, seenAtk: 0, myAtk: 0, syncSig: '', syncAt: 0, oppStale: false, prevOppHp: null });
+    clearTimeout(D.finalWait);
+    $('dResult').hidden = true; $('dReviewCard').hidden = true;
+    startGame({ duel: { seed: v.seed, startAt: v.startAt } });
+    renderOpp();
+    if (matchMedia('(pointer: coarse)').matches) toast('입력 칸을 눌러 키보드를 열어 주세요. 곧 시작해요!');
+  }
+  // 내 하트·점수·콤보를 올려요 (하트가 바뀌면 바로, 아니면 0.3초마다 한 번)
+  function sync(force) {
+    if (D.phase !== 'play' || !D.code) return;
+    const sig = `${G.hearts}/${G.score}/${G.combo}`;
+    if (sig === D.syncSig) return;
+    const urgent = force || !D.syncSig.startsWith(G.hearts + '/');
+    const wait = 300 - (performance.now() - D.syncAt);
+    if (!urgent && wait > 0) { if (!D.syncT) D.syncT = setTimeout(() => { D.syncT = 0; sync(); }, wait); return; }
+    D.syncSig = sig; D.syncAt = performance.now();
+    db.update(roomPath(D.role), { hearts: Math.max(0, G.hearts), score: Math.min(1000000, G.score), combo: Math.min(9999, G.combo) }).catch(() => {});
+  }
+  function sendAttack() {
+    if (D.phase !== 'play') return;
+    D.myAtk++;
+    Sound.attack();
+    db.update(roomPath(D.role), { atk: D.myAtk }).catch(() => {});
+  }
+  function renderOpp() {
+    const o = opp(), el = $('oppPanel');
+    if (!el) return;
+    if (!o) { el.innerHTML = '<span class="vs">VS</span><div class="nm">상대가 없어요</div>'; el.classList.add('off'); return; }
+    const hp = Math.max(0, o.hearts ?? HEARTS);
+    el.classList.toggle('off', D.oppStale);
+    el.innerHTML = `<span class="vs">VS</span><div class="nm">${nameOf(o)}</div><div class="hp">${hearts(hp)}</div>
+      <div class="sc">${(o.score || 0).toLocaleString()}</div><div class="cb">${(o.combo || 0) >= 2 ? `${o.combo} 콤보` : ''}</div>
+      <div class="st">${D.oppStale ? '연결이 끊긴 것 같아요…' : o.final ? (o.final.dead ? '하트를 모두 잃었어요' : '끝!') : '대결 중'}</div>`;
+    if (D.prevOppHp != null && hp < D.prevOppHp) { el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+    D.prevOppHp = hp;
+  }
+  // 내 판이 끝났어요: 'dead' 하트 다 잃음 · 'time' 2분 끝 · 'oppdead' 상대가 먼저 하트를 다 잃음
+  function finish(reason) {
+    D.phase = 'wait';
+    clearTimeout(D.syncT); D.syncT = 0;
+    D.myFinal = { score: Math.min(1000000, G.score), hearts: Math.max(0, G.hearts), dead: G.hearts <= 0, t: Math.round(Math.min(Math.max(G.t, 0), DUEL.seconds) * 10) / 10,
+                  combo: Math.min(9999, G.maxCombo), hits: Math.min(9999, G.hits) };
+    db.update(roomPath(D.role), { final: D.myFinal, score: D.myFinal.score, hearts: D.myFinal.hearts, combo: 0 })
+      .catch(e => { console.error(e); toast('결과를 보내지 못했어요 (인터넷 확인)', 4000); });
+    clearTimeout(D.finalWait);
+    D.finalWait = setTimeout(() => { if (D.phase === 'wait') showResult(); }, 10000);   // 상대 결과를 10초까지 기다려요
+    setTimeout(() => {
+      if (D.phase === 'off') return;
+      show('room'); render();
+      const o = opp();
+      if (o && o.final && D.room.mid === D.mid && D.phase === 'wait') showResult();
+    }, 1300);
+  }
+  function judge(m, o) {
+    if (!o) return 'none';
+    if (m.dead && !o.dead) return 'lose';
+    if (!m.dead && o.dead) return 'win';
+    if (m.dead && o.dead && m.t !== o.t) return m.t > o.t ? 'win' : 'lose';   // 둘 다 잃었으면 더 오래 버틴 사람
+    return m.score > o.score ? 'win' : m.score < o.score ? 'lose' : 'draw';
+  }
+  function showResult() {
+    if (D.resultMid === D.mid || $('game').hidden === false && G.on) return;
+    D.resultMid = D.mid; D.phase = 'result';
+    clearTimeout(D.finalWait);
+    const mf = D.myFinal || { score: 0, hearts: 0, dead: false, t: 0 }, o = opp(), of = o && o.final;
+    const res = judge(mf, of);
+    $('dOut').textContent = { win: '승리!', lose: '패배', draw: '무승부', none: '승부 없음' }[res];
+    $('dOut').className = 'duel-out ' + res;
+    $('dWhy').textContent = !of ? '상대의 결과를 받지 못했어요.'
+      : mf.dead !== of.dead ? (of.dead ? '상대가 먼저 하트를 모두 잃었어요!' : '하트를 먼저 모두 잃었어요.')
+      : mf.dead && of.dead && mf.t !== of.t ? '둘 다 하트를 잃었지만 더 오래 버틴 사람이 이겨요.'
+      : res === 'draw' ? '시간이 끝났고 점수가 똑같아요!' : '시간이 끝나서 점수로 승패를 정했어요.';
+    const card = (f, label, win) => `<div class="${win ? 'w' : ''}"><small>${label}</small><b>${f ? f.score.toLocaleString() : '–'}</b>` +
+      `<small>${f ? `${hearts(f.hearts)} · 최대 ${f.combo || 0}콤보` : '결과 없음'}</small></div>`;
+    $('dScore').innerHTML = card(mf, '나', res === 'win') + card(of, nameOf(o), res === 'lose');
+    $('dResult').hidden = false;
+    const list = [...G.review.values()];
+    $('dReviewCard').hidden = !list.length;
+    $('dReview').innerHTML = reviewHtml(list);
+    if (D.role === 'host') db.update(roomPath(), { state: 'done', updated: db.TS }).catch(() => {});
+    if (res === 'win') Sound.win(); else if (res === 'lose') Sound.over();
+    render();
+  }
+  function render() {
+    if (D.phase === 'off') return;
+    const v = D.room || {}, m = v[D.role], o = opp();
+    const paint = (el, sl, label) => {
+      if (!sl) {
+        el.className = 'dslot empty';
+        el.innerHTML = `<span>친구를 기다리는 중<span class="dots"></span><br><small>코드 <b>${esc(D.code)}</b>를 알려 주세요</small></span>`;
+        return;
+      }
+      const st = D.phase === 'result' ? (sl.ready ? '재대결 준비!' : '') : D.phase === 'lobby' ? (sl.ready ? '준비 완료' : '준비 전') : '';
+      el.className = 'dslot' + (sl.ready ? ' ready' : '');
+      el.innerHTML = `<span><span class="who">${label}</span><br><span class="nm">${nameOf(sl)}</span>${st ? `<br><span class="rd">${st}</span>` : ''}</span>`;
+    };
+    paint($('dMe'), m, '나');
+    paint($('dOpp'), o, D.role === 'host' ? '들어온 친구' : '방을 만든 친구');
+    let text = '', warn = false;
+    if (D.phase === 'lobby') {
+      text = !o ? '같은 반 친구가 이 코드를 넣으면 같은 방에 들어와요.'
+        : m && m.ready && o.ready ? '곧 시작해요!'
+        : m && m.ready ? '친구가 「준비」를 누르기를 기다려요…'
+        : `둘 다 「준비」를 누르면 3-2-1 뒤에 ${Math.round(DUEL.seconds / 60)}분 대결을 시작해요.`;
+    } else if (D.phase === 'wait') text = '끝! 친구의 결과를 기다리는 중…';
+    else if (D.phase === 'result') {
+      text = !o ? '친구가 방에서 나갔어요.' : o.ready && m && m.ready ? '곧 재대결이 시작돼요!'
+        : o.ready ? '친구가 재대결을 원해요! 「재대결」을 눌러 주세요.' : m && m.ready ? '친구가 「재대결」을 누르기를 기다려요…'
+        : `끝난 방은 ${DUEL.doneMin}분 뒤 저절로 닫혀요.`;
+    }
+    if (D.oppStale && o) { text = '친구의 연결이 끊긴 것 같아요. 잠깐 기다려 볼게요…'; warn = true; }
+    $('dMsg').textContent = text; $('dMsg').classList.toggle('warn', warn);
+    const rb = $('dReady');
+    rb.hidden = D.phase === 'wait';
+    rb.disabled = !o || !m;
+    rb.textContent = D.phase === 'result' ? (m && m.ready ? '재대결 취소' : '⚔️ 재대결') : (m && m.ready ? '준비 취소' : '준비');
+  }
+  function toggleReady() {
+    const m = meS(); if (!m || !opp()) return;
+    db.update(roomPath(D.role), { ready: !m.ready }).catch(() => toast('저장하지 못했어요 (인터넷 확인)'));
+  }
+  function cleanup() {
+    D.phase = 'off';
+    if (D.unsub) { D.unsub(); D.unsub = null; }
+    if (D.connUnsub) { D.connUnsub(); D.connUnsub = null; }
+    if (D.cancelOD) { D.cancelOD(); D.cancelOD = null; }
+    clearInterval(D.heart); clearTimeout(D.finalWait); clearTimeout(D.syncT); D.syncT = 0;
+    D.room = null; D.code = ''; D.role = ''; D.mid = '';
+  }
+  function close(msg) {
+    if (G.on && G.mode === 'duel') stopGame();
+    cleanup();
+    show('home');
+    if (msg) toast(msg, 4500);
+  }
+  function leave() {
+    const code = D.code, role = D.role;
+    if (code && db) db.remove(`wrduel/${code}${role === 'guest' ? '/guest' : ''}`).catch(() => {});
+    close('');
+  }
+  $('duelCreate').onclick = create;
+  $('duelJoin').onclick = join;
+  $('duelCode').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); join(); } });
+  $('dReady').onclick = toggleReady;
+  $('dLeave').onclick = leave;
+  $('dCopy').onclick = () => { if (navigator.clipboard) navigator.clipboard.writeText(D.code).then(() => toast('방 코드를 복사했어요')).catch(() => {}); };
+  $('atkN').textContent = DUEL.attackEvery;
+  return { sync, sendAttack, finish, leave };
+})();
+// 배틀 판이 끝났어요
+function duelEnd(reason) {
+  if (!G.on) return;
+  G.on = false; G.over = true;
+  cancelAnimationFrame(G.raf);
+  Sound.stopMusic();
+  input.blur();
+  const txt = reason === 'dead' ? ['Game Over', '하트를 모두 잃었어요'] : reason === 'oppdead' ? ['You Win?', '상대가 하트를 모두 잃었어요!'] : ['Time Up!', '시간이 끝났어요'];
+  field.insertAdjacentHTML('beforeend', `<div class="overlay"><div><h2 class="four-line">${txt[0]}</h2><p>${txt[1]}</p></div></div>`);
+  if (reason === 'dead') Sound.over(); else Sound.level();
+  Duel.finish(reason);
+}
+// 배틀 도중 그만둘 때 (상대가 나감 · 방이 닫힘)
+function stopGame() {
+  G.on = false; G.over = true;
+  cancelAnimationFrame(G.raf);
+  Sound.stopMusic();
+  input.blur();
+  document.body.classList.remove('in-duel');
+}
+function reviewHtml(list) {
+  return list.length
+    ? `<table class="review"><thead><tr><th>단어</th><th>뜻</th><th>내가 친 것</th></tr></thead><tbody>${list.map(r =>
+      `<tr><td class="w">${esc(r.w)}</td><td>${esc(r.k)}</td><td class="typed">${r.typed.length ? r.typed.map(esc).join(', ') : ''}${r.fell ? `<span class="muted ko">${r.typed.length ? ' · ' : ''}바닥에 떨어짐</span>` : ''}</td></tr>`).join('')}</tbody></table>`
+    : '<p class="ko muted" style="margin:0">틀리거나 놓친 단어가 없어요. 완벽해요! 🎉</p>';
+}
+
 const T = { cls: 1, unsub: null, data: {}, prev: null, qrLoading: false };
 function initTv() {
   document.body.classList.add('tv');
