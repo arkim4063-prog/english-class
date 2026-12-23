@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <!-- 독니 거미 · Monster Battle original art (CC0) -->
+  <defs>
+    <radialGradient id="abd" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#5b3f78"/><stop offset=".6" stop-color="#2a1a3d"/><stop offset="1" stop-color="#120a1c"/></radialGradient>
+    <linearGradient id="leg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b2a52"/><stop offset="1" stop-color="#140c1e"/></linearGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#ff4d6d"/><stop offset="1" stop-color="#ff0033" stop-opacity="0"/></radialGradient>
+    <radialGradient id="tox"><stop offset="0" stop-color="#d4ff5a"/><stop offset="1" stop-color="#5fd400" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke="#060409" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <!-- back legs -->
+    <path d="M118 178 L66 112 L20 168 L8 214" stroke-width="13"/><path d="M118 178 L66 112 L20 168 L8 214" stroke="url(#leg)" stroke-width="7"/>
+    <path d="M202 178 L254 112 L300 168 L312 214" stroke-width="13"/><path d="M202 178 L254 112 L300 168 L312 214" stroke="url(#leg)" stroke-width="7"/>
+    <path d="M124 196 L72 150 L36 226 L30 290" stroke-width="13"/><path d="M124 196 L72 150 L36 226 L30 290" stroke="url(#leg)" stroke-width="7"/>
+    <path d="M196 196 L248 150 L284 226 L290 290" stroke-width="13"/><path d="M196 196 L248 150 L284 226 L290 290" stroke="url(#leg)" stroke-width="7"/>
+  </g>
+  <g stroke="#060409" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- abdomen with skull mark -->
+    <ellipse cx="160" cy="132" rx="84" ry="72" fill="url(#abd)"/>
+    <path d="M138 108 C138 92 182 92 182 108 L180 124 L170 128 L170 136 L150 136 L150 128 L140 124 Z" fill="#c9b6ff" opacity=".8" stroke-width="2.5"/>
+    <circle cx="151" cy="112" r="5" fill="#2a1a3d" stroke="none"/><circle cx="169" cy="112" r="5" fill="#2a1a3d" stroke="none"/>
+    <path d="M100 96 C110 80 126 70 144 66 M206 80 C218 92 228 108 232 124" fill="none" stroke="#8a6ab8" stroke-width="3" opacity=".7"/>
+    <path d="M96 150 L84 160 M224 150 L236 160 M118 186 L112 198 M202 186 L208 198" stroke-width="3"/>
+  </g>
+  <g stroke="#060409" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <!-- front legs -->
+    <path d="M134 216 L96 206 L64 262 L70 304" stroke-width="13"/><path d="M134 216 L96 206 L64 262 L70 304" stroke="url(#leg)" stroke-width="7"/>
+    <path d="M186 216 L224 206 L256 262 L250 304" stroke-width="13"/><path d="M186 216 L224 206 L256 262 L250 304" stroke="url(#leg)" stroke-width="7"/>
+  </g>
+  <g stroke="#060409" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- head -->
+    <path d="M120 206 C118 180 202 180 200 206 C200 236 182 254 160 254 C138 254 120 236 120 206 Z" fill="url(#abd)"/>
+    <!-- eyes (8) -->
+    <circle cx="146" cy="208" r="10" fill="url(#eye)" stroke="none"/><circle cx="174" cy="208" r="10" fill="url(#eye)" stroke="none"/>
+    <circle cx="146" cy="208" r="5.5" fill="#ff8aa0" stroke-width="2"/><circle cx="174" cy="208" r="5.5" fill="#ff8aa0" stroke-width="2"/>
+    <circle cx="132" cy="198" r="4" fill="#ff4d6d" stroke-width="2"/><circle cx="188" cy="198" r="4" fill="#ff4d6d" stroke-width="2"/>
+    <circle cx="152" cy="194" r="3.5" fill="#ff4d6d" stroke-width="2"/><circle cx="168" cy="194" r="3.5" fill="#ff4d6d" stroke-width="2"/>
+    <circle cx="128" cy="214" r="3" fill="#ff4d6d" stroke-width="2"/><circle cx="192" cy="214" r="3" fill="#ff4d6d" stroke-width="2"/>
+    <!-- fangs dripping venom -->
+    <path d="M146 234 C142 250 146 264 154 272 C154 258 156 246 156 236 Z M174 234 C178 250 174 264 166 272 C166 258 164 246 164 236 Z" fill="#e9e1c8"/>
+    <circle cx="156" cy="282" r="8" fill="url(#tox)" stroke="none"/>
+    <path d="M154 274 C150 282 154 290 158 288 C162 284 158 278 154 274 Z" fill="#b8f03a" stroke-width="2"/>
+  </g>
+</svg>

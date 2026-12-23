@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" width="960" height="800" preserveAspectRatio="xMidYMid slice">
+  <!-- 스테이지 6 · 독안개 늪 · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0a1a"/><stop offset=".55" stop-color="#2a1d3d"/><stop offset="1" stop-color="#3d4a26"/></linearGradient>
+    <linearGradient id="tox" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8ff3a" stop-opacity="0"/><stop offset="1" stop-color="#a8ff3a" stop-opacity=".28"/></linearGradient>
+    <linearGradient id="wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a6a1c"/><stop offset="1" stop-color="#1a240a"/></linearGradient>
+    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1e1a24"/><stop offset="1" stop-color="#08060c"/></linearGradient>
+  </defs>
+  <rect width="480" height="400" fill="url(#sky)"/>
+  <!-- huge webs between trees -->
+  <g stroke="#c9b6ff" stroke-width="1" fill="none" opacity=".35">
+    <path d="M60 40 L200 150 M60 40 L120 180 M60 40 L220 60 M60 40 L180 110"/>
+    <path d="M90 64 C110 60 130 70 134 86 C120 100 100 104 84 96 M118 88 C146 84 170 96 174 116 C150 132 126 134 104 124 M144 108 C176 104 204 120 206 146"/>
+  </g>
+  <!-- mangrove trees -->
+  <path d="M0 300 L0 20 C20 60 30 110 36 160 C50 120 70 100 90 92 L92 100 C70 112 54 140 48 180 C46 230 58 270 70 300 Z" fill="#120d1a"/>
+  <path d="M480 300 L480 30 C460 70 448 120 440 170 C428 130 408 110 386 102 L384 110 C406 122 422 150 428 190 C430 240 418 272 404 300 Z" fill="#120d1a"/>
+  <path d="M10 300 C20 280 40 276 50 300 M30 300 C40 270 70 266 80 300 M420 300 C430 276 456 272 466 300 M400 300 C410 272 434 268 444 300" stroke="#120d1a" stroke-width="5" fill="none"/>
+  <!-- far trees -->
+  <path d="M100 280 L120 180 L130 230 L150 160 L166 240 L180 200 L196 280 Z M280 280 L298 190 L310 236 L330 170 L344 246 L360 206 L372 280 Z" fill="#231a30" opacity=".9"/>
+  <!-- swamp water -->
+  <path d="M0 290 C120 282 360 282 480 290 L480 318 L0 318 Z" fill="url(#wat)"/>
+  <ellipse cx="140" cy="300" rx="20" ry="3" fill="#c8ff6a" opacity=".35"/><ellipse cx="350" cy="304" rx="26" ry="3" fill="#c8ff6a" opacity=".3"/>
+  <circle cx="200" cy="296" r="3" fill="none" stroke="#c8ff6a" stroke-width="1.2" opacity=".6"/><circle cx="300" cy="298" r="2.4" fill="none" stroke="#c8ff6a" stroke-width="1.2" opacity=".6"/>
+  <rect y="230" width="480" height="90" fill="url(#tox)"/>
+  <!-- muddy ground -->
+  <path d="M0 312 C120 302 360 302 480 312 L480 400 L0 400 Z" fill="url(#gr)"/>
+  <!-- glowing fungus & bones -->
+  <g fill="#b8ff3a" opacity=".85"><ellipse cx="60" cy="324" rx="7" ry="4"/><ellipse cx="72" cy="328" rx="5" ry="3"/><ellipse cx="420" cy="330" rx="8" ry="4"/></g>
+  <path d="M360 342 L392 336 M362 336 L358 348 M390 332 L394 344" stroke="#d8d0b8" stroke-width="3" opacity=".6"/>
+</svg>

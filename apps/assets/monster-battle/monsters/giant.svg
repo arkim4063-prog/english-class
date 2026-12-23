@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <!-- 서리 거인 (보스) · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#b9d6f2"/><stop offset=".55" stop-color="#6d8fb8"/><stop offset="1" stop-color="#2d4466"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f2fdff"/><stop offset=".5" stop-color="#9fe2ff"/><stop offset="1" stop-color="#3f8fd0"/></linearGradient>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d8d2c4"/><stop offset="1" stop-color="#7d7462"/></linearGradient>
+    <linearGradient id="hide" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a3a5e"/><stop offset="1" stop-color="#1e1630"/></linearGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#7dfcff"/><stop offset="1" stop-color="#1a8cff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke="#060812" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- ice club -->
+    <path d="M318 360 L340 120 L370 80 L392 120 L372 150 L384 190 L356 200 L346 362 Z" fill="url(#ice)"/>
+    <path d="M352 130 L364 110 M356 170 L372 168" stroke="#ffffff" stroke-width="3" fill="none"/>
+    <!-- legs -->
+    <path d="M140 280 L124 382 L182 386 L190 290 Z M210 290 L218 386 L276 382 L260 280 Z" fill="url(#hide)"/>
+    <path d="M118 380 L188 380 L190 396 L112 396 Z M212 380 L282 380 L288 396 L210 396 Z" fill="url(#fur)"/>
+    <!-- body -->
+    <path d="M112 150 C96 200 100 260 130 296 L270 296 C300 260 304 200 288 150 C260 120 140 120 112 150 Z" fill="url(#skin)"/>
+    <path d="M150 170 C170 182 230 182 250 170 M156 210 C176 220 224 220 244 210" fill="none" stroke="#2d4466" stroke-width="3.5"/>
+    <!-- hide loincloth & belt -->
+    <path d="M124 262 L276 262 L270 320 L246 306 L226 330 L200 308 L174 330 L154 306 L130 320 Z" fill="url(#hide)"/>
+    <path d="M120 258 L280 258" stroke-width="14"/><path d="M120 258 L280 258" stroke="#6b4a2a" stroke-width="8"/>
+    <circle cx="200" cy="258" r="12" fill="url(#ice)"/>
+    <!-- fur mantle -->
+    <path d="M100 150 C110 118 150 104 200 104 C250 104 290 118 300 150 L282 160 L270 146 L254 164 L238 146 L220 164 L200 146 L180 164 L162 146 L146 164 L130 146 L118 160 Z" fill="url(#fur)"/>
+    <!-- arms -->
+    <path d="M110 160 C80 190 70 230 76 276 L106 280 C106 244 114 212 130 190 Z" fill="url(#skin)"/>
+    <path d="M70 272 C66 296 80 312 98 310 C112 306 116 290 108 274 Z" fill="url(#skin)"/>
+    <path d="M290 160 C318 180 332 210 336 244 L310 252 C306 226 296 204 278 190 Z" fill="url(#skin)"/>
+    <path d="M330 236 C346 236 356 252 350 268 C342 280 322 278 316 262 Z" fill="url(#skin)"/>
+    <!-- ice shards on shoulders -->
+    <path d="M110 140 L92 92 L124 128 L120 84 L142 124 Z M290 140 L308 92 L276 128 L280 84 L258 124 Z" fill="url(#ice)" stroke-width="4"/>
+    <!-- head -->
+    <path d="M160 60 C160 28 240 28 240 60 L238 100 C232 124 216 132 200 132 C184 132 168 124 162 100 Z" fill="url(#skin)"/>
+    <!-- icy crown -->
+    <path d="M154 58 L160 18 L176 46 L188 8 L200 40 L212 8 L224 46 L240 18 L246 58 C228 48 172 48 154 58 Z" fill="url(#ice)" stroke-width="4"/>
+    <!-- frost beard -->
+    <path d="M166 104 C170 136 184 162 200 170 C216 162 230 136 234 104 C222 116 178 116 166 104 Z" fill="url(#ice)" stroke-width="4"/>
+    <path d="M186 124 L194 156 M214 124 L206 156 M200 120 L200 164" stroke="#ffffff" stroke-width="2.5" fill="none"/>
+    <!-- eyes -->
+    <path d="M168 76 L196 84 M232 76 L204 84" stroke-width="7"/>
+    <ellipse cx="182" cy="86" rx="15" ry="9" fill="url(#eye)" stroke="none"/>
+    <ellipse cx="218" cy="86" rx="15" ry="9" fill="url(#eye)" stroke="none"/>
+    <path d="M174 84 L192 88 L178 90 Z M226 84 L208 88 L222 90 Z" fill="#effeff" stroke-width="2.5"/>
+    <path d="M196 96 L200 104 L204 96" fill="none" stroke-width="3"/>
+  </g>
+</svg>

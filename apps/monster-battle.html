@@ -22,6 +22,7 @@
 <meta property="og:image" content="https://arkim4063-prog.github.io/english-class/assets/og-home.png">
 <script src="../assets/site.js" defer></script>
 <script src="monster-questions.js"></script>
+<script src="assets/monster-battle/stage.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Jua&display=swap" rel="stylesheet">
@@ -259,6 +260,14 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   .mon.boss { width: min(70%, 310px); height: 78%; left: 61%; }
   .mon .body { width: 100%; height: 100%; animation: idle 2.6s ease-in-out infinite; transform-origin: 50% 100%; will-change: transform; }
   .mon svg { width: 100%; height: 100%; overflow: visible; display: block; }
+  .mon img.mart { width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; display: block; -webkit-user-drag: none; user-select: none; }
+  /* Phaser 무대가 준비되면(.gfx) DOM 몬스터·용사는 자리만 지키고 안 보여요 (이펙트 좌표 기준) */
+  .gfx-layer { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+  .gfx-layer canvas { display: block; }
+  .arena.gfx { background: #07060f; }
+  .arena.gfx::before, .arena.gfx .stars, .arena.gfx .ground { display: none; }
+  .arena.gfx .mon, .arena.gfx .hero { visibility: hidden; }
+  .arena.gfx .mon, .arena.gfx .mon *, .arena.gfx .mon::before, .arena.gfx .mon::after, .arena.gfx .hero, .arena.gfx .hero * { animation: none !important; transition: none !important; }
   @keyframes idle { 50% { transform: translateY(-3%) scale(1.01, .99); } }
   .mon.boss::before { content: ""; position: absolute; inset: 10% 5% 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 90, 60, .32), transparent 65%); animation: aura 1.8s ease-in-out infinite; }
   @keyframes aura { 50% { transform: scale(1.08); opacity: .6; } }
@@ -546,6 +555,8 @@ const BLOCKED_EXACT = ["ㅗ", "18", "ass", "die", "kill", "hell", "dick", "cock"
   .raid-head .hpbar { height: 4.2vh; border-radius: 2vh; margin-top: .8vh; }
   .raid-head .hpbar span { position: absolute; inset: 0; display: grid; place-items: center; font-family: var(--font); font-weight: 700; font-size: 2.6vh; text-shadow: 0 2px 0 #0d1330; }
   .raid-stage .mon { width: min(56vh, 70%); height: 70%; bottom: 3%; }
+  #raidStage { background: linear-gradient(rgba(12, 6, 24, .25), rgba(12, 6, 24, .6)), url(assets/monster-battle/backgrounds/stage8.svg) 50% 80% / cover no-repeat, #0b0610; }
+  #raidStage .stars { display: none; }
   .raid-stage .mon::before { content: ""; position: absolute; inset: 5% 0 0; border-radius: 50%; background: radial-gradient(circle, rgba(170, 90, 255, .35), transparent 65%); animation: aura 2s ease-in-out infinite; }
   .raid-stage .dmg { font-size: 5vh; }
   .raid-stage .dmg small { font-size: .5em; }
@@ -845,149 +856,14 @@ function badName(n) {
 const showName = n => badName(n) ? '(가려진 별명)' : esc(n);
 let toastT = 0;
 function toast(msg, ms = 2600) { const el = $('toast'); el.textContent = msg; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, ms); }
-function show(id) { ['home', 'game', 'result', 'tv'].forEach(s => { $(s).hidden = s !== id; }); document.body.classList.toggle('playing', id === 'game'); scrollTo(0, 0); }
+function show(id) { ['home', 'game', 'result', 'tv'].forEach(s => { $(s).hidden = s !== id; }); document.body.classList.toggle('playing', id === 'game'); scrollTo(0, 0); if (window.MBStage) MBStage.active(id === 'game'); }
 
 /* =====================================================================
- *  몬스터 그림 (SVG) — 이미지 파일 없이 그려요
+ *  몬스터 그림 — assets/monster-battle/monsters/*.svg
+ *  전투 무대는 Phaser(assets/monster-battle/stage.js)가 그리고, 이 <img>는 TV 화면과 Phaser가 없을 때 써요.
  * ===================================================================== */
-let svgSeq = 0;
-function monsterSvg(art, pal) {
-  const u = 'm' + (++svgSeq);
-  const O = 'stroke="#0d1330" stroke-width="3" stroke-linejoin="round"';
-  const glow = `<filter id="gl${u}" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
-  const grad = (id, a, b, x2 = 0, y2 = 1) => `<linearGradient id="${id}${u}" x1="0" y1="0" x2="${x2}" y2="${y2}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
-  const G = id => `url(#${id}${u})`, GL = `filter="url(#gl${u})"`;
-  const shadow = '<ellipse cx="100" cy="193" rx="66" ry="7" fill="#000" opacity=".35"/>';
-  const A = {
-    goblin: () => `<defs>${glow}${grad('s', '#9cc37a', '#3f6233')}${grad('c', '#54456e', '#211a33')}</defs>${shadow}
-      <g ${O}>
-        <path d="M148 150 L188 88 L194 93 L158 156Z" fill="#dfe7f2"/><path d="M143 146 L162 160 L155 168 L137 153Z" fill="#7a4e2d"/>
-        <path d="M50 194 C44 140 62 104 100 100 C138 104 156 140 150 194Z" fill="${G('c')}"/>
-        <path d="M84 104 L100 152 L116 104Z" fill="#6b5a86"/><path d="M70 150 L130 150" fill="none" stroke="#8a6b3c" stroke-width="6"/>
-        <path d="M74 78 L20 56 L70 98Z" fill="${G('s')}"/><path d="M126 78 L180 56 L130 98Z" fill="${G('s')}"/>
-        <path d="M68 82 C68 50 132 50 132 82 C132 106 116 120 100 120 C84 120 68 106 68 82Z" fill="${G('s')}"/>
-        <path d="M60 90 C54 36 146 36 140 90 C132 62 68 62 60 90Z" fill="${G('c')}"/>
-        <path d="M89 104 L111 104 L107 110 L104 105 L100 111 L96 105 L93 110Z" fill="#f4f0e0" stroke-width="2"/>
-        <path d="M150 160 C140 166 128 162 124 152" fill="${G('s')}"/>
-      </g>
-      <g fill="#ffd23f" ${GL}><path d="M77 84 L96 89 L80 95Z"/><path d="M123 84 L104 89 L120 95Z"/></g>`,
-    wolf: () => `<defs>${glow}${grad('f', '#646ea0', '#252a4a')}</defs>${shadow}
-      <g ${O}>
-        <path d="M100 24 L117 52 L148 36 L146 72 L182 76 L158 102 L180 134 L143 130 L140 170 L100 150 L60 170 L57 130 L20 134 L42 102 L18 76 L54 72 L52 36 L83 52Z" fill="#1b1f3d"/>
-        <path d="M56 74 L72 28 L94 66 L106 66 L128 28 L144 74 C156 102 138 130 100 164 C62 130 44 102 56 74Z" fill="${G('f')}"/>
-        <path d="M71 42 L77 64 L89 63Z M129 42 L123 64 L111 63Z" fill="#a4abd0" stroke-width="2"/>
-        <path d="M78 112 C82 144 118 144 122 112 C112 126 88 126 78 112Z" fill="#8c93b8"/>
-        <path d="M86 134 L91 152 L96 136Z M114 134 L109 152 L104 136Z" fill="#f4f0e0" stroke-width="2"/>
-        <ellipse cx="100" cy="115" rx="10" ry="6.5" fill="#0d1330"/>
-        <path d="M66 80 L92 92 M134 80 L108 92" fill="none" stroke-width="4"/>
-      </g>
-      <g fill="#6ff3ff" ${GL}><path d="M68 92 L93 99 L73 106Z"/><path d="M132 92 L107 99 L127 106Z"/></g>`,
-    golem: () => `<defs>${glow}${grad('r', '#9a96a8', '#4c4a5c')}</defs>${shadow}
-      <g ${O}>
-        <path d="M26 122 L50 90 L72 112 L64 166 L32 172Z" fill="${G('r')}"/><path d="M174 122 L150 90 L128 112 L136 166 L168 172Z" fill="${G('r')}"/>
-        <path d="M54 194 L48 110 L76 80 L124 80 L152 110 L146 194Z" fill="${G('r')}"/>
-        <path d="M72 84 L76 42 L100 28 L124 42 L128 84 L100 98Z" fill="${G('r')}"/>
-        <path d="M60 124 L80 114 L84 130 M118 154 L140 142 M86 174 L106 162 L112 176 M128 104 L140 120" fill="none" stroke-width="2.5"/>
-        <path d="M50 106 C62 98 72 110 82 100 C92 92 102 104 110 96" fill="none" stroke="#5e9b48" stroke-width="7" stroke-linecap="round"/>
-        <path d="M30 168 L66 164 L62 182 L34 184Z" fill="#6c6880"/><path d="M170 168 L134 164 L138 182 L166 184Z" fill="#6c6880"/>
-      </g>
-      <g fill="#ff9a3c" ${GL}><rect x="81" y="56" width="14" height="7" rx="2"/><rect x="105" y="56" width="14" height="7" rx="2"/><path d="M100 118 L112 134 L100 150 L88 134Z"/><path d="M60 146 h8 M138 128 h6" stroke="#ff9a3c" stroke-width="3"/></g>`,
-    skeleton: () => `<defs>${glow}${grad('a', '#7d86a8', '#2c3150')}</defs>${shadow}
-      <g ${O}>
-        <path d="M150 158 L156 34 L166 34 L170 158Z" fill="#dfe7f2"/><path d="M138 158 H182 V168 H138Z" fill="#a37b2c"/><path d="M155 168 H167 V192 H155Z" fill="#5a3a22"/>
-        <path d="M58 194 L62 120 L100 106 L138 120 L142 194Z" fill="${G('a')}"/>
-        <path d="M84 132 H116 M86 145 H114 M88 158 H112" fill="none" stroke="#d8dbe6" stroke-width="4"/>
-        <path d="M36 122 C36 98 58 94 74 104 L70 130 L40 136Z" fill="#5c6488"/><path d="M164 122 C164 98 142 94 126 104 L130 130 L160 136Z" fill="#5c6488"/>
-        <path d="M68 72 C68 34 132 34 132 72 L127 106 L73 106Z" fill="${G('a')}"/>
-        <path d="M76 68 H124 L120 80 H80Z" fill="#0d1330"/><path d="M100 36 V66 M100 82 V106" fill="none" stroke-width="2"/>
-        <path d="M96 30 C108 10 132 16 140 4 C134 30 116 32 104 42Z" fill="#b3262f"/>
-      </g>
-      <g fill="#ff3b4e" ${GL}><ellipse cx="89" cy="74" rx="6" ry="3.5"/><ellipse cx="111" cy="74" rx="6" ry="3.5"/></g>`,
-    spider: () => `<defs>${glow}${grad('p', '#5a3f78', '#1e1430')}</defs>${shadow}
-      <g fill="none" stroke="#0d1330" stroke-width="9" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M82 110 L46 64 L22 86"/><path d="M80 118 L30 104 L10 140"/><path d="M80 128 L36 146 L20 186"/><path d="M84 136 L56 166 L50 194"/>
-        <path d="M118 110 L154 64 L178 86"/><path d="M120 118 L170 104 L190 140"/><path d="M120 128 L164 146 L180 186"/><path d="M116 136 L144 166 L150 194"/>
-      </g>
-      <g fill="none" stroke="#4a3566" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M82 110 L46 64 L22 86"/><path d="M80 118 L30 104 L10 140"/><path d="M80 128 L36 146 L20 186"/><path d="M84 136 L56 166 L50 194"/>
-        <path d="M118 110 L154 64 L178 86"/><path d="M120 118 L170 104 L190 140"/><path d="M120 128 L164 146 L180 186"/><path d="M116 136 L144 166 L150 194"/>
-      </g>
-      <g ${O}>
-        <ellipse cx="100" cy="154" rx="46" ry="36" fill="${G('p')}"/>
-        <path d="M92 136 L108 136 L101 154 L108 172 L92 172 L99 154Z" fill="#d7263d" stroke-width="2"/>
-        <ellipse cx="100" cy="108" rx="30" ry="25" fill="#3b2a52"/>
-        <path d="M90 126 C86 138 90 146 94 148 M110 126 C114 138 110 146 106 148" fill="none" stroke-width="4"/>
-      </g>
-      <g fill="#b6ff4a" ${GL}><circle cx="94" cy="148" r="2.5"/><circle cx="106" cy="148" r="2.5"/></g>
-      <g fill="#ff3b4e" ${GL}><circle cx="90" cy="102" r="5"/><circle cx="110" cy="102" r="5"/><circle cx="80" cy="94" r="3"/><circle cx="120" cy="94" r="3"/><circle cx="94" cy="90" r="2.6"/><circle cx="106" cy="90" r="2.6"/></g>`,
-    wraith: () => `<defs>${glow}${grad('w', '#3f6f86', 'rgba(22,28,61,0)')}</defs>
-      <g ${O}>
-        <path d="M100 20 C58 20 44 70 46 110 C48 150 34 170 26 196 L50 182 L62 198 L80 180 L100 198 L120 180 L138 198 L150 182 L174 196 C166 170 152 150 154 110 C156 70 142 20 100 20Z" fill="${G('w')}" stroke="#9fe6ff" stroke-width="2.5" stroke-opacity=".6"/>
-        <path d="M72 74 C72 44 128 44 128 74 C128 102 114 118 100 118 C86 118 72 102 72 74Z" fill="#050816"/>
-        <path d="M46 116 L18 106 L28 118 L12 124 L30 128 L22 140 L50 132Z" fill="#cfe6ee"/><path d="M154 116 L182 106 L172 118 L188 124 L170 128 L178 140 L150 132Z" fill="#cfe6ee"/>
-        <path d="M70 140 C84 148 116 148 130 140" fill="none" stroke="#9fe6ff" stroke-width="2" stroke-opacity=".7"/>
-      </g>
-      <g fill="#dff8ff" ${GL}><ellipse cx="88" cy="80" rx="6" ry="4"/><ellipse cx="112" cy="80" rx="6" ry="4"/><path d="M92 100 Q100 106 108 100" fill="none" stroke="#9fe6ff" stroke-width="2.5"/></g>`,
-    drake: (p = {}) => `<defs>${glow}${grad('d', p.a || '#e0503a', p.b || '#6d1420')}${grad('n', p.wa || '#7a1f2b', p.wb || '#2d0b18')}</defs>${shadow}
-      <g ${O}>
-        <path d="M66 96 L6 34 L22 86 L0 96 L28 116 L16 140 L64 128Z" fill="${G('n')}"/><path d="M134 96 L194 34 L178 86 L200 96 L172 116 L184 140 L136 128Z" fill="${G('n')}"/>
-        <path d="M6 34 L42 104 M0 96 L48 112 M16 140 L56 122 M194 34 L158 104 M200 96 L152 112 M184 140 L144 122" fill="none" stroke-width="2"/>
-        <path d="M56 196 C56 150 74 118 100 116 C126 118 144 150 144 196Z" fill="${G('d')}"/>
-        <path d="M82 140 H118 M80 156 H120 M80 172 H120 M82 188 H118" fill="none" stroke="${p.belly || '#f2b366'}" stroke-width="5"/>
-        <path d="M70 54 L40 8 L84 44Z" fill="${p.horn || '#eadbb0'}"/><path d="M130 54 L160 8 L116 44Z" fill="${p.horn || '#eadbb0'}"/>
-        <path d="M62 72 C62 40 138 40 138 72 L132 102 C126 124 112 136 100 138 C88 136 74 124 68 102Z" fill="${G('d')}"/>
-        <path d="M100 36 L94 24 L100 12 L106 24Z M86 40 L80 30 L88 28Z M114 40 L120 30 L112 28Z" fill="${p.horn || '#eadbb0'}" stroke-width="2"/>
-        <path d="M80 120 L86 130 L90 121 L95 131 L100 122 L105 131 L110 121 L114 130 L120 120" fill="#f4f0e0" stroke-width="2"/>
-        <path d="M90 108 L94 112 M110 108 L106 112" fill="none" stroke-width="3"/>
-        <path d="M68 78 L94 88 M132 78 L106 88" fill="none" stroke-width="4"/>
-      </g>
-      <ellipse cx="100" cy="126" rx="15" ry="5" fill="${p.fire || '#ffb347'}" ${GL}/>
-      <g fill="${p.eye || '#ffcf3f'}" ${GL}><path d="M70 86 L94 92 L76 99Z"/><path d="M130 86 L106 92 L124 99Z"/></g>`,
-    giant: () => `<defs>${glow}${grad('i', '#8fb8d8', '#3b5d84')}${grad('f', '#5c6f8f', '#27344f')}</defs>${shadow}
-      <g ${O}>
-        <path d="M14 196 C18 150 40 128 70 122 L130 122 C160 128 182 150 186 196Z" fill="${G('f')}"/>
-        <path d="M22 170 L36 150 L46 168 L58 146 L68 166" fill="none" stroke="#cfe6f5" stroke-width="3"/>
-        <path d="M50 84 C50 32 150 32 150 84 L146 124 L54 124Z" fill="${G('i')}"/>
-        <path d="M54 56 L62 14 L76 46 L88 4 L100 40 L112 4 L124 46 L138 14 L146 56 C120 46 80 46 54 56Z" fill="#c8eeff"/>
-        <path d="M60 80 L94 88 L62 94Z M140 80 L106 88 L138 94Z" fill="#2c4768"/>
-        <path d="M54 114 L62 172 L74 130 L84 188 L94 132 L100 198 L106 132 L116 188 L126 130 L138 172 L146 114 C120 124 80 124 54 114Z" fill="#eaf8ff"/>
-        <path d="M90 104 L100 98 L110 104" fill="none" stroke-width="3"/>
-      </g>
-      <g fill="#bff5ff" ${GL}><ellipse cx="80" cy="96" rx="6" ry="3.6"/><ellipse cx="120" cy="96" rx="6" ry="3.6"/></g>`,
-    lich: () => `<defs>${glow}${grad('l', '#5d3a8a', '#1b1030')}</defs>${shadow}
-      <g ${O}>
-        <path d="M168 196 L170 44" fill="none" stroke="#5a3a22" stroke-width="7"/><path d="M168 196 L170 44" fill="none" stroke="#8a5d38" stroke-width="3"/>
-        <path d="M156 48 C156 30 184 30 184 48 C184 58 176 62 170 62 C164 62 156 58 156 48Z" fill="none" stroke-width="3"/>
-        <path d="M38 196 C44 140 70 110 100 108 C130 110 156 140 162 196Z" fill="${G('l')}"/>
-        <path d="M50 126 L58 66 L82 112Z M150 126 L142 66 L118 112Z" fill="#3b2563"/>
-        <path d="M100 116 L88 196 M100 116 L112 196" fill="none" stroke="#c9a24a" stroke-width="3"/>
-        <path d="M72 70 C72 38 128 38 128 70 C128 88 120 96 116 100 L116 112 L84 112 L84 100 C80 96 72 88 72 70Z" fill="#ebe5d3"/>
-        <path d="M80 70 C80 62 94 62 94 72 C94 80 80 80 80 70Z M120 70 C120 62 106 62 106 72 C106 80 120 80 120 70Z" fill="#0d1330"/>
-        <path d="M100 82 L95 92 H105Z" fill="#0d1330" stroke-width="1.5"/>
-        <path d="M88 102 V112 M94 102 V112 M100 102 V112 M106 102 V112 M112 102 V112" fill="none" stroke-width="2"/>
-        <path d="M70 52 L72 22 L86 40 L100 14 L114 40 L128 22 L130 52 C112 46 88 46 70 52Z" fill="#f5b700"/>
-        <circle cx="100" cy="36" r="4" fill="#ff3b4e" stroke-width="2"/>
-      </g>
-      <circle cx="170" cy="48" r="9" fill="#7dff9a" ${GL}/>
-      <g fill="#7dff9a" ${GL}><circle cx="87" cy="71" r="3.4"/><circle cx="113" cy="71" r="3.4"/></g>`,
-    darklord: () => `<defs>${glow}${grad('k', '#5a607c', '#15182a')}${grad('c', '#a3202d', '#4a0a12')}</defs>${shadow}
-      <g ${O}>
-        <path d="M28 196 L56 96 L144 96 L172 196Z" fill="${G('c')}"/>
-        <path d="M24 64 L36 30 L46 196 L36 196Z" fill="#c7d0de"/><path d="M14 150 H62 V160 H14Z" fill="#a37b2c"/>
-        <path d="M60 196 L64 116 L100 104 L136 116 L140 196Z" fill="${G('k')}"/>
-        <path d="M40 118 C38 94 62 90 78 102 L72 132 L44 138Z" fill="#3c4160"/><path d="M160 118 C162 94 138 90 122 102 L128 132 L156 138Z" fill="#3c4160"/>
-        <path d="M44 112 L50 100 L56 112 M144 112 L150 100 L156 112" fill="none" stroke-width="2"/>
-        <path d="M70 58 C42 52 30 30 34 6 C46 28 58 34 76 40Z" fill="#e2d8bc"/><path d="M130 58 C158 52 170 30 166 6 C154 28 142 34 124 40Z" fill="#e2d8bc"/>
-        <path d="M64 72 C64 34 136 34 136 72 L130 110 L100 124 L70 110Z" fill="${G('k')}"/>
-        <path d="M74 70 H126 V79 H105 V108 H95 V79 H74Z" fill="#0d1330"/>
-        <path d="M100 130 L88 150 L100 170 L112 150Z" fill="#b3262f"/>
-      </g>
-      <g fill="#ff3b4e" ${GL}><ellipse cx="86" cy="75" rx="6" ry="3"/><ellipse cx="114" cy="75" rx="6" ry="3"/></g>`,
-  };
-  const draw = A[art] || A.goblin;
-  return `<svg viewBox="0 0 200 200" aria-hidden="true">${draw(pal)}</svg>`;
-}
-const RAID_PAL = { a: '#8a5cf0', b: '#2a1660', wa: '#4b2a8a', wb: '#140a33', belly: '#ffd36b', horn: '#ffe9a8', eye: '#7dfcff', fire: '#b48cff' };
+const ART_DIR = 'assets/monster-battle/';
+function monsterSvg(art) { return `<img class="mart" src="${ART_DIR}monsters/${esc(art)}.svg" alt="" draggable="false">`; }
 
 /* =====================================================================
  *  소리: 효과음 + 배경음악 (Web Audio로 만들어요)
@@ -1528,6 +1404,15 @@ function heroSvg(id = 'h', vb = '0 0 160 200') {
 /* ---------------- 타격감: 파티클 · 히트스톱 · 공격 연출 ---------------- */
 const heroEl = $('hero'), fxCv = $('fxCanvas'), fxCtx = fxCv.getContext('2d');
 heroEl.innerHTML = heroSvg('hh');
+// Phaser 전투 무대 (assets/monster-battle/stage.js). 준비되기 전이나 못 불러오면 DOM 그림이 그대로 보여요.
+const NOART = () => { };
+const ART = window.MBStage || { init: NOART, preload: NOART, setStage: NOART, setMonster: NOART, clearMonster: NOART, prefetch: NOART, mon: NOART, hero: NOART, layout: NOART, freeze: NOART, active: NOART, ready: false };
+const LOOP_TINT = [0xffb8b8, 0xb8d4ff, 0xd8b8ff, 0xb8ffd0];   // 두 바퀴째부터 나오는 몬스터 색
+const boxIn = el => { const a = arena.getBoundingClientRect(), r = el.getBoundingClientRect(); return { x: r.left - a.left, y: r.top - a.top, w: r.width, h: r.height }; };
+const artStage = st => ((Math.min(st, FINAL_STAGE) - 1) % 8) + 1;
+function artInit() {
+  ART.init(arena, { anchors: () => ({ mon: boxIn(monBody), hero: boxIn(heroEl) }), onReady: () => arena.classList.add('gfx') });
+}
 $('cutFace').innerHTML = heroSvg('hc', '44 2 76 76');
 const FX = { w: 300, h: 300, parts: [] };
 function fxResize() {
@@ -1580,8 +1465,9 @@ function hitstop(ms) {
   if (FX.frozen) return;
   FX.frozen = (gin.getAnimations ? gin.getAnimations({ subtree: true }) : []).filter(a => a.playState === 'running');
   FX.frozen.forEach(a => a.pause());
+  ART.freeze(true);
 }
-function unfreeze() { (FX.frozen || []).forEach(a => { try { if (a.playState === 'paused') a.play(); } catch { } }); FX.frozen = null; }
+function unfreeze() { (FX.frozen || []).forEach(a => { try { if (a.playState === 'paused') a.play(); } catch { } }); FX.frozen = null; ART.freeze(false); }
 const comboTier = c => c >= 8 ? 3 : c >= 5 ? 2 : c >= 3 ? 1 : 0;
 const TIER_COL = [['#ffffff', '#ffe9a8', '#ffd23f'], ['#bff4ff', '#3fd0ff', '#ffffff'], ['#fff1c2', '#ffd23f', '#ff7b39', '#ff3d00'], ['#f4e6ff', '#b46bff', '#7dfcff', '#ffffff']];
 function bounceNum(html, cls, x, y) {
@@ -1600,9 +1486,9 @@ function paintCombo(bump) {
 // 용사가 달려가 베는 공격. onImpact()에서 HP를 깎아요.
 async function fxAttack({ kind = '', tier = 0, dmg, label = '', onImpact, quick = false }) {
   const tok = G.run;
-  const mp0 = monPt(), hp0 = heroPt();
-  heroEl.style.setProperty('--dash', Math.max(0, mp0.x - mp0.w * .42 - hp0.x) + 'px');
-  replay(heroEl, 'dash');
+  const mp0 = monPt(), hp0 = heroPt(), dist = Math.max(0, mp0.x - mp0.w * .42 - hp0.x);
+  heroEl.style.setProperty('--dash', dist + 'px');
+  replay(heroEl, 'dash'); ART.hero('dash', dist, quick);
   Sound.swing(tier);
   await wait(quick ? 110 : 150); if (tok !== G.run) return;
   const crit = kind === 'crit';
@@ -1610,6 +1496,7 @@ async function fxAttack({ kind = '', tier = 0, dmg, label = '', onImpact, quick 
   monBody.classList.add('flash');
   monEl.classList.remove('big', 'hit'); if (crit || tier >= 2) monEl.classList.add('big');
   void monEl.offsetWidth; monEl.classList.add('hit');
+  ART.mon('hit', crit || tier >= 2, crit ? 150 : 80);
   crit ? Sound.crit() : Sound.hit(tier);
   if (onImpact) onImpact();
   const mp = { x: mp0.x, y: mp0.y - mp0.h * .05, h: mp0.h };   // 처음 잰 자리를 다시 써요 (레이아웃 강제 계산 줄이기)
@@ -1633,18 +1520,18 @@ async function fxSpecial(dmg, onImpact) {
   const ci = $('cutin'); ci.hidden = false; replay(ci.firstElementChild, 'band');
   await wait(950); if (tok !== G.run) return;
   ci.hidden = true;
-  const mp0 = monPt(), hp0 = heroPt();
-  heroEl.style.setProperty('--dash', Math.max(0, mp0.x - mp0.w * .42 - hp0.x) + 'px');
-  replay(heroEl, 'leap');
+  const mp0 = monPt(), hp0 = heroPt(), dist = Math.max(0, mp0.x - mp0.w * .42 - hp0.x);
+  heroEl.style.setProperty('--dash', dist + 'px');
+  replay(heroEl, 'leap'); ART.hero('leap', dist);
   for (let i = 0; i < 4; i++) {
     await wait(i ? 95 : 300); if (tok !== G.run) return;
-    slash(arena, 't3', 3); Sound.hit(3); replay(monEl, 'hit');
+    slash(arena, 't3', 3); Sound.hit(3); replay(monEl, 'hit'); ART.mon('hit', false, 45);
     const mp = monPt(.3 + Math.random() * .4);
     burst(mp.x, mp.y, 14, TIER_COL[3], { speed: 320, kind: 'ember' }); hitstop(45);
   }
   await wait(140); if (tok !== G.run) return;
   slash(arena, 'sp', 3); Sound.special(); vignette('white'); shakeScreen(true);
-  monBody.classList.add('flash'); monEl.classList.add('big'); replay(monEl, 'hit');
+  monBody.classList.add('flash'); monEl.classList.add('big'); replay(monEl, 'hit'); ART.mon('hit', true, 200);
   if (onImpact) onImpact();
   const mp = monPt(.45);
   burst(mp.x, mp.y, 80, ['#ffffff', '#ffd23f', '#b46bff', '#7dfcff'], { speed: 520, size: 4.5, kind: 'ember' });
@@ -1659,7 +1546,7 @@ async function fxSpecial(dmg, onImpact) {
 function fxHurt(amount, who) {
   slash(arena, 'enemy', 0);
   Sound.hurt(); vignette('hurt'); shakeScreen(G.mon && G.mon.boss);
-  replay(heroEl, 'flinch'); replay($('meBar'), 'hurt');
+  replay(heroEl, 'flinch'); ART.hero('flinch'); replay($('meBar'), 'hurt');
   const hp = heroPt();
   burst(hp.x, hp.y, 14, ['#ff4d5e', '#b3001b', '#ffffff'], { speed: 240, size: 3 });
   bounceNum(`-${amount}<small>${esc(who)}의 공격!</small>`, 'hurt', Math.min(FX.w * .62, hp.x + 40), hp.y - 10);
@@ -1669,12 +1556,12 @@ function fxHurt(amount, who) {
 function fxKill(boss, bonus) {
   const mp = monPt(.5);
   monBody.classList.remove('flash');
-  replay(monEl, 'die'); Sound.kill(boss);
+  replay(monEl, 'die'); ART.mon('die', boss); Sound.kill(boss);
   burst(mp.x, mp.y, boss ? 120 : 60, ['#ffffff', '#c9b6ff', '#8a5cf0', '#ffd23f'], { speed: boss ? 480 : 340, size: 4, kind: 'ember', up: 160, g: 200, life: .9 });
   burst(mp.x, mp.y, boss ? 30 : 14, ['#3b2a5e', '#1e1636', '#5d4a8a'], { kind: 'shard', speed: 300, size: 7, life: .8 });
   ring(mp.x, mp.y, '#ffffff', boss ? 200 : 130, .5, boss ? 10 : 6);
   if (boss) { hitstop(260); vignette('white'); shakeScreen(true); }
-  replay(heroEl, 'cheer');
+  replay(heroEl, 'cheer'); ART.hero('cheer');
   coins(mp, Math.min(14, 5 + Math.round(bonus / 60)));
 }
 function coins(mp, n) {
@@ -1696,7 +1583,7 @@ async function fxBossIntro(def) {
   monEl.classList.add('silhouette'); replay(monEl, 'rise');
   shakeScreen(false);
   await wait(1100); if (tok !== G.run) return;
-  monEl.classList.remove('silhouette');
+  monEl.classList.remove('silhouette'); ART.mon('reveal');
   vignette('white'); Sound.roar(); shakeScreen(true);
   const mp = monPt(.4);
   burst(mp.x, mp.y, 60, ['#ff5d3a', '#ffd23f', '#ff2d55', '#ffffff'], { speed: 420, kind: 'ember', up: 120, g: 160, life: .9 });
@@ -1714,7 +1601,7 @@ async function fxBossRage(m) {
   const tok = G.run;
   m.rage = true; m.atk = Math.round(m.atk * BOSS_RAGE_ATK);
   hitstop(200); vignette('rage'); Sound.phase2(); shakeScreen(true);
-  monEl.classList.add('rage');
+  monEl.classList.add('rage'); ART.mon('rage');
   const mp = monPt(.45);
   burst(mp.x, mp.y, 70, ['#ff2d55', '#ff7b39', '#8a0030', '#ffffff'], { speed: 380, kind: 'ember', up: 200, g: 120, life: 1 });
   ring(mp.x, mp.y, '#ff2d55', 190, .6, 9);
@@ -1879,6 +1766,7 @@ function setupScreen(mode) {
   arena.querySelectorAll('.overlay,.center-msg,.dmg,.slash').forEach(e => e.remove());
   gin.querySelectorAll(':scope > .overlay').forEach(e => e.remove());
   show('game');
+  artInit(); ART.hero('reset');
 }
 function startSolo(cont) {
   stopLoop();
@@ -1903,6 +1791,8 @@ async function beginStage() {
   G.state = 'intro'; G.idx = 0;
   clearQuestion();
   monBody.innerHTML = ''; $('mName').textContent = ''; $('mHpText').textContent = '';
+  ART.clearMonster(); ART.setStage(artStage(G.stage));
+  ART.prefetch([...stageMonsters(G.stage), stageBoss(G.stage)].map(d => d.art));
   paintHud();
   centerMsg(G.stage === FINAL_STAGE ? `FINAL STAGE` : `STAGE ${G.stage}`, `${diffLabel(G.diff)} · 몬스터 3마리 + 보스 「${esc(stageBoss(G.stage).name)}」`, 1600);
   Sound.pick();
@@ -1919,6 +1809,7 @@ async function spawn() {
   monEl.className = 'mon' + (boss ? ' boss' : '');
   monBody.innerHTML = monsterSvg(def.art);
   monBody.style.filter = loopN ? `hue-rotate(${loopN * 47}deg) saturate(1.15)` : '';
+  ART.setMonster(def.art, { boss, tint: loopN ? LOOP_TINT[(loopN - 1) % LOOP_TINT.length] : 0, silhouette: boss });
   $('mName').innerHTML = `${boss ? '<span class="boss-badge">BOSS</span>' : ''}${esc(def.name)} <span style="opacity:.7;font-size:.85em">Lv.${G.stage}</span>`;
   paintMon(); paintHud();
   replay(monEl, 'enter');
@@ -2006,7 +1897,7 @@ async function hitMonster(dmg, kind, label) {
 async function monsterAttack() {
   const tok = G.run, m = G.mon;
   await wait(250); if (tok !== G.run) return;
-  replay(monEl, 'lunge'); Sound.growl(m.boss);
+  replay(monEl, 'lunge'); ART.mon('lunge'); Sound.growl(m.boss);
   await wait(200); if (tok !== G.run) return;
   if (G.items.shield > 0) {
     G.items.shield--;
@@ -2242,7 +2133,8 @@ async function startRaid() {
   setupScreen('raid');
   $('rMyGroup').textContent = `${ME.group}모둠`;
   monEl.className = 'mon boss'; monBody.style.filter = '';
-  monBody.innerHTML = monsterSvg('drake', RAID_PAL);
+  monBody.innerHTML = monsterSvg('raid-dragon');
+  ART.setStage('raid'); ART.setMonster('raid-dragon', { boss: true });
   $('mName').innerHTML = `<span class="boss-badge">RAID</span>${esc(RAID_BOSS)}`;
   setBar($('mHp'), $('mHpLag'), 1); $('mHpText').textContent = ''; $('mAtk').textContent = `${ME.cls}반 레이드`;
   optsEl.innerHTML = ''; $('qLab').textContent = ''; $('qText').textContent = '선생님을 기다리는 중…'; $('qText').className = 'qt ko'; $('qSub').textContent = ''; $('qType').textContent = ''; hideExplain(); G.qMax = 15; setQTime(15);
@@ -2262,7 +2154,7 @@ async function onRaid(v) {
     Object.assign(R, { rid: v.rid, joined: false, dmg: 0, hits: 0, sent: 0, sentHits: 0, ended: false, shownHp: null, cd: -1 });
     arena.querySelectorAll('.overlay').forEach(e => e.remove()); gin.querySelectorAll(':scope > .overlay').forEach(e => e.remove());
     G.run = Math.random(); waits.length = 0; $('stun').hidden = true; hideExplain();
-    monEl.className = 'mon boss'; replay(monEl, 'enter');
+    monEl.className = 'mon boss'; replay(monEl, 'enter'); ART.setMonster('raid-dragon', { boss: true });
     G.state = 'idle'; G.combo = 0; paintCombo(); G.charge = 0; G.hits = 0; G.answered = 0; G.review = new Map();
     paintRaidMine(); paintItems();
   }
@@ -2295,7 +2187,7 @@ function paintRaidHp() {
   setBar($('mHp'), null, left / v.hp);
   $('mHpLag').style.transform = `scaleX(${clamp(left / v.hp, 0, 1)})`;
   $('mHpText').textContent = `${left.toLocaleString()} / ${v.hp.toLocaleString()}`;
-  if (R.shownHp !== null && left < R.shownHp && G.state !== 'anim') replay(monEl, 'hit');
+  if (R.shownHp !== null && left < R.shownHp && G.state !== 'anim') { replay(monEl, 'hit'); ART.mon('hit', false, 70); }
   R.shownHp = left;
   if (v.phase === 'fight' && left <= 0 && !R.ended) { flush(true); raidFinish(true); }
 }
@@ -2339,7 +2231,7 @@ async function raidAnswer(i) {
     G.state = 'stun'; R.stunUntil = G.t + RAID.stunSec + .6;
     showExplain(q, i, { head: '💫 보스의 반격! 잠깐 기절… 해설을 읽어 보세요' });
     await wait(500); if (tok !== G.run || R.ended) return;
-    replay(monEl, 'lunge'); slash(arena, 'enemy'); Sound.hurt(); vignette('hurt'); shakeScreen(false); replay(heroEl, 'flinch');
+    replay(monEl, 'lunge'); ART.mon('lunge'); slash(arena, 'enemy'); Sound.hurt(); vignette('hurt'); shakeScreen(false); replay(heroEl, 'flinch'); ART.hero('flinch');
   }
 }
 function raidDeal(dmg, kind, label) {
@@ -2381,7 +2273,7 @@ function raidFinish(win) {
   const order = Object.entries(groups).sort((a, b) => b[1] - a[1]);
   const gRank = order.findIndex(([g]) => Number(g) === ME.group) + 1;
   const left = R.raid ? Math.max(0, R.raid.hp - raidSum()) : 0;
-  if (win) replay(monEl, 'die');
+  if (win) { replay(monEl, 'die'); ART.mon('die', true); }
   const ov = document.createElement('div'); ov.className = 'overlay';
   ov.innerHTML = `<div><h2>${win ? 'VICTORY!' : 'TIME OVER'}</h2>
     <p style="font-size:1.15rem">${win ? `우리 반이 「${esc(RAID_BOSS)}」를 쓰러뜨렸어요! 🎉` : `보스가 도망쳤어요… HP ${R.raid ? Math.round(left / R.raid.hp * 100) : 0}% 남음`}</p>
@@ -2424,7 +2316,7 @@ function initTv() {
   $('cSec').value = RAID.seconds; if (!$('cSec').value) { $('cSec').insertAdjacentHTML('afterbegin', `<option value="${RAID.seconds}">${RAID.seconds}초</option>`); $('cSec').value = RAID.seconds; }
   $('cHp').value = RAID.hp;
   $('tvBossName').textContent = RAID_BOSS;
-  $('tvMonBody').innerHTML = monsterSvg('drake', RAID_PAL);
+  $('tvMonBody').innerHTML = monsterSvg('raid-dragon');
   T.diff = diffOf(P.get('diff') || localStorage.getItem('mb-tv-diff'));
   $('tvDiff').innerHTML = DIFF_KEYS.map(k => `<button type="button" role="radio" data-d="${k}">${DIFFICULTY[k].icon} ${esc(DIFFICULTY[k].name)}</button>`).join('');
   $('tvDiff').onclick = e => { const b = e.target.closest('button'); if (!b) return; T.diff = b.dataset.d; localStorage.setItem('mb-tv-diff', T.diff); paintTvRank(true); };
@@ -2690,6 +2582,8 @@ Sound.paint();
 if (IS_TEACHER) initTv();
 else {
   initHome();
+  // 전투 그림 엔진(Phaser)을 미리 받아 둬요 — 시작 버튼을 누를 때 바로 뜨게
+  setTimeout(() => ART.preload(), 1200);
   dbReady.then(() => {
     const b = $('homeBanner');
     if (!db) { b.hidden = false; b.className = 'banner err'; b.textContent = '랭킹 서버에 연결하지 못했어요. 혼자 하기는 연습 모드로 할 수 있어요 (기록 저장 X).'; }

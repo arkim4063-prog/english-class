@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" width="960" height="800" preserveAspectRatio="xMidYMid slice">
+  <!-- 스테이지 5 · 저주받은 묘지 · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#050d0b"/><stop offset=".6" stop-color="#12302a"/><stop offset="1" stop-color="#1f4a3a"/></linearGradient>
+    <radialGradient id="moon" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#c8ffcf" stop-opacity=".5"/><stop offset="1" stop-color="#c8ffcf" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mist" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5dff9e" stop-opacity="0"/><stop offset="1" stop-color="#5dff9e" stop-opacity=".25"/></linearGradient>
+    <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14231d"/><stop offset="1" stop-color="#050a08"/></linearGradient>
+    <linearGradient id="st" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a5a56"/><stop offset="1" stop-color="#1c2422"/></linearGradient>
+  </defs>
+  <rect width="480" height="400" fill="url(#sky)"/>
+  <circle cx="110" cy="90" r="80" fill="url(#moon)"/>
+  <path d="M110 56 A34 34 0 1 0 110 124 A26 30 0 1 1 110 56 Z" fill="#dfffe2"/>
+  <!-- chapel silhouette -->
+  <path d="M300 260 L300 170 L330 140 L360 170 L360 260 Z M322 140 L330 96 L338 140 Z M380 260 L380 200 L410 180 L440 200 L440 260 Z" fill="#0b1714"/>
+  <path d="M324 190 C324 180 336 180 336 190 L336 210 L324 210 Z" fill="#7dff9e" opacity=".6"/>
+  <!-- dead tree -->
+  <path d="M40 300 C46 250 40 200 56 150 C40 130 24 126 10 130 L12 122 C30 118 46 124 60 136 C66 110 80 96 100 88 L102 96 C86 106 76 122 72 146 C84 140 98 140 110 146 L106 152 C92 148 80 152 70 164 C64 210 70 254 66 300 Z" fill="#081210"/>
+  <rect y="250" width="480" height="70" fill="url(#mist)"/>
+  <!-- iron fence -->
+  <g stroke="#0a1412" stroke-width="3"><path d="M150 290 L470 290 M150 270 L470 270"/><path d="M160 300 L160 254 M180 300 L180 254 M200 300 L200 254 M220 300 L220 254 M400 300 L400 254 M420 300 L420 254 M440 300 L440 254 M460 300 L460 254"/></g>
+  <g fill="#0a1412"><path d="M156 256 L160 246 L164 256 Z M176 256 L180 246 L184 256 Z M196 256 L200 246 L204 256 Z M216 256 L220 246 L224 256 Z M396 256 L400 246 L404 256 Z M416 256 L420 246 L424 256 Z M436 256 L440 246 L444 256 Z M456 256 L460 246 L464 256 Z"/></g>
+  <!-- ground -->
+  <path d="M0 306 C120 296 360 296 480 306 L480 400 L0 400 Z" fill="url(#gr)"/>
+  <!-- tombstones -->
+  <g fill="url(#st)" stroke="#050a08" stroke-width="2">
+    <path d="M70 330 L70 300 C70 284 96 284 96 300 L96 330 Z"/>
+    <path d="M118 324 L118 304 L126 304 L126 292 L134 292 L134 304 L142 304 L142 324 Z"/>
+    <path d="M380 334 L380 306 C380 292 404 292 404 306 L404 334 Z" transform="rotate(-6 392 320)"/>
+    <path d="M430 326 L430 300 L438 300 L438 288 L446 288 L446 300 L454 300 L454 326 Z"/>
+  </g>
+  <path d="M76 304 L90 304 M76 312 L90 312" stroke="#2a3a36" stroke-width="2"/>
+  <rect y="300" width="480" height="40" fill="url(#mist)" opacity=".8"/>
+</svg>

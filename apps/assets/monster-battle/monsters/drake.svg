@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <!-- 화염 드레이크 (보스) · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="scale" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9452b"/><stop offset=".55" stop-color="#8e1f1a"/><stop offset="1" stop-color="#3d0a0c"/></linearGradient>
+    <linearGradient id="wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a1414"/><stop offset="1" stop-color="#1f0508"/></linearGradient>
+    <linearGradient id="memb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8361f" stop-opacity=".85"/><stop offset="1" stop-color="#4a0d0d" stop-opacity=".9"/></linearGradient>
+    <linearGradient id="belly" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffcf6b"/><stop offset="1" stop-color="#c8701d"/></linearGradient>
+    <linearGradient id="horn" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#6b5a48"/><stop offset="1" stop-color="#f2e6c8"/></linearGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#ffe14a"/><stop offset="1" stop-color="#ff6a00" stop-opacity="0"/></radialGradient>
+    <radialGradient id="fire" cx=".5" cy=".6" r=".6"><stop offset="0" stop-color="#fff2b0"/><stop offset=".4" stop-color="#ff9a1f"/><stop offset="1" stop-color="#ff2d00" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke="#0a0406" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- wings -->
+    <path d="M150 150 L60 40 L54 96 L10 82 L34 150 L4 166 L64 206 L120 210 Z" fill="url(#wing)"/>
+    <path d="M150 150 L60 40 L70 112 L34 150 L80 170 L64 206 L120 210 Z" fill="url(#memb)" stroke-width="3"/>
+    <path d="M250 150 L340 40 L346 96 L390 82 L366 150 L396 166 L336 206 L280 210 Z" fill="url(#wing)"/>
+    <path d="M250 150 L340 40 L330 112 L366 150 L320 170 L336 206 L280 210 Z" fill="url(#memb)" stroke-width="3"/>
+    <path d="M60 40 L120 180 M340 40 L280 180" fill="none" stroke-width="4"/>
+    <!-- tail -->
+    <path d="M250 330 C300 340 340 320 360 286 C366 300 380 302 392 296 C380 330 340 360 290 360 C270 360 254 352 244 344 Z" fill="url(#scale)"/>
+    <path d="M392 296 L378 272 L372 300 Z" fill="url(#horn)" stroke-width="3"/>
+    <!-- legs -->
+    <path d="M128 280 C110 310 108 340 120 380 L170 382 L164 330 Z" fill="url(#scale)"/>
+    <path d="M272 280 C290 310 292 340 280 380 L230 382 L236 330 Z" fill="url(#scale)"/>
+    <path d="M118 380 L108 394 M134 382 L128 396 M150 382 L152 396 M282 380 L292 394 M266 382 L272 396 M250 382 L248 396" stroke-width="5"/>
+    <!-- body -->
+    <path d="M128 170 C104 210 104 280 140 318 C170 344 230 344 260 318 C296 280 296 210 272 170 C250 140 150 140 128 170 Z" fill="url(#scale)"/>
+    <path d="M160 190 C150 230 152 290 170 324 L230 324 C248 290 250 230 240 190 Z" fill="url(#belly)"/>
+    <path d="M162 214 L238 214 M158 240 L242 240 M160 266 L240 266 M166 292 L234 292" stroke="#9a4d12" stroke-width="3" fill="none"/>
+    <!-- arms with claws -->
+    <path d="M136 200 C112 220 104 246 112 270 L136 262 C132 244 138 228 150 216 Z M264 200 C288 220 296 246 288 270 L264 262 C268 244 262 228 250 216 Z" fill="url(#scale)"/>
+    <path d="M110 270 L100 284 M120 272 L116 288 M130 268 L134 284 M290 270 L300 284 M280 272 L284 288 M270 268 L266 284" stroke-width="4"/>
+    <!-- neck spikes -->
+    <path d="M170 150 L180 120 L192 146 L204 116 L214 146 L226 120 L232 152 Z" fill="url(#horn)" stroke-width="3"/>
+    <!-- head -->
+    <path d="M140 110 C136 70 168 44 200 44 C232 44 264 70 260 110 C258 140 240 164 200 168 C160 164 142 140 140 110 Z" fill="url(#scale)"/>
+    <path d="M150 66 C130 40 128 16 140 0 C150 24 162 40 176 50 Z M250 66 C270 40 272 16 260 0 C250 24 238 40 224 50 Z" fill="url(#horn)"/>
+    <path d="M196 30 L200 8 L206 30 Z" fill="url(#horn)" stroke-width="3"/>
+    <!-- brow, eyes -->
+    <path d="M154 100 L192 112 M246 100 L208 112" stroke-width="8"/>
+    <ellipse cx="174" cy="112" rx="20" ry="12" fill="url(#eye)" stroke="none"/>
+    <ellipse cx="226" cy="112" rx="20" ry="12" fill="url(#eye)" stroke="none"/>
+    <path d="M162 110 L188 114 L166 118 Z M238 110 L212 114 L234 118 Z" fill="#fff8c8" stroke-width="3"/>
+    <!-- snout & burning maw -->
+    <path d="M184 134 L190 128 M216 134 L210 128" stroke-width="4"/>
+    <path d="M166 146 C180 162 220 162 234 146 C228 172 172 172 166 146 Z" fill="#2a0604"/>
+    <ellipse cx="200" cy="156" rx="22" ry="10" fill="url(#fire)" stroke="none"/>
+    <path d="M172 148 L176 160 L182 150 M218 150 L224 160 L228 148" fill="#f6eed6" stroke-width="2.5"/>
+  </g>
+</svg>

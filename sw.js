@@ -6,11 +6,13 @@
  * - Firebase(랭킹), GitHub API, QR 라이브러리 같은 바깥 서비스는 건드리지 않아요.
  * 파일을 바꿨는데 휴대폰에 옛 그림이 보이면 아래 VERSION 숫자를 올려 주세요.
  */
-const VERSION = 'v1.16.0';
+const VERSION = 'v1.17.0';
 const CACHE = 'english-class-' + VERSION;
 const CORE = [
   './', 'index.html', 'offline.html', 'manifest.webmanifest',
   'apps/typing-game.html', 'apps/frindle-quiz.html', 'apps/goldenbell.html', 'apps/word-rain.html', 'apps/whack-a-mole.html', 'apps/monster-battle.html', 'apps/monster-questions.js',
+  // Monster Battle 그림·엔진 (출처: apps/assets/CREDITS.md)
+  'apps/assets/vendor/phaser-3.90.0.min.js', 'apps/assets/monster-battle/stage.js', 'apps/assets/monster-battle/monsters/goblin.svg', 'apps/assets/monster-battle/monsters/wolf.svg', 'apps/assets/monster-battle/monsters/golem.svg', 'apps/assets/monster-battle/monsters/skeleton.svg', 'apps/assets/monster-battle/monsters/spider.svg', 'apps/assets/monster-battle/monsters/wraith.svg', 'apps/assets/monster-battle/monsters/drake.svg', 'apps/assets/monster-battle/monsters/giant.svg', 'apps/assets/monster-battle/monsters/lich.svg', 'apps/assets/monster-battle/monsters/darklord.svg', 'apps/assets/monster-battle/monsters/raid-dragon.svg', 'apps/assets/monster-battle/hero/hero-body.svg', 'apps/assets/monster-battle/hero/hero-arm.svg', 'apps/assets/monster-battle/backgrounds/stage1.svg', 'apps/assets/monster-battle/backgrounds/stage2.svg', 'apps/assets/monster-battle/backgrounds/stage3.svg', 'apps/assets/monster-battle/backgrounds/stage4.svg', 'apps/assets/monster-battle/backgrounds/stage5.svg', 'apps/assets/monster-battle/backgrounds/stage6.svg', 'apps/assets/monster-battle/backgrounds/stage7.svg', 'apps/assets/monster-battle/backgrounds/stage8.svg',
   'guide/student.html', 'guide/teacher.html',
   'assets/site.js', 'assets/icons/site.svg', 'assets/icons/typing.svg', 'assets/icons/quiz.svg',
   'assets/icons/icon-192.png', 'assets/icons/favicon-32.png'

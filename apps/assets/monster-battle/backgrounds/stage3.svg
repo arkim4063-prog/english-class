@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" width="960" height="800" preserveAspectRatio="xMidYMid slice">
+  <!-- 스테이지 3 · 용암 동굴 · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120707"/><stop offset=".6" stop-color="#3a120c"/><stop offset="1" stop-color="#7a2a10"/></linearGradient>
+    <radialGradient id="glow" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".7"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient>
+    <linearGradient id="lava" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset=".4" stop-color="#ff8a1f"/><stop offset="1" stop-color="#b3260a"/></linearGradient>
+    <linearGradient id="rk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1512"/><stop offset="1" stop-color="#0c0605"/></linearGradient>
+  </defs>
+  <rect width="480" height="400" fill="url(#bg)"/>
+  <rect width="480" height="400" fill="url(#glow)"/>
+  <!-- stalactites -->
+  <path d="M0 0 L480 0 L480 40 L462 90 L448 44 L430 120 L414 50 L392 78 L376 36 L352 104 L334 42 L310 70 L292 30 L270 86 L252 36 L232 60 L214 28 L196 96 L176 40 L156 70 L138 34 L118 110 L100 44 L80 74 L62 36 L44 98 L26 40 L0 70 Z" fill="url(#rk)"/>
+  <!-- far cave walls with lava falls -->
+  <path d="M0 300 L0 120 C30 140 50 180 60 230 L80 300 Z M480 300 L480 130 C450 150 430 190 420 236 L400 300 Z" fill="#1c0b09"/>
+  <path d="M40 150 C44 190 46 240 52 300 L64 300 C58 240 54 190 50 150 Z M436 160 C432 200 430 250 424 300 L412 300 C418 250 422 200 426 160 Z" fill="url(#lava)" opacity=".9"/>
+  <!-- rock pillars -->
+  <path d="M120 300 L130 200 L150 180 L164 210 L172 300 Z M300 300 L312 190 L330 170 L348 200 L356 300 Z" fill="#241010" stroke="#0a0404" stroke-width="2"/>
+  <path d="M136 220 L146 260 M322 210 L334 250" stroke="#ff6a1a" stroke-width="2" opacity=".6"/>
+  <!-- lava river -->
+  <path d="M0 296 C80 286 160 300 240 292 C320 284 400 298 480 290 L480 318 L0 318 Z" fill="url(#lava)"/>
+  <path d="M20 300 C60 296 90 302 130 298 M210 298 C250 294 290 300 330 296 M380 300 C410 296 440 300 470 296" stroke="#fff3c0" stroke-width="2" fill="none" opacity=".8"/>
+  <!-- ground -->
+  <path d="M0 316 C120 306 360 306 480 316 L480 400 L0 400 Z" fill="url(#rk)"/>
+  <path d="M0 318 C120 308 360 308 480 318" stroke="#ff8a1f" stroke-width="2.5" fill="none" opacity=".7"/>
+  <path d="M60 340 L90 352 L120 344 M330 348 L360 356 L400 346" stroke="#ff5a14" stroke-width="2" fill="none" opacity=".55"/>
+</svg>

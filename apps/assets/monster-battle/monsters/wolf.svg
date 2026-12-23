@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <!-- 그림자 늑대 · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="fur" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4f72"/><stop offset=".55" stop-color="#262a45"/><stop offset="1" stop-color="#11132a"/></linearGradient>
+    <linearGradient id="furL" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d86b8"/><stop offset="1" stop-color="#2e3352"/></linearGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#7dfcff"/><stop offset="1" stop-color="#1aa8ff" stop-opacity="0"/></radialGradient>
+    <radialGradient id="mist" cx=".5" cy=".9" r=".6"><stop offset="0" stop-color="#6b5cff" stop-opacity=".45"/><stop offset="1" stop-color="#6b5cff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="160" cy="292" rx="150" ry="34" fill="url(#mist)"/>
+  <g stroke="#05050c" stroke-width="4" stroke-linejoin="round" stroke-linecap="round">
+    <!-- tail (smoke) -->
+    <path d="M232 220 C270 210 298 180 304 140 C290 166 270 178 246 182 C268 168 280 146 278 124 C264 150 244 170 222 190 Z" fill="url(#fur)"/>
+    <!-- back legs -->
+    <path d="M212 220 C226 246 232 270 228 300 L246 302 C252 268 248 238 236 210 Z" fill="#1a1d36"/>
+    <path d="M100 226 C92 252 90 276 94 300 L112 300 C112 276 118 252 126 232 Z" fill="#1a1d36"/>
+    <!-- body with shaggy mane -->
+    <path d="M80 170 C70 134 96 108 132 104 C170 92 220 110 240 150 C252 176 246 214 222 232 C190 252 130 252 104 238 C86 226 82 196 80 170 Z" fill="url(#fur)"/>
+    <path d="M96 118 L84 96 L112 106 L108 82 L134 100 L140 76 L156 100 L170 80 L178 104 L198 88 L200 112 L220 104" fill="url(#furL)"/>
+    <path d="M128 150 C150 158 176 158 200 148 M132 186 C156 196 186 196 210 184" fill="none" stroke="#0b0c1e" stroke-width="3" opacity=".8"/>
+    <!-- front legs with claws -->
+    <path d="M150 230 C148 256 146 278 142 300 L166 302 C170 278 172 254 172 232 Z" fill="url(#fur)"/>
+    <path d="M190 228 C192 254 194 278 196 300 L218 300 C216 276 214 252 210 226 Z" fill="url(#fur)"/>
+    <path d="M140 302 L134 312 M150 304 L148 314 M160 304 L162 314 M196 302 L192 312 M206 302 L206 314 M216 302 L220 312" stroke-width="4"/>
+    <!-- head -->
+    <path d="M60 150 C40 132 40 102 58 86 L54 50 L84 76 C96 70 112 70 124 76 L148 48 L146 90 C160 104 158 130 144 146 C130 166 118 178 96 182 C80 182 68 170 60 150 Z" fill="url(#fur)"/>
+    <path d="M62 60 L78 80 M140 58 L130 84" stroke="#9aa4d8" stroke-width="2.5" fill="none"/>
+    <!-- snout & jaws -->
+    <path d="M56 136 C40 142 24 146 12 150 C22 166 40 174 64 170 C74 168 84 160 88 150 Z" fill="url(#furL)"/>
+    <path d="M14 150 C6 148 6 140 14 138 C20 138 22 146 14 150 Z" fill="#05050c"/>
+    <path d="M20 160 C38 176 62 178 84 164 C70 186 36 186 20 160 Z" fill="#2a0a14"/>
+    <path d="M26 162 L30 172 L36 164 M44 168 L48 178 L54 168 M62 168 L64 176 L70 166" fill="#f4eedb" stroke-width="2"/>
+    <!-- glowing eyes -->
+    <path d="M64 112 L92 104 M104 104 L132 108" stroke-width="6"/>
+    <ellipse cx="80" cy="116" rx="16" ry="10" fill="url(#eye)" stroke="none"/>
+    <ellipse cx="118" cy="114" rx="16" ry="10" fill="url(#eye)" stroke="none"/>
+    <path d="M72 114 L90 116 L76 120 Z M110 114 L128 114 L114 120 Z" fill="#e9ffff" stroke-width="2.5"/>
+    <!-- scar -->
+    <path d="M108 92 L124 130" stroke="#8a2030" stroke-width="3" fill="none"/>
+  </g>
+</svg>

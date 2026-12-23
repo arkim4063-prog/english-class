@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <!-- 흑기사 군주 (보스) · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="plate" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b4f63"/><stop offset=".5" stop-color="#23252f"/><stop offset="1" stop-color="#0c0d12"/></linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a1020"/><stop offset=".5" stop-color="#ff3d55"/><stop offset="1" stop-color="#7a1020"/></linearGradient>
+    <linearGradient id="cape" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6b0f1c"/><stop offset="1" stop-color="#1c0308"/></linearGradient>
+    <linearGradient id="blade" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a0a10"/><stop offset=".5" stop-color="#8a1a2a"/><stop offset="1" stop-color="#2a0a10"/></linearGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#ff3d55"/><stop offset="1" stop-color="#b3001b" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aura" cx=".5" cy=".6" r=".5"><stop offset="0" stop-color="#ff1f3d" stop-opacity=".3"/><stop offset="1" stop-color="#ff1f3d" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="200" cy="230" rx="196" ry="170" fill="url(#aura)"/>
+  <g stroke="#030305" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- cape -->
+    <path d="M120 120 C80 200 60 300 46 392 L96 370 L120 392 L150 368 L176 392 L200 370 L224 392 L250 368 L280 392 L304 370 L354 392 C340 300 320 200 280 120 Z" fill="url(#cape)"/>
+    <!-- cursed greatsword -->
+    <path d="M300 380 L312 120 L324 92 L336 120 L324 380 Z" fill="url(#blade)"/>
+    <path d="M318 130 L318 360" stroke="#ff3d55" stroke-width="2.5" opacity=".9"/>
+    <path d="M290 356 L346 360" stroke-width="12"/><path d="M290 356 L346 360" stroke="url(#edge)" stroke-width="6"/>
+    <!-- legs -->
+    <path d="M150 280 L138 380 L186 386 L192 290 Z M208 290 L214 386 L262 380 L250 280 Z" fill="url(#plate)"/>
+    <path d="M140 330 L186 334 M214 334 L260 330" stroke="url(#edge)" stroke-width="3" fill="none"/>
+    <!-- torso plate -->
+    <path d="M132 130 C120 180 124 240 146 292 L254 292 C276 240 280 180 268 130 C240 110 160 110 132 130 Z" fill="url(#plate)"/>
+    <path d="M200 132 L200 288 M150 170 C170 182 230 182 250 170 M152 226 C172 236 228 236 248 226" fill="none" stroke="#5b6078" stroke-width="3"/>
+    <path d="M186 186 L200 160 L214 186 L200 212 Z" fill="#ff3d55" stroke-width="3"/>
+    <!-- huge spiked pauldrons -->
+    <path d="M90 140 C90 104 120 92 150 102 L156 150 L104 166 Z" fill="url(#plate)"/>
+    <path d="M96 116 L58 84 L106 104 Z M112 102 L94 60 L126 98 Z" fill="url(#plate)" stroke-width="4"/>
+    <path d="M310 140 C310 104 280 92 250 102 L244 150 L296 166 Z" fill="url(#plate)"/>
+    <path d="M304 116 L342 84 L294 104 Z M288 102 L306 60 L274 98 Z" fill="url(#plate)" stroke-width="4"/>
+    <path d="M100 148 C120 140 140 142 154 150 M300 148 C280 140 260 142 246 150" fill="none" stroke="url(#edge)" stroke-width="3"/>
+    <!-- arms -->
+    <path d="M104 166 C92 200 92 236 104 264 L130 258 C124 232 126 206 136 184 Z" fill="url(#plate)"/>
+    <path d="M100 262 C94 282 106 296 122 294 C134 290 136 274 128 260 Z" fill="url(#plate)"/>
+    <path d="M296 166 C306 200 310 236 312 262 L286 262 C284 234 278 206 266 184 Z" fill="url(#plate)"/>
+    <path d="M284 258 L316 258 L318 286 L286 288 Z" fill="url(#plate)"/>
+    <!-- horned great helm -->
+    <path d="M158 52 C158 22 242 22 242 52 L240 108 C232 128 214 134 200 134 C186 134 168 128 160 108 Z" fill="url(#plate)"/>
+    <path d="M160 52 C138 38 128 18 134 4 C146 22 160 28 178 34 Z M240 52 C262 38 272 18 266 4 C254 22 240 28 222 34 Z" fill="url(#plate)"/>
+    <path d="M200 30 L200 126" stroke="#5b6078" stroke-width="3"/>
+    <path d="M166 80 L234 80" stroke-width="14"/>
+    <path d="M168 80 L196 80 M204 80 L232 80" stroke="#ff3d55" stroke-width="5"/>
+    <ellipse cx="182" cy="80" rx="22" ry="10" fill="url(#eye)" stroke="none"/>
+    <ellipse cx="218" cy="80" rx="22" ry="10" fill="url(#eye)" stroke="none"/>
+    <path d="M178 100 L178 118 M190 102 L190 122 M210 102 L210 122 M222 100 L222 118" stroke="#030305" stroke-width="4"/>
+  </g>
+</svg>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <!-- 리치 왕 (보스) · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="robe" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b1f5e"/><stop offset=".6" stop-color="#1d0e33"/><stop offset="1" stop-color="#0c0618"/></linearGradient>
+    <linearGradient id="trim" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a6a1e"/><stop offset=".5" stop-color="#f0cf6a"/><stop offset="1" stop-color="#8a6a1e"/></linearGradient>
+    <linearGradient id="bone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#efe6cf"/><stop offset=".6" stop-color="#b3a585"/><stop offset="1" stop-color="#6e6148"/></linearGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".35" stop-color="#b6ff5a"/><stop offset="1" stop-color="#3dd400" stop-opacity="0"/></radialGradient>
+    <radialGradient id="orb"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="#c49bff"/><stop offset=".7" stop-color="#6a2bd9"/><stop offset="1" stop-color="#6a2bd9" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aura" cx=".5" cy=".55" r=".5"><stop offset="0" stop-color="#7a3cff" stop-opacity=".35"/><stop offset="1" stop-color="#7a3cff" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="200" cy="220" rx="196" ry="180" fill="url(#aura)"/>
+  <g stroke="#06030c" stroke-width="5" stroke-linejoin="round" stroke-linecap="round">
+    <!-- staff -->
+    <path d="M318 392 L332 90" stroke-width="12"/><path d="M318 392 L332 90" stroke="#4a2e18" stroke-width="7"/>
+    <path d="M312 96 C300 70 316 44 334 40 C352 44 366 70 352 96 C346 80 340 74 332 72 C324 74 318 80 312 96 Z" fill="url(#bone)"/>
+    <circle cx="333" cy="60" r="26" fill="url(#orb)" stroke="none"/>
+    <circle cx="333" cy="60" r="10" fill="#efe2ff" stroke-width="3"/>
+    <!-- robe -->
+    <path d="M130 150 C104 220 90 300 84 392 L316 392 C310 300 296 220 270 150 C246 124 154 124 130 150 Z" fill="url(#robe)"/>
+    <path d="M200 160 L200 392" stroke="url(#trim)" stroke-width="10"/>
+    <path d="M84 392 L316 392" stroke="url(#trim)" stroke-width="8"/>
+    <path d="M150 200 C144 260 140 320 140 388 M250 200 C256 260 260 320 260 388" fill="none" stroke="#0c0618" stroke-width="3"/>
+    <!-- rune sigils -->
+    <path d="M190 220 L210 220 L200 240 Z M190 280 L210 280 L200 300 Z" fill="#9dff5a" stroke-width="2" opacity=".85"/>
+    <!-- high collar -->
+    <path d="M120 150 L104 70 L150 120 L160 60 L182 116 L200 60 L218 116 L240 60 L250 120 L296 70 L280 150 C250 132 150 132 120 150 Z" fill="url(#robe)"/>
+    <path d="M104 70 L150 120 M296 70 L250 120" fill="none" stroke="url(#trim)" stroke-width="4"/>
+    <!-- skeletal arms -->
+    <path d="M136 170 C110 200 96 232 92 262" fill="none" stroke-width="18"/>
+    <path d="M136 170 C110 200 96 232 92 262" fill="none" stroke="#2a1648" stroke-width="12"/>
+    <path d="M92 262 L74 272 M92 262 L78 286 M92 262 L90 292 M92 262 L104 288" stroke="url(#bone)" stroke-width="5"/>
+    <circle cx="80" cy="244" r="22" fill="url(#orb)" stroke="none" opacity=".9"/>
+    <path d="M264 170 C290 180 310 186 324 190" fill="none" stroke-width="18"/>
+    <path d="M264 170 C290 180 310 186 324 190" fill="none" stroke="#2a1648" stroke-width="12"/>
+    <!-- skull -->
+    <path d="M164 98 C164 62 236 62 236 98 L232 130 C228 146 214 150 208 150 L192 150 C186 150 172 146 168 130 Z" fill="url(#bone)"/>
+    <path d="M176 104 C170 118 178 128 190 126 C194 116 190 106 176 104 Z M224 104 C230 118 222 128 210 126 C206 116 210 106 224 104 Z" fill="#05030a"/>
+    <circle cx="184" cy="115" r="11" fill="url(#eye)" stroke="none"/><circle cx="216" cy="115" r="11" fill="url(#eye)" stroke="none"/>
+    <circle cx="184" cy="115" r="3" fill="#f4ffe6" stroke="none"/><circle cx="216" cy="115" r="3" fill="#f4ffe6" stroke="none"/>
+    <path d="M196 130 L200 122 L204 130 Z" fill="#05030a" stroke-width="2"/>
+    <path d="M182 140 L218 140 M190 136 L190 146 M200 136 L200 146 M210 136 L210 146" stroke-width="2.8"/>
+    <!-- crown -->
+    <path d="M160 84 L158 46 L176 66 L188 34 L200 60 L212 34 L224 66 L242 46 L240 84 C222 74 178 74 160 84 Z" fill="url(#trim)" stroke-width="4"/>
+    <circle cx="200" cy="66" r="6" fill="#9dff5a" stroke-width="3"/>
+  </g>
+</svg>

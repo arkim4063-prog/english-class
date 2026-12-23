@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 400" width="960" height="800" preserveAspectRatio="xMidYMid slice">
+  <!-- 스테이지 7 · 무너진 성당 · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c0f22"/><stop offset="1" stop-color="#1c2140"/></linearGradient>
+    <linearGradient id="win" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fd8ff"/><stop offset=".5" stop-color="#6a5cff"/><stop offset="1" stop-color="#2a1a6a"/></linearGradient>
+    <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9fd8ff" stop-opacity=".35"/><stop offset="1" stop-color="#9fd8ff" stop-opacity="0"/></linearGradient>
+    <linearGradient id="col" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0a0c1c"/><stop offset=".5" stop-color="#2a3058"/><stop offset="1" stop-color="#0a0c1c"/></linearGradient>
+    <linearGradient id="fl" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#20264a"/><stop offset="1" stop-color="#07081a"/></linearGradient>
+  </defs>
+  <rect width="480" height="400" fill="url(#wall)"/>
+  <!-- rose window and lancet windows -->
+  <circle cx="240" cy="96" r="58" fill="url(#win)" stroke="#05060f" stroke-width="5"/>
+  <g stroke="#05060f" stroke-width="4" fill="none"><circle cx="240" cy="96" r="22"/><path d="M240 38 L240 154 M182 96 L298 96 M199 55 L281 137 M281 55 L199 137"/></g>
+  <path d="M120 250 L120 140 C120 110 160 110 160 140 L160 250 Z M320 250 L320 140 C320 110 360 110 360 140 L360 250 Z" fill="url(#win)" stroke="#05060f" stroke-width="4"/>
+  <path d="M140 116 L140 250 M120 180 L160 180 M340 116 L340 250 M320 180 L360 180" stroke="#05060f" stroke-width="3"/>
+  <!-- light rays -->
+  <path d="M190 120 L290 120 L380 320 L100 320 Z" fill="url(#ray)"/>
+  <path d="M124 160 L156 160 L190 320 L110 320 Z M324 160 L356 160 L370 320 L290 320 Z" fill="url(#ray)" opacity=".7"/>
+  <!-- gothic pillars -->
+  <path d="M30 400 L30 60 L20 40 L60 40 L50 60 L50 400 Z M430 400 L430 60 L420 40 L460 40 L450 60 L450 400 Z" fill="url(#col)" stroke="#05060f" stroke-width="2"/>
+  <path d="M40 0 C40 30 90 40 120 40 M440 0 C440 30 390 40 360 40" stroke="#05060f" stroke-width="6" fill="none"/>
+  <!-- broken pews -->
+  <g fill="#120f1e" stroke="#05060f" stroke-width="2"><path d="M70 300 L130 300 L130 284 L70 288 Z"/><path d="M350 300 L410 300 L410 288 L360 284 Z"/></g>
+  <!-- checker floor -->
+  <path d="M0 304 L480 304 L480 400 L0 400 Z" fill="url(#fl)"/>
+  <g stroke="#3a4170" stroke-width="1.2" opacity=".45" fill="none"><path d="M0 330 L480 330 M0 364 L480 364"/><path d="M240 304 L240 400 M160 304 L120 400 M320 304 L360 400 M80 304 L0 390 M400 304 L480 390"/></g>
+  <path d="M190 304 L290 304 L330 400 L150 400 Z" fill="#6a2030" opacity=".5"/>
+</svg>

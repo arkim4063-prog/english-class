@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320" width="320" height="320">
+  <!-- 바위 골렘 · Monster Battle original art (CC0) -->
+  <defs>
+    <linearGradient id="rock" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8b8496"/><stop offset=".5" stop-color="#57506a"/><stop offset="1" stop-color="#2b2638"/></linearGradient>
+    <linearGradient id="rockD" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5a5368"/><stop offset="1" stop-color="#241f30"/></linearGradient>
+    <radialGradient id="core"><stop offset="0" stop-color="#fff3c4"/><stop offset=".35" stop-color="#ff9a3c"/><stop offset="1" stop-color="#ff3d00" stop-opacity="0"/></radialGradient>
+    <radialGradient id="eye"><stop offset="0" stop-color="#ffffff"/><stop offset=".4" stop-color="#ffb347"/><stop offset="1" stop-color="#ff4d00" stop-opacity="0"/></radialGradient>
+  </defs>
+  <g stroke="#08060d" stroke-width="4" stroke-linejoin="round">
+    <!-- legs -->
+    <path d="M100 236 L88 300 L134 304 L140 244 Z" fill="url(#rockD)"/>
+    <path d="M180 244 L184 304 L232 300 L220 236 Z" fill="url(#rockD)"/>
+    <!-- huge arms -->
+    <path d="M70 120 L34 150 L22 214 L40 262 L84 258 L92 206 L104 160 Z" fill="url(#rock)"/>
+    <path d="M250 120 L286 150 L298 214 L280 262 L236 258 L228 206 L216 160 Z" fill="url(#rock)"/>
+    <path d="M22 236 L14 262 L40 280 L80 276 L84 254 Z M298 236 L306 262 L280 280 L240 276 L236 254 Z" fill="url(#rockD)"/>
+    <!-- torso -->
+    <path d="M92 96 L228 96 L252 150 L236 236 L170 252 L150 252 L84 236 L68 150 Z" fill="url(#rock)"/>
+    <!-- glowing cracks & core -->
+    <path d="M160 140 L144 170 L162 186 L150 224 M160 140 L184 164 L172 196 L190 228 M112 120 L128 150 M210 118 L196 146" fill="none" stroke="#ff8a2a" stroke-width="3.5"/>
+    <circle cx="160" cy="176" r="34" fill="url(#core)" stroke="none"/>
+    <path d="M148 164 L172 164 L178 182 L160 196 L142 182 Z" fill="#ffd27a"/>
+    <!-- moss -->
+    <path d="M96 100 C110 92 124 104 138 96 C150 90 160 100 170 96 L172 104 C150 112 118 112 96 108 Z" fill="#3d5a2a"/>
+    <!-- head -->
+    <path d="M118 58 L202 58 L214 96 L194 118 L126 118 L106 96 Z" fill="url(#rock)"/>
+    <path d="M120 84 L150 90 M200 84 L170 90" stroke-width="7"/>
+    <ellipse cx="136" cy="96" rx="15" ry="9" fill="url(#eye)" stroke="none"/>
+    <ellipse cx="184" cy="96" rx="15" ry="9" fill="url(#eye)" stroke="none"/>
+    <path d="M128 94 L146 96 L132 100 Z M192 94 L174 96 L188 100 Z" fill="#fff2cc" stroke-width="2.5"/>
+    <path d="M140 108 L180 108" stroke-width="4"/>
+    <!-- rock facets highlight -->
+    <path d="M92 96 L128 120 M228 96 L196 120 M68 150 L110 160 M252 150 L212 160" fill="none" stroke="#a59fb4" stroke-width="2" opacity=".55"/>
+    <!-- floating stones -->
+    <path d="M30 96 L44 88 L52 100 L40 108 Z M282 86 L298 82 L300 98 L286 102 Z" fill="url(#rockD)" stroke-width="3"/>
+  </g>
+</svg>
